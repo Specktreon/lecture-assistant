@@ -1,0 +1,86 @@
+# Local backend: Redis (Valkey) plus the three backend processes from one image.
+# Postgres, Auth and Storage come from `supabase start` (see Makefile), which runs its
+# own containers; the backend reaches its Postgres through host.docker.internal.
+name: lecture-assistant
+
+x-backend: &backend
+  build:
+    context: ../apps/api
+  env_file:
+    - path: ../.env
+      required: false
+  environment:
+    DATABASE_URL: postgresql+asyncpg://postgres:postgres@host.docker.internal:54322/postgres
+    REDIS_URL: redis://redis:6379/0
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+  volumes:
+    - ../apps/api/src:/app/src:ro
+    - ../apps/api/migrations:/app/migrations:ro
+  depends_on:
+    redis:
+      condition: service_healthy
+  restart: unless-stopped
+
+services:
+  redis:
+    image: valkey/valkey:8-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    <<: *backend
+    command:
+      - uvicorn
+      - lecture_assistant.entrypoints.api:create_app
+      - --factory
+      - --host=0.0.0.0
+      - --port=8000
+      - --no-access-log
+      - --reload
+      - --reload-dir=/app/src
+    ports:
+      - "8000:8000"
+    healthcheck: &http-health
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=2)",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  ingest:
+    <<: *backend
+    command:
+      - uvicorn
+      - lecture_assistant.entrypoints.ingest:create_app
+      - --factory
+      - --host=0.0.0.0
+      - --port=8000
+      - --no-access-log
+      - --reload
+      - --reload-dir=/app/src
+    ports:
+      - "8001:8000"
+    healthcheck: *http-health
+
+  worker:
+    <<: *backend
+    command:
+      - arq
+      - lecture_assistant.entrypoints.worker.WorkerSettings
+      - --watch=/app/src
+    healthcheck:
+      test: ["CMD", "arq", "--check", "lecture_assistant.entrypoints.worker.WorkerSettings"]
+      interval: 30s
+      timeout: 5s
+      retries: 3

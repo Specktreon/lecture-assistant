@@ -1,0 +1,71 @@
+[project]
+name = "lecture-assistant"
+version = "0.1.0"
+description = "AI Lecture Assistant backend (api, ingest, worker)"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "alembic>=1.20,<2",
+  "arq>=0.28,<0.29",
+  "asyncpg>=0.32,<0.33",
+  "fastapi>=0.165,<0.166",
+  "pydantic>=2.14,<3",
+  "pydantic-settings>=2.16,<3",
+  "sqlalchemy[asyncio]>=2.1,<2.2",
+  "uvicorn[standard]>=0.55,<0.56",
+]
+
+[dependency-groups]
+dev = [
+  "httpx>=0.29,<0.30",
+  "mypy>=2.4,<3",
+  "pytest>=9.2,<10",
+  "pytest-asyncio>=1.5,<2",
+  "pytest-cov>=7.1,<8",
+  "ruff>=0.17,<0.18",
+]
+
+[build-system]
+requires = ["uv_build>=0.13,<0.14"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests", "scripts"]
+
+[tool.ruff.lint]
+select = [
+  "E", "W", "F", "I", "B", "UP", "N", "S", "ASYNC", "C4", "DTZ", "T20",
+  "SIM", "PT", "RUF", "PL", "TRY", "PERF",
+]
+ignore = [
+  "PLR2004", # magic values are fine in tests and status codes
+  "TRY003",  # long messages in exceptions are fine
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "PLR2004", "S105", "S106"]
+"migrations/**" = ["INP001"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
+files = ["src", "tests", "scripts", "migrations"]
+warn_unreachable = true
+
+[tool.pydantic-mypy]
+init_forbid_extra = true
+init_typed = true
+warn_required_dynamic_aliases = true
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+addopts = "-ra --strict-markers --strict-config"
+filterwarnings = ["error"]
+
+[tool.coverage.run]
+source = ["lecture_assistant"]
+branch = true

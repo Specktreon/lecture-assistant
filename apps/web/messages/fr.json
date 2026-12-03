@@ -1,0 +1,36 @@
+{
+  "app": {
+    "name": "Assistant de cours",
+    "skipToContent": "Aller au contenu principal"
+  },
+  "nav": {
+    "label": "Navigation principale",
+    "home": "Accueil",
+    "myCourses": "Mes cours",
+    "flashcards": "Cartes mémoire",
+    "myActivity": "Mon activité",
+    "reviewQueue": "À relire",
+    "recorder": "Enregistreur",
+    "users": "Utilisateurs",
+    "courses": "Cours",
+    "analytics": "Statistiques",
+    "systemStatus": "État du système",
+    "settings": "Paramètres"
+  },
+  "theme": {
+    "toggle": "Changer de thème",
+    "switchToDark": "Passer au thème sombre",
+    "switchToLight": "Passer au thème clair"
+  },
+  "apiStatus": {
+    "label": "État de l'API",
+    "checking": "Vérification de l'API…",
+    "online": "API en ligne",
+    "offline": "API injoignable"
+  },
+  "home": {
+    "title": "Bienvenue",
+    "emptyTitle": "Rien pour l'instant",
+    "emptyBody": "Vos cours et vos séances apparaîtront ici."
+  }
+}

@@ -1,0 +1,49 @@
+# Install once with `make install` (runs `uvx pre-commit install`).
+default_install_hook_types: [pre-commit]
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+        exclude: ^pnpm-lock.yaml$ # pnpm 12 writes a multi-document lockfile
+      - id: check-toml
+      - id: check-merge-conflict
+      - id: check-added-large-files
+        args: [--maxkb=1024]
+      - id: detect-private-key
+
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+        files: ^apps/api/
+      - id: ruff-format
+        files: ^apps/api/
+
+  - repo: local
+    hooks:
+      - id: mypy
+        name: mypy (apps/api)
+        entry: uv --directory apps/api run mypy
+        language: system
+        files: ^apps/api/.*\.py$
+        pass_filenames: false
+      - id: prettier
+        name: prettier
+        entry: pnpm exec prettier --write --ignore-unknown
+        language: system
+        files: ^(apps/web|packages|docs|infra|\.github)/|^[^/]+\.(json|ya?ml|md)$
+        exclude: ^(apps/api/|docs/blueprint\.md$|packages/api-client/openapi\.json$|pnpm-lock\.yaml$)
+      - id: eslint
+        name: eslint (apps/web)
+        entry: bash -c 'cd apps/web && pnpm exec eslint --max-warnings=0 "${@#apps/web/}"' --
+        language: system
+        files: ^apps/web/.*\.(ts|tsx|mjs)$

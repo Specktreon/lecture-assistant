@@ -1,0 +1,36 @@
+{
+  "app": {
+    "name": "Lecture Assistant",
+    "skipToContent": "Skip to main content"
+  },
+  "nav": {
+    "label": "Main navigation",
+    "home": "Home",
+    "myCourses": "My courses",
+    "flashcards": "Flashcards",
+    "myActivity": "My activity",
+    "reviewQueue": "Review queue",
+    "recorder": "Recorder",
+    "users": "Users",
+    "courses": "Courses",
+    "analytics": "Analytics",
+    "systemStatus": "System status",
+    "settings": "Settings"
+  },
+  "theme": {
+    "toggle": "Toggle theme",
+    "switchToDark": "Switch to dark theme",
+    "switchToLight": "Switch to light theme"
+  },
+  "apiStatus": {
+    "label": "API status",
+    "checking": "Checking API…",
+    "online": "API online",
+    "offline": "API unreachable"
+  },
+  "home": {
+    "title": "Welcome",
+    "emptyTitle": "Nothing here yet",
+    "emptyBody": "Your courses and lectures will appear here."
+  }
+}
