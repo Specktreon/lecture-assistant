@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <title>Recorder spike</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        font-family: system-ui, sans-serif;
+      }
+      body {
+        margin: 0;
+        padding: 1rem;
+        max-width: 40rem;
+        margin-inline: auto;
+      }
+      h1 {
+        font-size: 1.1rem;
+      }
+      #timer {
+        font-size: 3rem;
+        font-variant-numeric: tabular-nums;
+        text-align: center;
+        margin: 0.5rem 0;
+      }
+      .row {
+        display: flex;
+        gap: 0.75rem;
+      }
+      button {
+        flex: 1;
+        font-size: 1.25rem;
+        padding: 1rem;
+        border-radius: 0.75rem;
+        border: 0;
+      }
+      #start {
+        background: #166534;
+        color: #fff;
+      }
+      #stop {
+        background: #b91c1c;
+        color: #fff;
+      }
+      #resume {
+        width: 100%;
+        margin-top: 0.75rem;
+        background: #4338ca;
+        color: #fff;
+      }
+      button:disabled {
+        opacity: 0.4;
+      }
+      button:focus-visible {
+        outline: 3px solid #4338ca;
+        outline-offset: 2px;
+      }
+      meter {
+        width: 100%;
+        height: 1.5rem;
+      }
+      dl {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 0.25rem 1rem;
+      }
+      dd {
+        margin: 0;
+        font-variant-numeric: tabular-nums;
+      }
+      #connection[data-status="online"] {
+        color: #166534;
+      }
+      #connection[data-status="offline"] {
+        color: #b91c1c;
+      }
+      #warning {
+        background: #fef3c7;
+        color: #92400e;
+        padding: 0.75rem;
+        border-radius: 0.5rem;
+      }
+      #result {
+        font-weight: 600;
+      }
+      #log {
+        font:
+          0.75rem ui-monospace,
+          monospace;
+        padding-left: 1rem;
+        max-height: 40vh;
+        overflow: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Recorder spike: keep this screen open</h1>
+    <p id="warning" role="alert" hidden></p>
+    <div id="timer" aria-live="off">0:00:00</div>
+    <label>Level <meter id="level" min="0" max="1" value="0"></meter></label>
+    <div class="row">
+      <button id="start" type="button">Start</button>
+      <button id="stop" type="button" disabled>Stop</button>
+    </div>
+    <button id="resume" type="button" hidden></button>
+    <p id="result" role="status"></p>
+    <dl>
+      <dt>Connection</dt>
+      <dd id="connection">idle</dd>
+      <dt>Frames captured</dt>
+      <dd id="captured">0</dd>
+      <dt>Frames safe on server</dt>
+      <dd id="acked">0</dd>
+      <dt>Frames buffered on phone</dt>
+      <dd id="pending">0</dd>
+      <dt>Audio not captured (s)</dt>
+      <dd id="lost">0.0</dd>
+    </dl>
+    <h2>Events</h2>
+    <ol id="log" reversed></ol>
+    <script type="module" src="/static/recorder.js"></script>
+  </body>
+</html>

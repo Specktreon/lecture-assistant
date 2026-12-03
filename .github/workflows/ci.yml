@@ -52,6 +52,28 @@ jobs:
         env:
           NEXT_PUBLIC_API_BASE_URL: http://localhost:8000
 
+  spikes:
+    name: Spike ${{ matrix.spike }} (ruff, mypy, pytest)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        spike: [asr-bakeoff, recorder]
+    defaults:
+      run:
+        working-directory: spikes/${{ matrix.spike }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2 # no floating major tag is published
+        with:
+          enable-cache: true
+          cache-dependency-glob: spikes/${{ matrix.spike }}/uv.lock
+      - run: uv sync --locked # without the `local` extra: no Whisper model in CI
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy
+      - run: uv run pytest
+
   api-client:
     name: API client is up to date
     runs-on: ubuntu-latest

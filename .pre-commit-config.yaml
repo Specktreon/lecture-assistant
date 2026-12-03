@@ -24,9 +24,9 @@ repos:
     hooks:
       - id: ruff-check
         args: [--fix]
-        files: ^apps/api/
+        files: ^(apps/api|spikes)/
       - id: ruff-format
-        files: ^apps/api/
+        files: ^(apps/api|spikes)/
 
   - repo: local
     hooks:
@@ -36,11 +36,23 @@ repos:
         language: system
         files: ^apps/api/.*\.py$
         pass_filenames: false
+      - id: mypy-asr-bakeoff
+        name: mypy (spikes/asr-bakeoff)
+        entry: uv --directory spikes/asr-bakeoff run mypy
+        language: system
+        files: ^spikes/asr-bakeoff/.*\.py$
+        pass_filenames: false
+      - id: mypy-recorder
+        name: mypy (spikes/recorder)
+        entry: uv --directory spikes/recorder run mypy
+        language: system
+        files: ^spikes/recorder/.*\.py$
+        pass_filenames: false
       - id: prettier
         name: prettier
         entry: pnpm exec prettier --write --ignore-unknown
         language: system
-        files: ^(apps/web|packages|docs|infra|\.github)/|^[^/]+\.(json|ya?ml|md)$
+        files: ^(apps/web|packages|docs|infra|spikes|\.github)/|^[^/]+\.(json|ya?ml|md)$
         exclude: ^(apps/api/|docs/blueprint\.md$|packages/api-client/openapi\.json$|pnpm-lock\.yaml$)
       - id: eslint
         name: eslint (apps/web)

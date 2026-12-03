@@ -1,0 +1,45 @@
+[project]
+name = "recorder-spike"
+version = "0.1.0"
+description = "Milestone B spike: can an iPhone browser record a 2-hour lecture without losing audio?"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "fastapi>=0.165,<0.166",
+  "uvicorn[standard]>=0.55,<0.56",
+]
+
+[project.scripts]
+recorder-spike = "recorder_spike.server:main"
+
+[dependency-groups]
+dev = [
+  "httpx>=0.29,<0.30",
+  "mypy>=2.4,<3",
+  "pytest>=9.2,<10",
+  "ruff>=0.17,<0.18",
+]
+
+[build-system]
+requires = ["uv_build>=0.13,<0.14"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "UP", "N", "S", "ASYNC", "C4", "SIM", "PT", "RUF", "PERF", "T20"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["src", "tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+# starlette suggests httpx2 for its TestClient; httpx still works for this spike.
+filterwarnings = ["ignore:Using `httpx` with `starlette.testclient`"]
