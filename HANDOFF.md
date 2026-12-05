@@ -20,19 +20,17 @@ flashcards that the teacher reviews and publishes. Roles: student, teacher, admi
 
 ## 2. Getting the code
 
-The code lives at **https://github.com/Specktreon/lecture-assistant** (private).
+The code is public at **https://github.com/Specktreon/lecture-assistant**:
 
-- **Option A (preferred):** ask the owner (GitHub user `Specktreon`) to add you as a
-  collaborator (repo → Settings → Collaborators). Then
-  `git clone https://github.com/Specktreon/lecture-assistant.git`.
-- **Option B:** use the zip you received. It contains the full git history (`.git`), so
-  `git log` works. To push later, you still need collaborator access (or your own fork:
-  `git remote set-url origin <your repo>`).
+```
+git clone https://github.com/Specktreon/lecture-assistant.git
+```
 
-If the latest commit ("WIP Milestone E") is missing from GitHub, use the zip: it was made
-from the newer local state.
+Everything needed is in the repository; nothing is sent separately. To push changes,
+ask the owner (GitHub user `Specktreon`) to add you as a collaborator (repo → Settings →
+Collaborators), or work on your own fork and open pull requests.
 
-## 3. What is NOT in the zip or the repo (create your own)
+## 3. What is NOT in the repo (create your own)
 
 Secrets are never committed. Create them yourself:
 
