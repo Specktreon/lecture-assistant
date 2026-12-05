@@ -16,6 +16,7 @@ flashcards that the teacher reviews and publishes. Roles: student, teacher, admi
 - `docs/blueprint.md`: the source of truth for architecture and scope (phases P0–P6).
 - `docs/adr/`: decisions that refine the blueprint (0001–0015 so far).
 - `CLAUDE.md`: stack, layout, commands, non-negotiable rules. Claude loads it automatically.
+- `Project-Overview.pdf`: a 4-page visual summary of the milestones and the architecture.
 - `KICKOFF_PROMPT.md`: the original brief and the working method (milestones A–C written out).
 
 ## 2. Getting the code
