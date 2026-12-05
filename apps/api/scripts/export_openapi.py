@@ -7,6 +7,8 @@ import json
 import sys
 from pathlib import Path
 
+from pydantic import SecretStr
+
 from lecture_assistant.core.config import Settings
 from lecture_assistant.entrypoints.api import create_app
 
@@ -15,6 +17,10 @@ _SCHEMA_ONLY_SETTINGS = Settings(
     _env_file=None,
     database_url="postgresql+asyncpg://schema:schema@localhost:5432/schema",
     redis_url="redis://localhost:6379/0",
+    supabase_url="http://localhost:54321",
+    supabase_anon_key=SecretStr("schema-only"),
+    supabase_service_role_key=SecretStr("schema-only"),
+    hash_salt=SecretStr("schema-only-placeholder"),
 )
 
 

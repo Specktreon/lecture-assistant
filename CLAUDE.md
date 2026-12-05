@@ -50,16 +50,17 @@ docs/blueprint.md docs/adr/
 
 ## Commands
 
-| Command                     | What it does                                                                                            |
-| --------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `make dev`                  | Install deps, `supabase start`, compose up (redis, api :8000, ingest :8001, worker), `pnpm dev` (:3000) |
-| `make stop`                 | Stop containers and Supabase                                                                            |
-| `make test`                 | pytest + Vitest                                                                                         |
-| `make lint`                 | ruff check + format check, ESLint, Prettier check                                                       |
-| `make typecheck`            | mypy strict, tsc                                                                                        |
-| `make migrate`              | `alembic upgrade head` against `DATABASE_URL`                                                           |
-| `make gen-client`           | Export OpenAPI schema and regenerate `packages/api-client` (commit the result; CI checks drift)         |
-| `make seed-admin EMAIL=...` | Create the first admin (Milestone C)                                                                    |
+| Command                                    | What it does                                                                                            |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| `make dev`                                 | Install deps, `supabase start`, compose up (redis, api :8000, ingest :8001, worker), `pnpm dev` (:3000) |
+| `make stop`                                | Stop containers and Supabase                                                                            |
+| `make test`                                | pytest + Vitest                                                                                         |
+| `make lint`                                | ruff check + format check, ESLint, Prettier check                                                       |
+| `make typecheck`                           | mypy strict, tsc                                                                                        |
+| `make migrate`                             | `alembic upgrade head` against `DATABASE_URL`                                                           |
+| `make gen-client`                          | Export OpenAPI schema and regenerate `packages/api-client` (commit the result; CI checks drift)         |
+| `make seed-admin EMAIL=...`                | Create the first admin (invites; with `SEED_ADMIN_PASSWORD` creates the account directly)               |
+| `pnpm --filter @lecture-assistant/web e2e` | Playwright journeys; needs local Supabase, Redis and a seeded admin (`E2E_ADMIN_*`)                     |
 
 Single checks: `uv --directory apps/api run pytest tests/test_health.py`,
 `pnpm --filter @lecture-assistant/web exec vitest run src/lib`.

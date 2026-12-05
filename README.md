@@ -31,8 +31,28 @@ make dev     # first run: creates .env, installs deps, starts everything
 
 `make stop` stops the containers and Supabase. `make help` lists all commands.
 
+Fill `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` in `.env` from
+`supabase status --workdir infra`, then create the first admin:
+
+```bash
+make seed-admin EMAIL=you@example.org   # sends an invitation email (see local mail)
+```
+
+With `SEED_ADMIN_PASSWORD` set, the admin account is created directly instead.
+Students sign up at `/signup`; teachers and admins are invited from `/admin/users`.
+
 ## Check
 
 ```bash
 make lint typecheck test
+```
+
+API tests need a Postgres 17 database: set `TEST_DATABASE_URL` (CI uses a service
+container; without it, database tests are skipped locally).
+
+End-to-end journeys (sign-up, invitation, access control) need the local Supabase stack and
+Redis running and a seeded admin:
+
+```bash
+E2E_ADMIN_EMAIL=admin@example.com E2E_ADMIN_PASSWORD=... pnpm --filter @lecture-assistant/web e2e
 ```

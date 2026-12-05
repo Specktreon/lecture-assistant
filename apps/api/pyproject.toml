@@ -8,15 +8,16 @@ dependencies = [
   "arq>=0.28,<0.29",
   "asyncpg>=0.32,<0.33",
   "fastapi>=0.165,<0.166",
+  "httpx>=0.29,<0.30",
   "pydantic>=2.14,<3",
   "pydantic-settings>=2.16,<3",
+  "pyjwt[crypto]>=2.10,<3",
   "sqlalchemy[asyncio]>=2.1,<2.2",
   "uvicorn[standard]>=0.55,<0.56",
 ]
 
 [dependency-groups]
 dev = [
-  "httpx>=0.29,<0.30",
   "mypy>=2.4,<3",
   "pytest>=9.2,<10",
   "pytest-asyncio>=1.5,<2",
@@ -41,11 +42,14 @@ select = [
 ignore = [
   "PLR2004", # magic values are fine in tests and status codes
   "TRY003",  # long messages in exceptions are fine
+  "PLR0913", # keyword-only parameters are fine; PLR0917 still limits positional ones
 ]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "PLR2004", "S105", "S106"]
 "migrations/**" = ["INP001"]
+# FastAPI endpoints take their dependencies as parameters.
+"src/lecture_assistant/*/router.py" = ["PLR0917"]
 
 [tool.mypy]
 python_version = "3.12"

@@ -10,7 +10,17 @@ import type { components, paths } from "./schema";
 
 export type { components, paths };
 
-export type HealthResponse = components["schemas"]["HealthResponse"];
+type Schemas = components["schemas"];
+
+export type HealthResponse = Schemas["HealthResponse"];
+export type TokenResponse = Schemas["TokenResponse"];
+export type MeResponse = Schemas["MeResponse"];
+export type Role = Schemas["Role"];
+export type LanguageResponse = Schemas["LanguageResponse"];
+export type AdminUser = Schemas["AdminUser"];
+export type InvitationOut = Schemas["InvitationOut"];
+export type AuditEntry = Schemas["AuditEntry"];
+export type EventIn = Schemas["EventIn"];
 
 export function createApiClient(baseUrl: string, options: Omit<ClientOptions, "baseUrl"> = {}) {
   return createClient<paths>({ ...options, baseUrl });

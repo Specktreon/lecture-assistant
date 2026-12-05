@@ -8,7 +8,7 @@ from enum import StrEnum
 from functools import lru_cache
 from typing import Annotated, Literal
 
-from pydantic import Field, field_validator
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
@@ -46,6 +46,29 @@ class Settings(BaseSettings):
         description="Comma-separated browser origins allowed to call the API.",
     )
 
+    # Supabase Auth (GoTrue). Browsers never call it directly: the API does (ADR 0011).
+    supabase_url: str = Field(description="Supabase base URL, e.g. http://127.0.0.1:54321")
+    # Public URL Supabase puts in the token `iss` claim, when the API reaches Supabase
+    # through another address (containers use host.docker.internal).
+    supabase_public_url: str | None = None
+    supabase_anon_key: SecretStr = Field(description="Publishable (anon) API key")
+    supabase_service_role_key: SecretStr = Field(description="Secret (service_role) API key")
+    auth_jwt_audience: str = "authenticated"
+    # Web app origin, used in links inside verification, reset and invite emails.
+    app_base_url: str = "http://localhost:3000"
+    # Secret salt for pseudonymous hashes (failed-login email hash, audit IP hash).
+    hash_salt: SecretStr = Field(min_length=16)
+    roles_cache_seconds: int = Field(default=60, ge=0)
+    invitation_ttl_days: int = Field(default=7, ge=1)
+
+    @property
+    def auth_issuer(self) -> str:
+        return f"{self.supabase_public_url or self.supabase_url}/auth/v1"
+
+    @property
+    def auth_jwks_url(self) -> str:
+        return f"{self.auth_issuer}/.well-known/jwks.json"
+
     @field_validator("database_url")
     @classmethod
     def _require_async_driver(cls, value: str) -> str:
@@ -59,6 +82,15 @@ class Settings(BaseSettings):
         if not value.startswith(("redis://", "rediss://")):
             raise ValueError("REDIS_URL must use the redis:// or rediss:// scheme")
         return value
+
+    @field_validator("supabase_url", "supabase_public_url", "app_base_url")
+    @classmethod
+    def _strip_trailing_slash(cls, value: str | None) -> str | None:
+        if not value:
+            return None
+        if not value.startswith(("http://", "https://")):
+            raise ValueError("must be an http(s) URL")
+        return value.rstrip("/")
 
     @field_validator("cors_origins", mode="before")
     @classmethod

@@ -28,7 +28,9 @@ install: .env ## Install Python and JS dependencies and git hooks
 	@if [ -d .git ]; then uvx pre-commit install; fi
 
 dev: install ## Start Supabase, Redis, api, ingest, worker and the web app
+	infra/supabase/gen-signing-key.sh
 	$(SUPABASE) start
+	$(MAKE) migrate
 	$(COMPOSE) up --build --detach --wait
 	@echo "api http://localhost:8000/docs  ingest http://localhost:8001/healthz  studio http://localhost:54323  mail http://localhost:54324"
 	pnpm dev
@@ -77,6 +79,6 @@ gen-client: ## Regenerate packages/api-client from the FastAPI OpenAPI schema
 	$(UV) run python scripts/export_openapi.py ../../packages/api-client/openapi.json
 	pnpm --filter @lecture-assistant/api-client generate
 
-seed-admin: ## Create the first admin: make seed-admin EMAIL=you@example.org
-	@echo "seed-admin needs the users and user_roles tables, which arrive in Milestone C." >&2
-	@exit 1
+seed-admin: .env ## Create the first admin: make seed-admin EMAIL=you@example.org
+	@test -n "$(EMAIL)" || { echo "usage: make seed-admin EMAIL=you@example.org" >&2; exit 2; }
+	$(UV) run python scripts/seed_admin.py --email "$(EMAIL)"

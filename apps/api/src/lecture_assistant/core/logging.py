@@ -81,3 +81,6 @@ def configure_logging(service: str, level: str = "INFO") -> None:
     # uvicorn's access log records client IPs and query strings (which may carry
     # tickets). Our request middleware logs a safe summary instead.
     logging.getLogger("uvicorn.access").disabled = True
+    # httpx logs full request URLs at INFO; Supabase Auth URLs carry redirect links with
+    # invitation tokens.
+    logging.getLogger("httpx").setLevel(logging.WARNING)

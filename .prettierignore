@@ -7,3 +7,5 @@ packages/api-client/openapi.json
 docs/blueprint.md
 KICKOFF_PROMPT.md
 infra/supabase
+playwright-report
+test-results

@@ -41,3 +41,8 @@ Thumbs.db
 spikes/recorder/out/
 spikes/asr-bakeoff/data/
 spikes/asr-bakeoff/report.md
+infra/supabase/signing_keys.json
+
+# Playwright
+playwright-report/
+test-results/

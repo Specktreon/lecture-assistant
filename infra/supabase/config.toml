@@ -39,9 +39,17 @@ enabled = true
 site_url = "http://localhost:3000"
 additional_redirect_urls = ["http://localhost:3000/**"]
 jwt_expiry = 3600
+# Asymmetric (ES256) token signing; the API verifies tokens with the JWKS only.
+# Generate once: supabase gen signing-key --workdir infra --algorithm ES256 > infra/supabase/signing_keys.json
+# (the Makefile does it). Never commit this file.
+signing_keys_path = "./signing_keys.json"
 enable_refresh_token_rotation = true
 enable_signup = true
 minimum_password_length = 10
+
+[auth.rate_limit]
+# Local and CI only: Mailpit catches every email, so do not throttle sending.
+email_sent = 100
 
 [auth.email]
 enable_signup = true

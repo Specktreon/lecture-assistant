@@ -15,7 +15,8 @@
     "courses": "Cours",
     "analytics": "Statistiques",
     "systemStatus": "État du système",
-    "settings": "Paramètres"
+    "settings": "Paramètres",
+    "auditLog": "Journal d'audit"
   },
   "theme": {
     "toggle": "Changer de thème",
@@ -28,9 +29,171 @@
     "online": "API en ligne",
     "offline": "API injoignable"
   },
-  "home": {
-    "title": "Bienvenue",
-    "emptyTitle": "Rien pour l'instant",
-    "emptyBody": "Vos cours et vos séances apparaîtront ici."
+  "auth": {
+    "login": {
+      "title": "Connexion",
+      "email": "E-mail",
+      "password": "Mot de passe",
+      "submit": "Se connecter",
+      "submitting": "Connexion…",
+      "forgot": "Mot de passe oublié ?",
+      "signUp": "Créer un compte étudiant"
+    },
+    "signup": {
+      "title": "Créer un compte étudiant",
+      "fullName": "Nom complet",
+      "email": "E-mail",
+      "password": "Mot de passe",
+      "passwordHint": "Au moins {min} caractères.",
+      "passwordTooShort": "Utilisez au moins {min} caractères.",
+      "submit": "Créer le compte",
+      "submitting": "Création du compte…",
+      "haveAccount": "Vous avez déjà un compte ?",
+      "logIn": "Se connecter"
+    },
+    "forgot": {
+      "title": "Réinitialiser le mot de passe",
+      "intro": "Saisissez votre e-mail : nous vous enverrons un lien pour choisir un nouveau mot de passe.",
+      "email": "E-mail",
+      "submit": "Envoyer le lien",
+      "sent": "Si un compte existe pour cet e-mail, un lien de réinitialisation est en route.",
+      "back": "Retour à la connexion"
+    },
+    "link": {
+      "title": "Connexion en cours",
+      "checking": "Vérification du lien…",
+      "linkInvalid": "Ce lien n'est pas valide.",
+      "linkExpired": "Ce lien a expiré ou a déjà été utilisé. Demandez-en un nouveau.",
+      "toLogin": "Aller à la connexion"
+    },
+    "reset": {
+      "title": "Choisir un nouveau mot de passe",
+      "password": "Nouveau mot de passe",
+      "passwordHint": "Au moins {min} caractères.",
+      "passwordTooShort": "Utilisez au moins {min} caractères.",
+      "submit": "Enregistrer le mot de passe"
+    },
+    "invite": {
+      "title": "Activer votre compte",
+      "intro": "Vous avez été invité·e sur Lecture Assistant. Choisissez votre nom et un mot de passe pour terminer.",
+      "fullName": "Nom complet",
+      "password": "Mot de passe",
+      "passwordHint": "Au moins {min} caractères.",
+      "passwordTooShort": "Utilisez au moins {min} caractères.",
+      "submit": "Activer le compte"
+    },
+    "verify": {
+      "title": "Vérifiez vos e-mails",
+      "body": "Nous vous avons envoyé un lien pour vérifier votre adresse e-mail. Ouvrez-le pour terminer la création du compte.",
+      "spam": "Rien après quelques minutes ? Regardez dans vos spams.",
+      "toLogin": "Aller à la connexion"
+    },
+    "guard": {
+      "loading": "Chargement…",
+      "signOut": "Se déconnecter",
+      "notFoundTitle": "Page introuvable",
+      "notFoundBody": "Cette page n'existe pas ou vous n'y avez pas accès."
+    }
+  },
+  "errors": {
+    "invalidCredentials": "E-mail ou mot de passe incorrect.",
+    "emailNotConfirmed": "Vérifiez d'abord votre adresse e-mail : le lien est dans votre boîte de réception.",
+    "accountDisabled": "Ce compte est désactivé. Contactez un administrateur.",
+    "rateLimited": "Trop de tentatives. Attendez une minute et réessayez.",
+    "weakPassword": "Ce mot de passe est trop faible. Choisissez-en un plus long ou moins courant.",
+    "invalidInvitation": "Cette invitation n'est pas valide ou a expiré.",
+    "validationError": "Certains champs ne sont pas valides. Vérifiez-les et réessayez.",
+    "userExists": "Un utilisateur avec cet e-mail existe déjà.",
+    "alreadyInvited": "Cet e-mail a déjà une invitation en attente.",
+    "selfLockout": "Vous ne pouvez pas retirer votre dernier rôle admin ni vous désactiver.",
+    "unknownLanguage": "Cette langue n'est pas disponible.",
+    "unauthorized": "Votre session a expiré. Reconnectez-vous.",
+    "network": "Impossible de joindre le serveur. Vérifiez votre connexion.",
+    "generic": "Une erreur est survenue. Réessayez."
+  },
+  "roles": {
+    "student": "Étudiant·e",
+    "teacher": "Enseignant·e",
+    "admin": "Admin"
+  },
+  "dashboard": {
+    "welcome": "Bienvenue, {name}",
+    "noRole": "Votre compte n'a pas encore de rôle. Un administrateur peut vous donner accès.",
+    "student": {
+      "title": "Mes cours",
+      "emptyTitle": "Aucun cours pour l'instant",
+      "emptyBody": "Les cours que vous rejoignez apparaîtront ici."
+    },
+    "teacher": {
+      "title": "Enseignement",
+      "emptyTitle": "Aucun cours à enseigner pour l'instant",
+      "emptyBody": "Un administrateur vous attribuera vos cours."
+    },
+    "admin": {
+      "title": "Administration",
+      "users": "Utilisateurs",
+      "usersBody": "Inviter des enseignants, gérer les rôles et les comptes.",
+      "audit": "Journal d'audit",
+      "auditBody": "Chaque modification sensible, la plus récente en premier."
+    }
+  },
+  "profile": {
+    "title": "Paramètres",
+    "email": "E-mail",
+    "fullName": "Nom complet",
+    "language": "Langue préférée",
+    "languageHint": "Les transcriptions et supports s'ouvrent dans cette langue par défaut.",
+    "save": "Enregistrer",
+    "saved": "Enregistré."
+  },
+  "admin": {
+    "users": {
+      "title": "Utilisateurs",
+      "listTitle": "Tous les utilisateurs",
+      "search": "Rechercher par nom ou e-mail",
+      "role": "Rôle",
+      "status": "Statut",
+      "any": "Tous",
+      "active": "Actif",
+      "disabled": "Désactivé",
+      "apply": "Filtrer",
+      "loading": "Chargement des utilisateurs…",
+      "none": "Aucun utilisateur ne correspond à ces filtres.",
+      "total": "{count, plural, one {# utilisateur} other {# utilisateurs}}",
+      "user": "Utilisateur",
+      "roles": "Rôles",
+      "revoke": "Retirer le rôle {role} à {user}",
+      "roleToGrant": "Rôle à donner à {user}",
+      "grant": "Ajouter le rôle",
+      "disable": "Désactiver",
+      "enable": "Activer",
+      "disableUser": "Désactiver {user}",
+      "enableUser": "Activer {user}"
+    },
+    "invite": {
+      "title": "Inviter un enseignant ou un admin",
+      "email": "E-mail",
+      "role": "Rôle",
+      "submit": "Envoyer l'invitation",
+      "sent": "Invitation envoyée à {email}.",
+      "listLabel": "Invitations",
+      "status": {
+        "pending": "en attente",
+        "accepted": "acceptée",
+        "expired": "expirée"
+      }
+    },
+    "audit": {
+      "title": "Journal d'audit",
+      "loading": "Chargement…",
+      "none": "Aucune entrée pour l'instant.",
+      "when": "Quand",
+      "actor": "Qui",
+      "action": "Action",
+      "target": "Cible",
+      "change": "Modification",
+      "system": "Système",
+      "more": "Charger les entrées plus anciennes"
+    }
   }
 }

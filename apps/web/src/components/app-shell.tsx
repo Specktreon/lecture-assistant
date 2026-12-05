@@ -7,9 +7,11 @@ import type { Role } from "@/lib/navigation";
 
 export function AppShell({
   roles,
+  userMenu,
   children,
 }: {
   roles: readonly Role[];
+  userMenu?: React.ReactNode;
   children: React.ReactNode;
 }) {
   const t = useTranslations("app");
@@ -27,6 +29,7 @@ export function AppShell({
         <div className="flex items-center gap-4">
           <ApiStatus />
           <ThemeToggle />
+          {userMenu}
         </div>
       </header>
       <div className="flex flex-1">

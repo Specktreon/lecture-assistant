@@ -25,7 +25,9 @@ NAMING_CONVENTION = {
 
 
 class Base(DeclarativeBase):
-    metadata = MetaData(schema="public", naming_convention=NAMING_CONVENTION)
+    # No explicit schema: `public` is the connection's default schema, and leaving it
+    # implicit keeps Alembic's reflected foreign keys comparable to the models.
+    metadata = MetaData(naming_convention=NAMING_CONVENTION)
 
 
 def create_engine(settings: Settings) -> AsyncEngine:

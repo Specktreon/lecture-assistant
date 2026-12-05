@@ -6,6 +6,7 @@ import {
   Mic,
   Activity,
   ClipboardCheck,
+  ScrollText,
   Server,
   Settings,
   Users,
@@ -26,6 +27,7 @@ export type NavKey =
   | "courses"
   | "analytics"
   | "systemStatus"
+  | "auditLog"
   | "settings";
 
 export interface NavItem {
@@ -52,6 +54,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { key: "courses", href: "/admin/courses", icon: GraduationCap, roles: ["admin"] },
   { key: "analytics", href: "/admin/analytics", icon: BarChart3, roles: ["admin"] },
   { key: "systemStatus", href: "/admin/status", icon: Server, roles: ["admin"] },
+  { key: "auditLog", href: "/admin/audit-log", icon: ScrollText, roles: ["admin"] },
   { key: "settings", href: "/settings", icon: Settings, roles: everyone },
 ];
 

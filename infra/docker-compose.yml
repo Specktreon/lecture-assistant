@@ -12,6 +12,8 @@ x-backend: &backend
   environment:
     DATABASE_URL: postgresql+asyncpg://postgres:postgres@host.docker.internal:54322/postgres
     REDIS_URL: redis://redis:6379/0
+    SUPABASE_URL: http://host.docker.internal:54321
+    SUPABASE_PUBLIC_URL: http://127.0.0.1:54321
   extra_hosts:
     - "host.docker.internal:host-gateway"
   volumes:

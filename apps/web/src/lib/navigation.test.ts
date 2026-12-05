@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { navForRoles } from "./navigation";
+import { NAV_ITEMS, navForRoles } from "./navigation";
 
 const keysFor = (...roles: Parameters<typeof navForRoles>[0]) =>
   navForRoles(roles).map((item) => item.key);
@@ -31,7 +31,7 @@ describe("navForRoles", () => {
   });
 
   it("gives admins everything", () => {
-    expect(keysFor("admin")).toHaveLength(11);
+    expect(keysFor("admin")).toHaveLength(NAV_ITEMS.length);
     expect(keysFor("admin")).toContain("users");
   });
 

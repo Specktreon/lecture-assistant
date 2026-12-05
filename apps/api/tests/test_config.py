@@ -11,12 +11,23 @@ def test_loads_values_from_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("DATABASE_URL", "postgresql+asyncpg://u:p@db:5432/app")
     monkeypatch.setenv("REDIS_URL", "redis://redis:6379/0")
     monkeypatch.setenv("CORS_ORIGINS", "http://localhost:3000, https://app.example.org/")
+    monkeypatch.setenv("SUPABASE_URL", "http://127.0.0.1:54321/")
+    monkeypatch.setenv("SUPABASE_ANON_KEY", "anon")
+    monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", "service")
+    monkeypatch.setenv("HASH_SALT", "0123456789abcdef")
 
     settings = Settings(_env_file=None)
 
     assert settings.app_env is Environment.STAGING
     assert settings.log_level == "DEBUG"
     assert settings.cors_origins == ["http://localhost:3000", "https://app.example.org"]
+    assert settings.auth_jwks_url == "http://127.0.0.1:54321/auth/v1/.well-known/jwks.json"
+    assert settings.auth_issuer == "http://127.0.0.1:54321/auth/v1"
+
+
+def test_hash_salt_must_be_long() -> None:
+    with pytest.raises(ValidationError, match="hash_salt"):
+        make_settings(hash_salt="short")
 
 
 def test_missing_required_value_fails_fast(monkeypatch: pytest.MonkeyPatch) -> None:

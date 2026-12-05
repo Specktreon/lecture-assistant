@@ -43,15 +43,52 @@ class AppError(Exception):
     code: str = "bad-request"
     title: str = "Bad request"
 
-    def __init__(self, detail: str | None = None) -> None:
+    def __init__(self, detail: str | None = None, *, headers: dict[str, str] | None = None) -> None:
         super().__init__(detail or self.title)
         self.detail = detail
+        self.headers = headers
 
 
 class NotFoundError(AppError):
     status = 404
     code = "not-found"
     title = "Not found"
+
+
+class UnauthorizedError(AppError):
+    status = 401
+    code = "unauthorized"
+    title = "Authentication required"
+
+    def __init__(self, detail: str | None = None) -> None:
+        super().__init__(detail, headers={"WWW-Authenticate": "Bearer"})
+
+
+class ForbiddenError(AppError):
+    status = 403
+    code = "forbidden"
+    title = "Forbidden"
+
+
+class ConflictError(AppError):
+    status = 409
+    code = "conflict"
+    title = "Conflict"
+
+
+class RateLimitedError(AppError):
+    status = 429
+    code = "rate-limited"
+    title = "Too many requests"
+
+    def __init__(self, retry_after_s: int) -> None:
+        super().__init__(headers={"Retry-After": str(retry_after_s)})
+
+
+class UpstreamUnavailableError(AppError):
+    status = 503
+    code = "upstream-unavailable"
+    title = "A required service is unavailable"
 
 
 def problem_response(problem: Problem, headers: dict[str, str] | None = None) -> JSONResponse:
@@ -81,7 +118,8 @@ async def _app_error_handler(_: Request, exc: Exception) -> JSONResponse:
             title=exc.title,
             status=exc.status,
             detail=exc.detail,
-        )
+        ),
+        headers=exc.headers,
     )
 
 
