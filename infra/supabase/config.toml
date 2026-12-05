@@ -53,7 +53,7 @@ minimum_password_length = 10
 email_sent = 100
 
 [auth.email]
-enable_signup = true
+enabled = true
 # Students must verify their email before they can sign in (blueprint A1).
 enable_confirmations = true
 secure_password_change = true

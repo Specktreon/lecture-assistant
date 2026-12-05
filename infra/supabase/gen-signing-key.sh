@@ -6,8 +6,12 @@ cd "$(dirname "$0")"
 if [[ -s signing_keys.json ]]; then
   exit 0
 fi
-key="$(supabase gen signing-key --algorithm ES256)"
-# The CLI prints one JWK object; the config expects an array of keys.
+# Run the CLI from an empty folder: inside the project it loads config.toml, which points
+# at the signing_keys.json we are about to create, and fails because it does not exist.
+scratch="$(mktemp -d)"
+trap 'rm -rf "${scratch}"' EXIT
+key="$(cd "${scratch}" && supabase gen signing-key --algorithm ES256)"
+# Older CLIs print one JWK object; the config expects an array of keys.
 if [[ "${key}" == \[* ]]; then
   printf '%s\n' "${key}" > signing_keys.json
 else
