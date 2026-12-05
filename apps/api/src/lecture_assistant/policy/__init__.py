@@ -42,6 +42,10 @@ class Action(StrEnum):
     LECTURE_UPDATE = "lecture:update"
     LECTURE_ARCHIVE = "lecture:archive"
     LECTURE_RESOLVE_LINK = "lectures:resolve-link"
+    # Recording and live transcription (Milestone E). Take a `CourseAccess`.
+    LECTURE_RECORD = "lecture:record"
+    RECORDING_CONTROL = "recording:control"
+    LIVE_STATE_READ = "lecture:live:read"
 
 
 @dataclass(frozen=True)
@@ -141,6 +145,9 @@ RULES: dict[Action, Rule] = {
     Action.LECTURE_UPDATE: _course_staff,
     Action.LECTURE_ARCHIVE: _course_staff,
     Action.LECTURE_RESOLVE_LINK: _any_user,
+    Action.LECTURE_RECORD: _course_staff,
+    Action.RECORDING_CONTROL: _course_staff,
+    Action.LIVE_STATE_READ: course_visible,
 }
 
 

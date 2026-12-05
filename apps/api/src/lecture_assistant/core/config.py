@@ -6,6 +6,7 @@ required value fails at startup, never at first use.
 
 from enum import StrEnum
 from functools import lru_cache
+from pathlib import Path
 from typing import Annotated, Literal
 
 from pydantic import Field, SecretStr, field_validator
@@ -64,6 +65,20 @@ class Settings(BaseSettings):
     # Raised only for end-to-end runs, where every journey comes from one address.
     auth_rate_limit_per_minute: int = Field(default=10, ge=1)
 
+    # Recording and live transcription (ADR 0016-0018).
+    # Address phones use to reach the ingest process (wss:// in production).
+    ingest_public_url: str = "ws://localhost:8001"
+    recorder_ticket_seconds: int = Field(default=60, ge=10, le=600)
+    # Ingest keeps incoming frames here until each 30 s chunk is archived.
+    ingest_spool_dir: Path = Path(".data/spool")
+    # Archived audio (local storage adapter).
+    audio_store_dir: Path = Path(".data/audio")
+    # "replay": scripted fake (tests, dev); "whisper": local faster-whisper (free, GPU).
+    asr_provider: Literal["replay", "whisper"] = "replay"
+    asr_replay_script: Path | None = None
+    whisper_model: str = "large-v3-turbo"
+    whisper_device: Literal["auto", "cuda", "cpu"] = "auto"
+
     @property
     def auth_issuer(self) -> str:
         return f"{self.supabase_public_url or self.supabase_url}/auth/v1"
@@ -85,6 +100,18 @@ class Settings(BaseSettings):
         if not value.startswith(("redis://", "rediss://")):
             raise ValueError("REDIS_URL must use the redis:// or rediss:// scheme")
         return value
+
+    @field_validator("asr_replay_script", mode="before")
+    @classmethod
+    def _empty_path_is_none(cls, value: object) -> object:
+        return None if value == "" else value
+
+    @field_validator("ingest_public_url")
+    @classmethod
+    def _require_ws_scheme(cls, value: str) -> str:
+        if not value.startswith(("ws://", "wss://")):
+            raise ValueError("INGEST_PUBLIC_URL must use the ws:// or wss:// scheme")
+        return value.rstrip("/")
 
     @field_validator("supabase_url", "supabase_public_url", "app_base_url")
     @classmethod

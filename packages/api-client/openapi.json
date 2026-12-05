@@ -1838,6 +1838,325 @@
           }
         }
       }
+    },
+    "/api/v1/lectures/{lecture_id}/recording-sessions": {
+      "post": {
+        "tags": [
+          "live"
+        ],
+        "summary": "Start Recording",
+        "description": "Open a recording and get a ticket for the recorder WebSocket.",
+        "operationId": "startRecording",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lecture_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Lecture Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartRecordingRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecorderTicket"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/recording-sessions/{session_id}/ticket": {
+      "post": {
+        "tags": [
+          "live"
+        ],
+        "summary": "Renew Ticket",
+        "description": "A new single-use ticket, e.g. to reconnect after the network dropped.",
+        "operationId": "renewRecorderTicket",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecorderTicket"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/recording-sessions/{session_id}/pause": {
+      "post": {
+        "tags": [
+          "live"
+        ],
+        "summary": "Pause Recording",
+        "operationId": "pauseRecording",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordingSessionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/recording-sessions/{session_id}/resume": {
+      "post": {
+        "tags": [
+          "live"
+        ],
+        "summary": "Resume Recording",
+        "operationId": "resumeRecording",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordingSessionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/recording-sessions/{session_id}/stop": {
+      "post": {
+        "tags": [
+          "live"
+        ],
+        "summary": "Stop Recording",
+        "description": "End the recording from any device. The phone normally stops through the\nWebSocket, which waits for buffered audio first; this is the fallback.",
+        "operationId": "stopRecording",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordingSessionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/lectures/{lecture_id}/live/state": {
+      "get": {
+        "tags": [
+          "live"
+        ],
+        "summary": "Live State",
+        "description": "The current (or latest) recording and transcript lines. Without `after_seq`, the\nlast 200 lines; with it, up to 500 lines after that one (polling).",
+        "operationId": "getLiveState",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lecture_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Lecture Id"
+            }
+          },
+          {
+            "name": "after_seq",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": -1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "After Seq"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2363,6 +2682,24 @@
         ],
         "title": "CreateLectureRequest"
       },
+      "DeviceInfo": {
+        "properties": {
+          "user_agent": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Agent"
+          }
+        },
+        "type": "object",
+        "title": "DeviceInfo"
+      },
       "EnrollmentStatus": {
         "type": "string",
         "enum": [
@@ -2486,6 +2823,33 @@
           "email"
         ],
         "title": "ForgotPasswordRequest"
+      },
+      "Gap": {
+        "properties": {
+          "from_ms": {
+            "type": "integer",
+            "title": "From Ms"
+          },
+          "to_ms": {
+            "type": "integer",
+            "title": "To Ms"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "network",
+              "capture"
+            ],
+            "title": "Kind"
+          }
+        },
+        "type": "object",
+        "required": [
+          "from_ms",
+          "to_ms",
+          "kind"
+        ],
+        "title": "Gap"
       },
       "HTTPValidationError": {
         "properties": {
@@ -2803,6 +3167,35 @@
         ],
         "title": "LectureViewer"
       },
+      "LiveState": {
+        "properties": {
+          "session": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RecordingSessionOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/SegmentOut"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Segments"
+          }
+        },
+        "type": "object",
+        "required": [
+          "session",
+          "segments"
+        ],
+        "title": "LiveState",
+        "description": "The open recording (or the latest one) and transcript lines after `after_seq`."
+      },
       "LoginRequest": {
         "properties": {
           "email": {
@@ -2893,6 +3286,122 @@
         ],
         "title": "NextLecture"
       },
+      "RecorderTicket": {
+        "properties": {
+          "session": {
+            "$ref": "#/components/schemas/RecordingSessionOut"
+          },
+          "ticket": {
+            "type": "string",
+            "title": "Ticket"
+          },
+          "ingest_url": {
+            "type": "string",
+            "title": "Ingest Url"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "session",
+          "ticket",
+          "ingest_url",
+          "expires_at"
+        ],
+        "title": "RecorderTicket",
+        "description": "Single-use pass for the recorder WebSocket: `{ingest_url}/ws/v1/record/{id}?ticket=`."
+      },
+      "RecordingSessionOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "lecture_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Lecture Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RecordingStatus"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
+          },
+          "duration_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Ms"
+          },
+          "last_seq": {
+            "type": "integer",
+            "title": "Last Seq"
+          },
+          "gaps": {
+            "items": {
+              "$ref": "#/components/schemas/Gap"
+            },
+            "type": "array",
+            "title": "Gaps"
+          },
+          "asr_provider": {
+            "type": "string",
+            "title": "Asr Provider"
+          },
+          "language": {
+            "type": "string",
+            "title": "Language"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "lecture_id",
+          "status",
+          "started_at",
+          "ended_at",
+          "duration_ms",
+          "last_seq",
+          "gaps",
+          "asr_provider",
+          "language"
+        ],
+        "title": "RecordingSessionOut"
+      },
+      "RecordingStatus": {
+        "type": "string",
+        "enum": [
+          "live",
+          "paused",
+          "ended"
+        ],
+        "title": "RecordingStatus"
+      },
       "RefreshRequest": {
         "properties": {
           "refresh_token": {
@@ -2948,6 +3457,47 @@
         ],
         "title": "Roster"
       },
+      "SegmentOut": {
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "title": "Seq"
+          },
+          "start_ms": {
+            "type": "integer",
+            "title": "Start Ms"
+          },
+          "end_ms": {
+            "type": "integer",
+            "title": "End Ms"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "recording_session_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recording Session Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "seq",
+          "start_ms",
+          "end_ms",
+          "text",
+          "recording_session_id"
+        ],
+        "title": "SegmentOut"
+      },
       "SignUpRequest": {
         "properties": {
           "full_name": {
@@ -2976,6 +3526,30 @@
           "password"
         ],
         "title": "SignUpRequest"
+      },
+      "StartRecordingRequest": {
+        "properties": {
+          "consent_confirmed": {
+            "type": "boolean",
+            "const": true,
+            "title": "Consent Confirmed"
+          },
+          "device_info": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DeviceInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "consent_confirmed"
+        ],
+        "title": "StartRecordingRequest"
       },
       "StudentOut": {
         "properties": {

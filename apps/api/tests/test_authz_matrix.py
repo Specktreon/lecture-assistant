@@ -26,6 +26,7 @@ from lecture_assistant.core.ratelimit import MemoryRateLimiter
 from lecture_assistant.courses.models import Course, CourseEnrollment, CourseTeacher, TeacherRole
 from lecture_assistant.courses.service import new_join_code
 from lecture_assistant.lectures.models import Lecture
+from lecture_assistant.live.models import RecordingSession
 from lecture_assistant.policy import Action
 from tests.conftest import MakeUser
 
@@ -80,6 +81,12 @@ ACCESS: dict[tuple[str, str], Access] = {
     ("GET", "/api/v1/lectures/{lecture_id}"): Access.COURSE_MEMBER,
     ("PATCH", "/api/v1/lectures/{lecture_id}"): Access.COURSE_STAFF,
     ("DELETE", "/api/v1/lectures/{lecture_id}"): Access.COURSE_STAFF,
+    ("POST", "/api/v1/lectures/{lecture_id}/recording-sessions"): Access.COURSE_STAFF,
+    ("GET", "/api/v1/lectures/{lecture_id}/live/state"): Access.COURSE_MEMBER,
+    ("POST", "/api/v1/recording-sessions/{session_id}/ticket"): Access.COURSE_STAFF,
+    ("POST", "/api/v1/recording-sessions/{session_id}/pause"): Access.COURSE_STAFF,
+    ("POST", "/api/v1/recording-sessions/{session_id}/resume"): Access.COURSE_STAFF,
+    ("POST", "/api/v1/recording-sessions/{session_id}/stop"): Access.COURSE_STAFF,
     # Any user may try a link; only course members get the lecture (course matrix).
     ("GET", "/api/v1/lectures/by-token/{token}"): Access.USER,
 }
@@ -174,6 +181,7 @@ def _url(path: str, **ids: object) -> str:
         "user_id": uuid.uuid4(),
         "course_id": uuid.uuid4(),
         "lecture_id": uuid.uuid4(),
+        "session_id": uuid.uuid4(),
         "token": "not-a-token",
         "role": "teacher",
     }
@@ -281,8 +289,17 @@ async def _fresh_course(db: AsyncSession, users: dict[str, uuid.UUID], spare: uu
         invite_token=uuid.uuid4().hex,
     )
     db.add(lecture)
+    await db.flush()
+    recording = RecordingSession(
+        lecture_id=lecture.id,
+        consent_confirmed_at=datetime.now(UTC),
+        asr_provider="replay",
+        language="fr",
+        gaps=[],
+    )
+    db.add(recording)
     await db.commit()
-    return course, lecture
+    return course, lecture, recording
 
 
 async def test_course_matrix(
@@ -307,12 +324,13 @@ async def test_course_matrix(
             continue
         for principal in COURSE_PRINCIPALS:
             app.state.rate_limiter = MemoryRateLimiter()
-            course, lecture = await _fresh_course(db, users, spare_student.id)
+            course, lecture, recording = await _fresh_course(db, users, spare_student.id)
             target = spare_teacher.id if "/teachers/" in path else spare_student.id
             url = _url(
                 path,
                 course_id=course.id,
                 lecture_id=lecture.id,
+                session_id=recording.id,
                 token=lecture.invite_token,
                 user_id=target,
             )

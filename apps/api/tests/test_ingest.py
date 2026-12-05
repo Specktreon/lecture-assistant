@@ -1,0 +1,309 @@
+"""The ingest runtime under faults: resent, duplicate, out-of-order and lost frames,
+an ingest restart, and a failing ASR. No audio may be lost and no sentence duplicated."""
+
+import asyncio
+import random
+import struct
+import uuid
+from pathlib import Path
+from typing import Any
+
+import httpx
+import pytest
+from fastapi import FastAPI
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from lecture_assistant.ai.asr import FRAME_BYTES, AsrEvent, AsrStream
+from lecture_assistant.ai.replay import ReplayASR
+from lecture_assistant.live.ingest import IngestDeps, IngestSession
+from lecture_assistant.live.models import AudioChunk, RecordingSession
+from lecture_assistant.live.storage import LocalAudioStore
+from lecture_assistant.transcripts.models import TranscriptSegment
+from tests.conftest import MakeUser
+from tests.courses_support import World
+from tests.helpers import audit
+from tests.live_support import SCRIPT, frame, recording
+
+WAV_HEADER = 44
+
+
+def level_frame(seq: int) -> bytes:
+    """Each frame carries its own number as the sample value: order is checkable."""
+    return frame(seq, level=seq % 30000 + 1)
+
+
+class FlakyASR:
+    """Replay recognition whose streams fail on chosen feed calls (counted globally)."""
+
+    name = "flaky"
+
+    def __init__(self, fail_on: set[int] | None = None, always: bool = False) -> None:
+        self.inner = ReplayASR(SCRIPT)
+        self.fail_on = fail_on or set()
+        self.always = always
+        self.calls = 0
+
+    def open(self, *, language: str, offset_ms: int) -> AsrStream:
+        stream = self.inner.open(language=language, offset_ms=offset_ms)
+        outer = self
+
+        class Stream:
+            async def feed(self, pcm: bytes) -> list[AsrEvent]:
+                outer.calls += 1
+                if outer.always or outer.calls in outer.fail_on:
+                    raise RuntimeError("asr down")
+                return await stream.feed(pcm)
+
+            async def flush(self) -> list[AsrEvent]:
+                return await stream.flush()
+
+            async def aclose(self) -> None:
+                await stream.aclose()
+
+        return Stream()
+
+
+@pytest.fixture
+def deps(app: FastAPI, tmp_path: Path) -> IngestDeps:
+    return IngestDeps(
+        sessionmaker=app.state.sessionmaker,
+        store=LocalAudioStore(tmp_path / "audio"),
+        asr=ReplayASR(SCRIPT),
+        spool_dir=tmp_path / "spool",
+        drain_seconds=5,
+    )
+
+
+async def open_runtime(
+    client: httpx.AsyncClient, make_user: MakeUser, deps: IngestDeps
+) -> tuple[World, IngestSession]:
+    w = await World.build(client, make_user)
+    _lecture, ticket = await recording(client, w)
+    runtime = await IngestSession.load(uuid.UUID(ticket["session"]["id"]), deps)
+    assert runtime is not None
+    return w, runtime
+
+
+async def feed(runtime: IngestSession, seqs: list[int]) -> None:
+    for seq in seqs:
+        await runtime.add_frame(seq, level_frame(seq))
+
+
+async def recognised(runtime: IngestSession) -> None:
+    await runtime._until(lambda: runtime.asr_cursor > runtime.spool.contiguous, 5)
+
+
+async def segments(db: AsyncSession) -> list[TranscriptSegment]:
+    query = select(TranscriptSegment).order_by(TranscriptSegment.seq)
+    return list(await db.scalars(query.execution_options(populate_existing=True)))
+
+
+async def archived_pcm(db: AsyncSession, deps: IngestDeps, session_id: uuid.UUID) -> bytes:
+    rows = await db.scalars(
+        select(AudioChunk).where(AudioChunk.session_id == session_id).order_by(AudioChunk.seq_from)
+    )
+    out = b""
+    for row in rows:
+        out += (await deps.store.get(row.storage_path))[WAV_HEADER:]
+    return out
+
+
+def expected_pcm(last_seq: int, missing: set[int] | None = None) -> bytes:
+    gone = missing or set()
+    return b"".join(
+        bytes(FRAME_BYTES) if seq in gone else level_frame(seq) for seq in range(last_seq + 1)
+    )
+
+
+async def test_frames_become_sentences_and_archived_chunks(
+    client: httpx.AsyncClient, db: AsyncSession, make_user: MakeUser, deps: IngestDeps
+) -> None:
+    _w, runtime = await open_runtime(client, make_user, deps)
+    sent: list[dict[str, Any]] = []
+
+    async def send(message: dict[str, Any]) -> None:
+        sent.append(message)
+
+    runtime.send = send
+    await feed(runtime, list(range(320)))  # 32 s
+    await recognised(runtime)
+
+    first = await db.scalar(select(AudioChunk).where(AudioChunk.seq_from == 0))
+    assert first is not None  # the first 30 s were archived while recording
+    assert first.seq_to == 299
+    assert first.missing_frames == 0
+    stopped = await runtime.finish(319, via_recorder=True)
+
+    assert stopped == {"type": "stopped", "duration_ms": 32_000, "gaps": []}
+    texts = [s.text for s in await segments(db)]
+    assert texts == [line.text for line in SCRIPT]
+    assert [m["seq"] for m in sent if m["type"] == "final"] == list(range(20))
+    assert any(m["type"] == "partial" for m in sent)
+    assert await archived_pcm(db, deps, runtime.session_id) == expected_pcm(319)
+    row = await db.get(RecordingSession, runtime.session_id, populate_existing=True)
+    assert row is not None
+    assert (row.status, row.duration_ms, row.last_seq) == ("ended", 32_000, 319)
+    assert row.ended_at is not None
+    assert row.ticket_hash is None
+    (entry,) = await audit(db, "recording.stopped")
+    assert entry.after is not None
+    assert entry.after["via"] == "recorder"
+    assert not (deps.spool_dir / str(runtime.session_id)).exists()  # spool cleaned up
+
+
+async def test_duplicate_and_out_of_order_frames(
+    client: httpx.AsyncClient, db: AsyncSession, make_user: MakeUser, deps: IngestDeps
+) -> None:
+    _w, runtime = await open_runtime(client, make_user, deps)
+    order = list(range(250))
+    random.Random(7).shuffle(order)  # noqa: S311 - test data
+    resent = order[:80] + order + order[100:150]  # a reconnect resends unacked frames
+
+    await feed(runtime, resent)
+    await recognised(runtime)
+    await runtime.finish(249, via_recorder=True)
+
+    texts = [s.text for s in await segments(db)]
+    assert texts == [line.text for line in SCRIPT]
+    assert len(set(texts)) == len(texts)
+    assert await archived_pcm(db, deps, runtime.session_id) == expected_pcm(249)
+
+
+async def test_lost_frames_become_gaps(
+    client: httpx.AsyncClient, db: AsyncSession, make_user: MakeUser, deps: IngestDeps
+) -> None:
+    _w, runtime = await open_runtime(client, make_user, deps)
+    lost = set(range(50, 60))
+    await feed(runtime, [s for s in range(120) if s not in lost])
+    runtime.record_capture_gap(9_000, 9_500)
+    runtime.record_capture_gap(5, 1)  # nonsense is ignored
+
+    stopped = await runtime.finish(119, via_recorder=True)
+
+    assert stopped["gaps"] == [
+        {"from_ms": 5_000, "to_ms": 6_000, "kind": "network"},
+        {"from_ms": 9_000, "to_ms": 9_500, "kind": "capture"},
+    ]
+    chunk = await db.scalar(select(AudioChunk))
+    assert chunk is not None
+    assert chunk.missing_frames == 10
+    assert await archived_pcm(db, deps, runtime.session_id) == expected_pcm(119, lost)
+    # Recognition went on across the hole (it reads as silence).
+    assert len(await segments(db)) == 12
+
+
+async def test_stop_waits_for_resent_frames(
+    client: httpx.AsyncClient, db: AsyncSession, make_user: MakeUser, deps: IngestDeps
+) -> None:
+    _w, runtime = await open_runtime(client, make_user, deps)
+    await feed(runtime, list(range(40)))
+
+    async def late() -> None:
+        await feed(runtime, list(range(40, 60)))
+
+    waiting = runtime.wait_for_frames(59, 5)
+    await asyncio.gather(waiting, late())
+    stopped = await runtime.finish(59, via_recorder=True)
+
+    assert stopped["gaps"] == []
+    assert stopped["duration_ms"] == 6_000
+
+
+async def test_ingest_restart_resumes_without_loss_or_duplicates(
+    client: httpx.AsyncClient, db: AsyncSession, make_user: MakeUser, deps: IngestDeps
+) -> None:
+    _w, runtime = await open_runtime(client, make_user, deps)
+    await feed(runtime, list(range(155)))  # in the middle of sentence 16
+    await recognised(runtime)
+    await runtime.tick()
+    await runtime.close()  # the process dies: nothing is finished
+
+    restarted = await IngestSession.load(runtime.session_id, deps)
+    assert restarted is not None
+    assert restarted.spool.contiguous == 154  # the spool survived
+    assert restarted.next_segment_seq == 15
+    # The phone reconnects and resends everything after the last ack, and more.
+    await feed(restarted, list(range(140, 320)))
+    await recognised(restarted)
+    await restarted.finish(319, via_recorder=True)
+
+    found = await segments(db)
+    assert [s.text for s in found] == [line.text for line in SCRIPT]
+    assert [s.seq for s in found] == list(range(20))
+    assert await archived_pcm(db, deps, runtime.session_id) == expected_pcm(319)
+
+
+async def test_asr_failure_reconnects_without_duplicates(
+    client: httpx.AsyncClient, db: AsyncSession, make_user: MakeUser, deps: IngestDeps
+) -> None:
+    deps.asr = FlakyASR(fail_on={7})
+    _w, runtime = await open_runtime(client, make_user, deps)
+    warnings: list[dict[str, Any]] = []
+
+    async def send(message: dict[str, Any]) -> None:
+        if message["type"] == "warning":
+            warnings.append(message)
+
+    runtime.send = send
+    await feed(runtime, list(range(200)))
+    await recognised(runtime)
+    await runtime.finish(199, via_recorder=True)
+
+    assert warnings == [{"type": "warning", "code": "asr_reconnecting"}]
+    texts = [s.text for s in await segments(db)]
+    assert texts == [line.text for line in SCRIPT]
+
+
+async def test_archiving_never_depends_on_asr(
+    client: httpx.AsyncClient, db: AsyncSession, make_user: MakeUser, deps: IngestDeps
+) -> None:
+    deps.asr = FlakyASR(always=True)
+    deps.drain_seconds = 0.2
+    _w, runtime = await open_runtime(client, make_user, deps)
+
+    await feed(runtime, list(range(330)))
+    stopped = await runtime.finish(329, via_recorder=True)
+
+    assert stopped["duration_ms"] == 33_000
+    assert await segments(db) == []
+    assert await archived_pcm(db, deps, runtime.session_id) == expected_pcm(329)
+
+
+async def test_api_stop_and_pause_reach_the_runtime(
+    client: httpx.AsyncClient, db: AsyncSession, make_user: MakeUser, deps: IngestDeps
+) -> None:
+    w, runtime = await open_runtime(client, make_user, deps)
+    base = f"/api/v1/recording-sessions/{runtime.session_id}"
+    await feed(runtime, list(range(25)))  # sentence 3 half spoken
+
+    await client.post(f"{base}/pause", headers=w.teacher.headers)
+    await recognised(runtime)
+    assert await runtime.tick() == "paused"
+    # Pausing ends the sentence in progress, so the text shows up at once.
+    assert [s.text for s in await segments(db)][-1].startswith("Phrase numéro 3")
+
+    await client.post(f"{base}/stop", headers=w.teacher.headers)
+    assert await runtime.tick() == "ended"
+    stopped = await runtime.finish(None, via_recorder=False)
+
+    assert stopped["duration_ms"] == 2_500
+    assert len(await audit(db, "recording.stopped")) == 1  # only the API's
+    assert await IngestSession.load(runtime.session_id, deps) is None
+
+
+async def test_bad_frames_are_rejected(
+    client: httpx.AsyncClient, db: AsyncSession, make_user: MakeUser, deps: IngestDeps
+) -> None:
+    _w, runtime = await open_runtime(client, make_user, deps)
+
+    with pytest.raises(ValueError, match="bad frame"):
+        await runtime.add_frame(0, b"short")
+    with pytest.raises(ValueError, match="bad frame"):
+        await runtime.add_frame(-1, frame(0))
+    await runtime.close()
+
+
+def test_level_frames_differ() -> None:
+    assert level_frame(1) != level_frame(2)
+    assert struct.unpack_from("<h", level_frame(5))[0] == 6

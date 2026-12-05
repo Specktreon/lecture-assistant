@@ -46,3 +46,6 @@ infra/supabase/signing_keys.json
 # Playwright
 playwright-report/
 test-results/
+
+# Local recordings (ingest spool and archived audio)
+.data/

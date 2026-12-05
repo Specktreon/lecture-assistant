@@ -520,6 +520,122 @@ export interface paths {
     patch: operations["updateLecture"];
     trace?: never;
   };
+  "/api/v1/lectures/{lecture_id}/recording-sessions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Start Recording
+     * @description Open a recording and get a ticket for the recorder WebSocket.
+     */
+    post: operations["startRecording"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/recording-sessions/{session_id}/ticket": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Renew Ticket
+     * @description A new single-use ticket, e.g. to reconnect after the network dropped.
+     */
+    post: operations["renewRecorderTicket"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/recording-sessions/{session_id}/pause": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Pause Recording */
+    post: operations["pauseRecording"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/recording-sessions/{session_id}/resume": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Resume Recording */
+    post: operations["resumeRecording"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/recording-sessions/{session_id}/stop": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Stop Recording
+     * @description End the recording from any device. The phone normally stops through the
+     *     WebSocket, which waits for buffered audio first; this is the fallback.
+     */
+    post: operations["stopRecording"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/lectures/{lecture_id}/live/state": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Live State
+     * @description The current (or latest) recording and transcript lines. Without `after_seq`, the
+     *     last 200 lines; with it, up to 500 lines after that one (polling).
+     */
+    get: operations["getLiveState"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -721,6 +837,11 @@ export interface components {
        */
       source_language: string;
     };
+    /** DeviceInfo */
+    DeviceInfo: {
+      /** User Agent */
+      user_agent?: string | null;
+    };
     /**
      * EnrollmentStatus
      * @enum {string}
@@ -763,6 +884,18 @@ export interface components {
     ForgotPasswordRequest: {
       /** Email */
       email: string;
+    };
+    /** Gap */
+    Gap: {
+      /** From Ms */
+      from_ms: number;
+      /** To Ms */
+      to_ms: number;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "network" | "capture";
     };
     /** HTTPValidationError */
     HTTPValidationError: {
@@ -898,6 +1031,15 @@ export interface components {
       /** Can Manage */
       can_manage: boolean;
     };
+    /**
+     * LiveState
+     * @description The open recording (or the latest one) and transcript lines after `after_seq`.
+     */
+    LiveState: {
+      session: components["schemas"]["RecordingSessionOut"] | null;
+      /** Segments */
+      segments: components["schemas"]["SegmentOut"][];
+    };
     /** LoginRequest */
     LoginRequest: {
       /** Email */
@@ -941,6 +1083,58 @@ export interface components {
        */
       scheduled_start: string;
     };
+    /**
+     * RecorderTicket
+     * @description Single-use pass for the recorder WebSocket: `{ingest_url}/ws/v1/record/{id}?ticket=`.
+     */
+    RecorderTicket: {
+      session: components["schemas"]["RecordingSessionOut"];
+      /** Ticket */
+      ticket: string;
+      /** Ingest Url */
+      ingest_url: string;
+      /**
+       * Expires At
+       * Format: date-time
+       */
+      expires_at: string;
+    };
+    /** RecordingSessionOut */
+    RecordingSessionOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Lecture Id
+       * Format: uuid
+       */
+      lecture_id: string;
+      status: components["schemas"]["RecordingStatus"];
+      /**
+       * Started At
+       * Format: date-time
+       */
+      started_at: string;
+      /** Ended At */
+      ended_at: string | null;
+      /** Duration Ms */
+      duration_ms: number | null;
+      /** Last Seq */
+      last_seq: number;
+      /** Gaps */
+      gaps: components["schemas"]["Gap"][];
+      /** Asr Provider */
+      asr_provider: string;
+      /** Language */
+      language: string;
+    };
+    /**
+     * RecordingStatus
+     * @enum {string}
+     */
+    RecordingStatus: "live" | "paused" | "ended";
     /** RefreshRequest */
     RefreshRequest: {
       /** Refresh Token */
@@ -961,6 +1155,19 @@ export interface components {
       /** Items */
       items: components["schemas"]["StudentOut"][];
     };
+    /** SegmentOut */
+    SegmentOut: {
+      /** Seq */
+      seq: number;
+      /** Start Ms */
+      start_ms: number;
+      /** End Ms */
+      end_ms: number;
+      /** Text */
+      text: string;
+      /** Recording Session Id */
+      recording_session_id: string | null;
+    };
     /** SignUpRequest */
     SignUpRequest: {
       /** Full Name */
@@ -969,6 +1176,15 @@ export interface components {
       email: string;
       /** Password */
       password: string;
+    };
+    /** StartRecordingRequest */
+    StartRecordingRequest: {
+      /**
+       * Consent Confirmed
+       * @constant
+       */
+      consent_confirmed: true;
+      device_info?: components["schemas"]["DeviceInfo"] | null;
     };
     /** StudentOut */
     StudentOut: {
@@ -2196,6 +2412,198 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["LectureOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  startRecording: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        lecture_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["StartRecordingRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RecorderTicket"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  renewRecorderTicket: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        session_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RecorderTicket"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  pauseRecording: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        session_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RecordingSessionOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  resumeRecording: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        session_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RecordingSessionOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  stopRecording: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        session_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RecordingSessionOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  getLiveState: {
+    parameters: {
+      query?: {
+        after_seq?: number | null;
+      };
+      header?: never;
+      path: {
+        lecture_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LiveState"];
         };
       };
       /** @description Validation Error */

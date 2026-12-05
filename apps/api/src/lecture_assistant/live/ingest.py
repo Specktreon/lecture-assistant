@@ -1,0 +1,393 @@
+"""One recording in the ingest process: frames in, audio archived, sentences out.
+
+Recording and archiving never wait for speech recognition: frames are written to the
+spool as they arrive, and a separate task feeds them to the ASR in order. If the ASR
+fails, it is reopened from the end of the last final sentence (ADR 0016).
+"""
+
+import asyncio
+import contextlib
+import hashlib
+import logging
+import uuid
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+from sqlalchemy import func, select
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+from lecture_assistant.ai.asr import FRAME_MS, AsrEvent, AsrStream, StreamingASR
+from lecture_assistant.analytics.service import now_utc
+from lecture_assistant.audit.service import record_audit
+from lecture_assistant.live.models import (
+    OPEN_STATUSES,
+    AudioChunk,
+    RecordingSession,
+    RecordingStatus,
+)
+from lecture_assistant.live.service import live_transcript
+from lecture_assistant.live.spool import CHUNK_FRAMES, Spool, chunk_of
+from lecture_assistant.live.storage import AudioStore, wav_bytes
+from lecture_assistant.transcripts.models import TranscriptSegment
+
+logger = logging.getLogger(__name__)
+
+Send = Callable[[dict[str, Any]], Awaitable[None]]
+ASR_BATCH_FRAMES = 10  # feed at most 1 s at a time so partials stay timely
+MAX_ASR_BACKOFF = 10.0
+
+
+@dataclass
+class IngestDeps:
+    sessionmaker: async_sessionmaker[AsyncSession]
+    store: AudioStore
+    asr: StreamingASR
+    spool_dir: Path
+    drain_seconds: float = 60.0  # at stop, how long recognition may take to catch up
+
+
+@dataclass
+class IngestSession:
+    session_id: uuid.UUID
+    lecture_id: uuid.UUID
+    transcript_id: uuid.UUID
+    language: str
+    started_by: uuid.UUID | None
+    status: str
+    deps: IngestDeps
+    spool: Spool
+    sealed: set[int]
+    next_segment_seq: int
+    last_final_end_ms: int
+    capture_gaps: list[dict[str, Any]]
+    asr_cursor: int = 0  # next frame to recognise
+    send: Send | None = None
+    finished: bool = False
+    _stream: AsrStream | None = None
+    _stream_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
+    _wake: asyncio.Event = field(default_factory=asyncio.Event)
+    # Set whenever frames arrive or recognition moves on; waiters re-check and wait again.
+    _progress: asyncio.Event = field(default_factory=asyncio.Event)
+    _asr_task: asyncio.Task[None] | None = None
+    _persisted_last_seq: int = -1
+    _gaps_dirty: bool = False
+    # At stop, recognise up to here even across lost frames (they read as silence).
+    _drain_until: int = -1
+    _finish_task: "asyncio.Task[dict[str, Any]] | None" = None
+
+    # --- Loading ---------------------------------------------------------------------
+
+    @classmethod
+    async def load(
+        cls, session_id: uuid.UUID, deps: IngestDeps, *, allow_ended: bool = False
+    ) -> "IngestSession | None":
+        """Rebuild the runtime from Postgres and the spool (also after an ingest restart).
+
+        `allow_ended` is for recovery: a recording stopped while the ingest was down
+        still has spooled audio to archive."""
+        async with deps.sessionmaker() as db:
+            row = await db.get(RecordingSession, session_id)
+            if row is None or (row.status not in OPEN_STATUSES and not allow_ended):
+                return None
+            transcript = await live_transcript(db, row.lecture_id)
+            await db.commit()
+            next_seq = await db.scalar(
+                select(func.coalesce(func.max(TranscriptSegment.seq) + 1, 0)).where(
+                    TranscriptSegment.transcript_id == transcript.id
+                )
+            )
+            last_end = await db.scalar(
+                select(func.coalesce(func.max(TranscriptSegment.end_ms), 0)).where(
+                    TranscriptSegment.recording_session_id == session_id
+                )
+            )
+            sealed = set(
+                await db.scalars(
+                    select(AudioChunk.seq_from).where(AudioChunk.session_id == session_id)
+                )
+            )
+            runtime = cls(
+                session_id=session_id,
+                lecture_id=row.lecture_id,
+                transcript_id=transcript.id,
+                language=row.language,
+                started_by=row.started_by,
+                status=row.status,
+                deps=deps,
+                spool=await asyncio.to_thread(Spool.open, deps.spool_dir / str(session_id)),
+                sealed={seq_from // CHUNK_FRAMES for seq_from in sealed},
+                next_segment_seq=int(next_seq or 0),
+                last_final_end_ms=int(last_end or 0),
+                capture_gaps=[g for g in row.gaps if g.get("kind") == "capture"],
+            )
+        runtime.asr_cursor = runtime.last_final_end_ms // FRAME_MS
+        runtime._persisted_last_seq = runtime.spool.contiguous
+        runtime._asr_task = asyncio.create_task(runtime._asr_loop())
+        runtime._wake.set()
+        return runtime
+
+    # --- Frames --------------------------------------------------------------------
+
+    async def add_frame(self, seq: int, pcm: bytes) -> None:
+        if self.finished:
+            return
+        if self.spool.write(seq, pcm):
+            self._wake.set()
+            self._progress.set()
+            await self._seal_complete_chunks()
+
+    async def _seal_complete_chunks(self) -> None:
+        last_complete = (self.spool.contiguous + 1) // CHUNK_FRAMES - 1
+        for index in range(last_complete + 1):
+            if index not in self.sealed:
+                await self._seal(index, (index + 1) * CHUNK_FRAMES - 1)
+
+    async def _seal(self, index: int, seq_to: int) -> None:
+        seq_from = index * CHUNK_FRAMES
+        pcm, missing = await asyncio.to_thread(self.spool.read, seq_from, seq_to)
+        data = wav_bytes(pcm)
+        path = f"{self.lecture_id}/{self.session_id}/{seq_from:07d}.wav"
+        await self.deps.store.put(path, data)
+        async with self.deps.sessionmaker() as db:
+            await db.execute(
+                insert(AudioChunk)
+                .values(
+                    session_id=self.session_id,
+                    seq_from=seq_from,
+                    seq_to=seq_to,
+                    start_ms=seq_from * FRAME_MS,
+                    storage_path=path,
+                    checksum=hashlib.sha256(data).hexdigest(),
+                    missing_frames=missing,
+                )
+                .on_conflict_do_nothing(index_elements=["session_id", "seq_from"])
+            )
+            await db.commit()
+        self.sealed.add(index)
+        self._drop_recognised_chunks()
+
+    def _drop_recognised_chunks(self) -> None:
+        """Delete spooled chunks that are archived and whose sentences are all kept.
+
+        Recognition restarts from the end of the last final sentence, so only chunks
+        before that point are safe to delete."""
+        safe = min(self.asr_cursor, self.last_final_end_ms // FRAME_MS)
+        for index in list(self.sealed):
+            if (index + 1) * CHUNK_FRAMES <= safe:
+                self.spool.drop_chunk(index)
+
+    def record_capture_gap(self, from_ms: int, to_ms: int) -> None:
+        if 0 <= from_ms < to_ms:
+            self.capture_gaps.append({"from_ms": from_ms, "to_ms": to_ms, "kind": "capture"})
+            self._gaps_dirty = True
+
+    async def _until(self, done: Callable[[], bool], seconds: float) -> None:
+        with contextlib.suppress(TimeoutError):
+            async with asyncio.timeout(seconds):
+                while not done():
+                    self._progress.clear()
+                    await self._progress.wait()
+
+    async def wait_for_frames(self, last_seq: int, seconds: float) -> None:
+        """Give resent frames up to `seconds` to fill the audio up to last_seq."""
+        await self._until(lambda: self.spool.contiguous >= last_seq, seconds)
+
+    # --- Recognition ---------------------------------------------------------------
+
+    def _open_stream(self) -> AsrStream:
+        return self.deps.asr.open(language=self.language, offset_ms=self.asr_cursor * FRAME_MS)
+
+    async def _asr_loop(self) -> None:
+        backoff = 1.0
+        while True:
+            await self._wake.wait()
+            self._wake.clear()
+            try:
+                await self._recognise_available()
+                backoff = 1.0
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                logger.exception("asr.failed", extra={"recording_session_id": str(self.session_id)})
+                await self._notify({"type": "warning", "code": "asr_reconnecting"})
+                async with self._stream_lock:
+                    if self._stream is not None:
+                        with contextlib.suppress(Exception):
+                            await self._stream.aclose()
+                    self._stream = None
+                    # Re-recognise from the end of the last sentence we kept.
+                    self.asr_cursor = self.last_final_end_ms // FRAME_MS
+                await asyncio.sleep(backoff)
+                backoff = min(backoff * 2, MAX_ASR_BACKOFF)
+                self._wake.set()
+
+    async def _recognise_available(self) -> None:
+        while self.asr_cursor <= self._recognisable():
+            async with self._stream_lock:
+                if self._stream is None:
+                    self._stream = self._open_stream()
+                start = self.asr_cursor
+                chunk_end = (chunk_of(start) + 1) * CHUNK_FRAMES - 1
+                end = min(self._recognisable(), chunk_end, start + ASR_BATCH_FRAMES - 1)
+                pcm, _missing = await asyncio.to_thread(self.spool.read, start, end)
+                events = await self._stream.feed(pcm)
+                self.asr_cursor = end + 1
+            await self._handle(events)
+            # Only now: a waiting stop must not cancel us while sentences are being saved.
+            self._progress.set()
+        self._drop_recognised_chunks()
+
+    def _recognisable(self) -> int:
+        return max(self.spool.contiguous, self._drain_until)
+
+    async def flush_asr(self) -> None:
+        async with self._stream_lock:
+            events = await self._stream.flush() if self._stream is not None else []
+        await self._handle(events)
+
+    async def _handle(self, events: list[AsrEvent]) -> None:
+        for event in events:
+            if not event.text.strip():
+                continue
+            if not event.final:
+                await self._notify(
+                    {"type": "partial", "text": event.text, "start_ms": event.start_ms}
+                )
+                continue
+            seq = self.next_segment_seq
+            async with self.deps.sessionmaker() as db:
+                await db.execute(
+                    insert(TranscriptSegment)
+                    .values(
+                        transcript_id=self.transcript_id,
+                        seq=seq,
+                        recording_session_id=self.session_id,
+                        start_ms=event.start_ms,
+                        end_ms=event.end_ms,
+                        text=event.text.strip(),
+                        confidence=event.confidence,
+                    )
+                    .on_conflict_do_nothing(index_elements=["transcript_id", "seq"])
+                )
+                await db.commit()
+            self.next_segment_seq = seq + 1
+            self.last_final_end_ms = max(self.last_final_end_ms, event.end_ms)
+            await self._notify(
+                {
+                    "type": "final",
+                    "seq": seq,
+                    "text": event.text.strip(),
+                    "start_ms": event.start_ms,
+                    "end_ms": event.end_ms,
+                }
+            )
+
+    async def _notify(self, message: dict[str, Any]) -> None:
+        if self.send is None:
+            return
+        with contextlib.suppress(Exception):  # the phone may have just disconnected
+            await self.send(message)
+
+    # --- Status ----------------------------------------------------------------------
+
+    async def tick(self) -> str:
+        """Once a second: save progress, pick up pause/stop done through the API."""
+        async with self.deps.sessionmaker() as db:
+            row = await db.get(RecordingSession, self.session_id)
+            if row is None:
+                return RecordingStatus.ENDED.value
+            if self.spool.contiguous != self._persisted_last_seq or self._gaps_dirty:
+                row.last_seq = self.spool.contiguous
+                if self._gaps_dirty:
+                    row.gaps = list(self.capture_gaps)
+                await db.commit()
+                self._persisted_last_seq = self.spool.contiguous
+                self._gaps_dirty = False
+            status = row.status
+        if status != self.status:
+            previous, self.status = self.status, status
+            if status == RecordingStatus.PAUSED.value and previous == RecordingStatus.LIVE.value:
+                await self.flush_asr()
+            await self._notify({"type": "status", "status": status})
+        return status
+
+    async def finish(self, last_seq: int | None, *, via_recorder: bool) -> dict[str, Any]:
+        """Archive everything, finish recognition, close the recording. Safe to call
+        twice (the recorder and the API stop can race): both get the same result."""
+        if self._finish_task is None:
+            self.finished = True
+            self._finish_task = asyncio.create_task(self._finish(last_seq, via_recorder))
+        return await asyncio.shield(self._finish_task)
+
+    async def _finish(self, last_seq: int | None, via_recorder: bool) -> dict[str, Any]:
+        # The recorder says how far it recorded; otherwise trust what arrived.
+        last = max(self.spool.received, default=-1)
+        if last_seq is not None:
+            last = max(last, last_seq)
+        # Let recognition catch up with all the audio, then end the last sentence.
+        self._drain_until = last
+        self._wake.set()
+        await self._until(lambda: self.asr_cursor > last, self.deps.drain_seconds)
+        if self._asr_task is not None:
+            self._asr_task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await self._asr_task
+        with contextlib.suppress(Exception):
+            await self.flush_asr()
+        async with self._stream_lock:
+            if self._stream is not None:
+                await self._stream.aclose()
+                self._stream = None
+        if last >= 0:
+            for index in range(chunk_of(last) + 1):
+                if index not in self.sealed:
+                    await self._seal(index, min((index + 1) * CHUNK_FRAMES - 1, last))
+        gaps = [
+            {"from_ms": a * FRAME_MS, "to_ms": (b + 1) * FRAME_MS, "kind": "network"}
+            for a, b in self.spool.missing_ranges(last)
+        ] + self.capture_gaps
+        duration_ms = (last + 1) * FRAME_MS
+        async with self.deps.sessionmaker() as db:
+            row = await db.get(RecordingSession, self.session_id)
+            if row is not None:
+                before = row.status
+                row.status = RecordingStatus.ENDED.value
+                row.ended_at = row.ended_at or now_utc()
+                row.last_seq = last
+                row.duration_ms = duration_ms
+                row.gaps = gaps
+                row.ticket_hash = None
+                row.ticket_expires_at = None
+                if via_recorder and before != RecordingStatus.ENDED.value:
+                    record_audit(
+                        db,
+                        actor_id=self.started_by,
+                        action="recording.stopped",
+                        target_type="lecture",
+                        target_id=self.lecture_id,
+                        before={"session_id": str(self.session_id), "status": before},
+                        after={
+                            "session_id": str(self.session_id),
+                            "status": "ended",
+                            "via": "recorder",
+                        },
+                    )
+                await db.commit()
+        await asyncio.to_thread(self.spool.destroy)
+        return {"type": "stopped", "duration_ms": duration_ms, "gaps": gaps}
+
+    async def close(self) -> None:
+        """Stop background work without ending the recording (process shutdown)."""
+        if self._asr_task is not None:
+            self._asr_task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await self._asr_task
+        async with self._stream_lock:
+            if self._stream is not None:
+                with contextlib.suppress(Exception):
+                    await self._stream.aclose()
+                self._stream = None
+        self.spool.close()

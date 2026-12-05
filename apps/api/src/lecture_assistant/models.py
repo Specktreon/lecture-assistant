@@ -6,9 +6,12 @@ from lecture_assistant.auth.models import Invitation, User, UserRole
 from lecture_assistant.core.models import Institution, Language, SystemSetting
 from lecture_assistant.courses.models import Course, CourseEnrollment, CourseTeacher
 from lecture_assistant.lectures.models import Lecture
+from lecture_assistant.live.models import AudioChunk, RecordingSession
+from lecture_assistant.transcripts.models import Transcript, TranscriptSegment
 
 __all__ = [
     "AnalyticsEvent",
+    "AudioChunk",
     "AuditLog",
     "Course",
     "CourseEnrollment",
@@ -17,7 +20,10 @@ __all__ = [
     "Invitation",
     "Language",
     "Lecture",
+    "RecordingSession",
     "SystemSetting",
+    "Transcript",
+    "TranscriptSegment",
     "User",
     "UserRole",
     "UserSession",

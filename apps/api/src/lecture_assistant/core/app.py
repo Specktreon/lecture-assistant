@@ -21,9 +21,12 @@ def build_app(settings: Settings, *, service: str, title: str) -> FastAPI:
     is_production = settings.app_env is Environment.PRODUCTION
     engine = create_engine(settings)  # connects lazily, on first use
     closers: list[Callable[[], Awaitable[object]]] = [engine.dispose]
+    starters: list[Callable[[], Awaitable[object]]] = []
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        for start in starters:
+            await start()
         yield
         for close in reversed(closers):
             await close()
@@ -42,6 +45,8 @@ def build_app(settings: Settings, *, service: str, title: str) -> FastAPI:
     app.state.sessionmaker = create_sessionmaker(engine)
     # Shutdown hooks for clients created by entrypoints (HTTP, Redis).
     app.state.closers = closers
+    # Startup hooks (ingest: recover recordings left in the spool).
+    app.state.starters = starters
 
     register_error_handlers(app)
     app.include_router(health_router)

@@ -33,8 +33,9 @@ API_DIR = Path(__file__).resolve().parents[1]
 TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL")
 
 TABLES = (
-    "audit_log, analytics_events, user_sessions, user_roles, invitations, "
-    "system_settings, lectures, course_enrollments, course_teachers, courses, users, institutions"
+    "audit_log, analytics_events, user_sessions, user_roles, invitations, system_settings, "
+    "transcript_segments, transcripts, audio_chunks, recording_sessions, "
+    "lectures, course_enrollments, course_teachers, courses, users, institutions"
 )
 
 

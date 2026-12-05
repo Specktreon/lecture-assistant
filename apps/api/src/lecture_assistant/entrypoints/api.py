@@ -18,6 +18,7 @@ from lecture_assistant.core.config import Settings, get_settings
 from lecture_assistant.core.ratelimit import RateLimiter, RedisRateLimiter
 from lecture_assistant.courses.router import router as courses_router
 from lecture_assistant.lectures.router import router as lectures_router
+from lecture_assistant.live.router import router as live_router
 
 
 def create_app(
@@ -60,4 +61,5 @@ def create_app(
     app.include_router(analytics_router)
     app.include_router(courses_router)
     app.include_router(lectures_router)
+    app.include_router(live_router)
     return app
