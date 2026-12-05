@@ -60,6 +60,9 @@ class Settings(BaseSettings):
     hash_salt: SecretStr = Field(min_length=16)
     roles_cache_seconds: int = Field(default=60, ge=0)
     invitation_ttl_days: int = Field(default=7, ge=1)
+    # Sign-in, sign-up, reset and invitation calls per IP per minute (blueprint section 9).
+    # Raised only for end-to-end runs, where every journey comes from one address.
+    auth_rate_limit_per_minute: int = Field(default=10, ge=1)
 
     @property
     def auth_issuer(self) -> str:

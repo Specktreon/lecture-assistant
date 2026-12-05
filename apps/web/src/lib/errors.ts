@@ -13,6 +13,11 @@ const KNOWN = new Set([
   "already-invited",
   "self-lockout",
   "unknown-language",
+  "invalid-join-code",
+  "course-archived",
+  "lecture-archived",
+  "not-a-teacher",
+  "invalid-schedule",
   "unauthorized",
   "network",
 ]);
@@ -29,6 +34,11 @@ export type ErrorKey =
   | "alreadyInvited"
   | "selfLockout"
   | "unknownLanguage"
+  | "invalidJoinCode"
+  | "courseArchived"
+  | "lectureArchived"
+  | "notATeacher"
+  | "invalidSchedule"
   | "unauthorized"
   | "network"
   | "generic";

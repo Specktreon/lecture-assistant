@@ -109,7 +109,12 @@
     "unknownLanguage": "This language is not available.",
     "unauthorized": "Your session has ended. Sign in again.",
     "network": "Cannot reach the server. Check your connection.",
-    "generic": "Something went wrong. Try again."
+    "generic": "Something went wrong. Try again.",
+    "invalidJoinCode": "No open course has this code. Check it with your teacher.",
+    "courseArchived": "This course is archived. Restore it before changing it.",
+    "lectureArchived": "This lecture is archived. Restore it before editing it.",
+    "notATeacher": "This user does not have the teacher role.",
+    "invalidSchedule": "The lecture must end after it starts."
   },
   "roles": {
     "student": "Student",
@@ -122,7 +127,9 @@
     "student": {
       "title": "My courses",
       "emptyTitle": "No courses yet",
-      "emptyBody": "Courses you join will appear here."
+      "emptyBody": "Courses you join will appear here.",
+      "noUpcoming": "No upcoming lectures in your courses.",
+      "join": "Join a course with a code"
     },
     "teacher": {
       "title": "Teaching",
@@ -134,7 +141,9 @@
       "users": "Users",
       "usersBody": "Invite teachers, manage roles and accounts.",
       "audit": "Audit log",
-      "auditBody": "Every privileged change, newest first."
+      "auditBody": "Every privileged change, newest first.",
+      "courses": "Courses",
+      "coursesBody": "Create courses, assign teachers, archive."
     }
   },
   "profile": {
@@ -194,6 +203,136 @@
       "change": "Change",
       "system": "System",
       "more": "Load older entries"
+    },
+    "courses": {
+      "title": "Courses",
+      "createTitle": "Create a course",
+      "name": "Title",
+      "nameRequired": "Enter a title.",
+      "code": "Course code",
+      "codeHint": "Optional, for example MATH101",
+      "description": "Description",
+      "create": "Create course",
+      "created": "Created {title}. Join code: {code}.",
+      "listTitle": "All courses",
+      "show": "Show",
+      "active": "Active",
+      "archivedList": "Archived",
+      "loading": "Loading courses…",
+      "none": "No courses.",
+      "students": "{count, plural, one {# student} other {# students}}",
+      "archive": "Archive",
+      "restore": "Restore",
+      "archiveNamed": "Archive {title}",
+      "restoreNamed": "Restore {title}",
+      "teachers": "Teachers",
+      "noTeachers": "No teacher assigned yet.",
+      "role": {
+        "owner": "Teacher",
+        "assistant": "Assistant"
+      },
+      "unassign": "Remove {name} from {title}",
+      "teacherFor": "Teacher to assign to {title}",
+      "roleLabel": "Role in the course",
+      "assign": "Assign",
+      "inviteTeachers": "No teacher accounts yet. <link>Invite teachers</link> first."
+    }
+  },
+  "courses": {
+    "title": "My courses",
+    "manageAll": "Manage all courses",
+    "listTitle": "Courses",
+    "loading": "Loading…",
+    "emptyTitle": "No courses yet",
+    "emptyStudent": "Join a course with the code your teacher gives you.",
+    "emptyOther": "Courses you teach will appear here once an administrator assigns them.",
+    "archived": "Archived",
+    "taughtBy": "Taught by {names}",
+    "nextLecture": "Next: {title}, {when}",
+    "noUpcoming": "No upcoming lecture",
+    "back": "← My courses",
+    "archivedNotice": "This course is archived. Students no longer see it.",
+    "copied": "Copied",
+    "notFound": {
+      "title": "Course not found",
+      "body": "This page does not exist or you are not a member of the course.",
+      "join": "Have a join code? Join the course"
+    },
+    "join": {
+      "title": "Join a course",
+      "code": "Join code",
+      "hint": "8 letters and digits, for example ABCD-2345",
+      "submit": "Join"
+    },
+    "code": {
+      "title": "Join code",
+      "explain": "Students join this course with this code or the join link.",
+      "current": "Current code: {code}",
+      "copyCode": "Copy code",
+      "copyLink": "Copy join link",
+      "enabled": "Allow students to join",
+      "rotate": "New code",
+      "rotateHint": "A new code stops the old one at once. Removed students can rejoin with a code they still have, so make a new code after removing someone."
+    },
+    "roster": {
+      "title": "{count, plural, =0 {Students} one {# student} other {# students}}",
+      "loading": "Loading students…",
+      "empty": "No students have joined yet.",
+      "caption": "Enrolled students",
+      "student": "Student",
+      "joined": "Joined",
+      "actions": "Actions",
+      "remove": "Remove",
+      "removeNamed": "Remove {name} from the course",
+      "removeHint": "Removed students lose access at once."
+    },
+    "settings": {
+      "title": "Course details",
+      "name": "Title",
+      "code": "Course code",
+      "description": "Description",
+      "save": "Save",
+      "saved": "Saved."
+    }
+  },
+  "lectures": {
+    "title": "Lectures",
+    "showArchived": "Show archived",
+    "new": "New lecture",
+    "loading": "Loading lectures…",
+    "emptyTitle": "No lectures yet",
+    "emptyStaff": "Schedule the first lecture of this course.",
+    "emptyStudent": "Your teacher has not scheduled any lecture yet.",
+    "week": "Week of {date}",
+    "when": "When",
+    "language": "Spoken language",
+    "manage": "Manage",
+    "linkExplain": "Share this link with your students. It opens the lecture for course members only; it does not let anyone join.",
+    "copyLink": "Copy link",
+    "edit": "Edit",
+    "archive": "Archive",
+    "restore": "Restore",
+    "opening": "Opening the lecture…",
+    "timing": {
+      "upcoming": "Upcoming",
+      "past": "Past",
+      "archived": "Archived"
+    },
+    "form": {
+      "newTitle": "New lecture",
+      "editTitle": "Edit lecture",
+      "name": "Title",
+      "start": "Starts",
+      "end": "Ends",
+      "endHint": "Optional",
+      "language": "Spoken language",
+      "description": "Description",
+      "create": "Create lecture",
+      "save": "Save",
+      "cancel": "Cancel",
+      "titleRequired": "Enter a title.",
+      "startRequired": "Enter the start date and time.",
+      "endBeforeStart": "The end must be after the start."
     }
   }
 }

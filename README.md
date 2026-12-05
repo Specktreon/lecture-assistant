@@ -41,6 +41,10 @@ make seed-admin EMAIL=you@example.org   # sends an invitation email (see local m
 With `SEED_ADMIN_PASSWORD` set, the admin account is created directly instead.
 Students sign up at `/signup`; teachers and admins are invited from `/admin/users`.
 
+Admins create courses and assign teachers at `/admin/courses`. Teachers schedule lectures
+and share the course join code (or `/join/{code}`) with students, who join from
+`/courses`. A lecture link (`/l/{token}`) opens the lecture for course members only.
+
 ## Check
 
 ```bash
@@ -50,7 +54,7 @@ make lint typecheck test
 API tests need a Postgres 17 database: set `TEST_DATABASE_URL` (CI uses a service
 container; without it, database tests are skipped locally).
 
-End-to-end journeys (sign-up, invitation, access control) need the local Supabase stack and
+End-to-end journeys (sign-up, invitation, access control, courses and lectures) need the local Supabase stack and
 Redis running and a seeded admin:
 
 ```bash

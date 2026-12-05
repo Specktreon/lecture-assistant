@@ -109,7 +109,12 @@
     "unknownLanguage": "Cette langue n'est pas disponible.",
     "unauthorized": "Votre session a expiré. Reconnectez-vous.",
     "network": "Impossible de joindre le serveur. Vérifiez votre connexion.",
-    "generic": "Une erreur est survenue. Réessayez."
+    "generic": "Une erreur est survenue. Réessayez.",
+    "invalidJoinCode": "Aucun cours ouvert n’a ce code. Vérifiez-le auprès de votre enseignant.",
+    "courseArchived": "Ce cours est archivé. Restaurez-le avant de le modifier.",
+    "lectureArchived": "Cette séance est archivée. Restaurez-la avant de la modifier.",
+    "notATeacher": "Cet utilisateur n’a pas le rôle enseignant.",
+    "invalidSchedule": "La séance doit se terminer après son début."
   },
   "roles": {
     "student": "Étudiant·e",
@@ -122,7 +127,9 @@
     "student": {
       "title": "Mes cours",
       "emptyTitle": "Aucun cours pour l'instant",
-      "emptyBody": "Les cours que vous rejoignez apparaîtront ici."
+      "emptyBody": "Les cours que vous rejoignez apparaîtront ici.",
+      "noUpcoming": "Aucune séance à venir dans vos cours.",
+      "join": "Rejoindre un cours avec un code"
     },
     "teacher": {
       "title": "Enseignement",
@@ -134,7 +141,9 @@
       "users": "Utilisateurs",
       "usersBody": "Inviter des enseignants, gérer les rôles et les comptes.",
       "audit": "Journal d'audit",
-      "auditBody": "Chaque modification sensible, la plus récente en premier."
+      "auditBody": "Chaque modification sensible, la plus récente en premier.",
+      "courses": "Cours",
+      "coursesBody": "Créer des cours, attribuer les enseignants, archiver."
     }
   },
   "profile": {
@@ -194,6 +203,136 @@
       "change": "Modification",
       "system": "Système",
       "more": "Charger les entrées plus anciennes"
+    },
+    "courses": {
+      "title": "Cours",
+      "createTitle": "Créer un cours",
+      "name": "Titre",
+      "nameRequired": "Saisissez un titre.",
+      "code": "Code du cours",
+      "codeHint": "Facultatif, par exemple MATH101",
+      "description": "Description",
+      "create": "Créer le cours",
+      "created": "{title} créé. Code d’accès : {code}.",
+      "listTitle": "Tous les cours",
+      "show": "Afficher",
+      "active": "Actifs",
+      "archivedList": "Archivés",
+      "loading": "Chargement des cours…",
+      "none": "Aucun cours.",
+      "students": "{count, plural, one {# étudiant} other {# étudiants}}",
+      "archive": "Archiver",
+      "restore": "Restaurer",
+      "archiveNamed": "Archiver {title}",
+      "restoreNamed": "Restaurer {title}",
+      "teachers": "Enseignants",
+      "noTeachers": "Aucun enseignant attribué.",
+      "role": {
+        "owner": "Enseignant",
+        "assistant": "Assistant"
+      },
+      "unassign": "Retirer {name} de {title}",
+      "teacherFor": "Enseignant à attribuer à {title}",
+      "roleLabel": "Rôle dans le cours",
+      "assign": "Attribuer",
+      "inviteTeachers": "Aucun compte enseignant. <link>Invitez des enseignants</link> d’abord."
+    }
+  },
+  "courses": {
+    "title": "Mes cours",
+    "manageAll": "Gérer tous les cours",
+    "listTitle": "Cours",
+    "loading": "Chargement…",
+    "emptyTitle": "Aucun cours pour l’instant",
+    "emptyStudent": "Rejoignez un cours avec le code donné par votre enseignant.",
+    "emptyOther": "Les cours que vous enseignez apparaîtront ici dès qu’un administrateur vous les attribuera.",
+    "archived": "Archivé",
+    "taughtBy": "Enseigné par {names}",
+    "nextLecture": "Prochaine séance : {title}, {when}",
+    "noUpcoming": "Aucune séance à venir",
+    "back": "← Mes cours",
+    "archivedNotice": "Ce cours est archivé. Les étudiants ne le voient plus.",
+    "copied": "Copié",
+    "notFound": {
+      "title": "Cours introuvable",
+      "body": "Cette page n’existe pas ou vous n’êtes pas membre du cours.",
+      "join": "Vous avez un code ? Rejoindre le cours"
+    },
+    "join": {
+      "title": "Rejoindre un cours",
+      "code": "Code d’accès",
+      "hint": "8 lettres et chiffres, par exemple ABCD-2345",
+      "submit": "Rejoindre"
+    },
+    "code": {
+      "title": "Code d’accès",
+      "explain": "Les étudiants rejoignent ce cours avec ce code ou le lien d’accès.",
+      "current": "Code actuel : {code}",
+      "copyCode": "Copier le code",
+      "copyLink": "Copier le lien d’accès",
+      "enabled": "Autoriser les inscriptions",
+      "rotate": "Nouveau code",
+      "rotateHint": "Un nouveau code désactive l’ancien immédiatement. Un étudiant retiré peut revenir avec un code qu’il connaît encore : créez un nouveau code après un retrait."
+    },
+    "roster": {
+      "title": "{count, plural, =0 {Étudiants} one {# étudiant} other {# étudiants}}",
+      "loading": "Chargement des étudiants…",
+      "empty": "Aucun étudiant inscrit pour l’instant.",
+      "caption": "Étudiants inscrits",
+      "student": "Étudiant",
+      "joined": "Inscrit le",
+      "actions": "Actions",
+      "remove": "Retirer",
+      "removeNamed": "Retirer {name} du cours",
+      "removeHint": "Un étudiant retiré perd l’accès immédiatement."
+    },
+    "settings": {
+      "title": "Informations du cours",
+      "name": "Titre",
+      "code": "Code du cours",
+      "description": "Description",
+      "save": "Enregistrer",
+      "saved": "Enregistré."
+    }
+  },
+  "lectures": {
+    "title": "Séances",
+    "showArchived": "Afficher les archives",
+    "new": "Nouvelle séance",
+    "loading": "Chargement des séances…",
+    "emptyTitle": "Aucune séance pour l’instant",
+    "emptyStaff": "Planifiez la première séance de ce cours.",
+    "emptyStudent": "Votre enseignant n’a encore planifié aucune séance.",
+    "week": "Semaine du {date}",
+    "when": "Quand",
+    "language": "Langue parlée",
+    "manage": "Gestion",
+    "linkExplain": "Partagez ce lien avec vos étudiants. Il ouvre la séance pour les membres du cours uniquement ; il ne permet pas de s’inscrire.",
+    "copyLink": "Copier le lien",
+    "edit": "Modifier",
+    "archive": "Archiver",
+    "restore": "Restaurer",
+    "opening": "Ouverture de la séance…",
+    "timing": {
+      "upcoming": "À venir",
+      "past": "Passée",
+      "archived": "Archivée"
+    },
+    "form": {
+      "newTitle": "Nouvelle séance",
+      "editTitle": "Modifier la séance",
+      "name": "Titre",
+      "start": "Début",
+      "end": "Fin",
+      "endHint": "Facultatif",
+      "language": "Langue parlée",
+      "description": "Description",
+      "create": "Créer la séance",
+      "save": "Enregistrer",
+      "cancel": "Annuler",
+      "titleRequired": "Saisissez un titre.",
+      "startRequired": "Saisissez la date et l’heure de début.",
+      "endBeforeStart": "La fin doit être après le début."
     }
   }
 }

@@ -83,6 +83,8 @@ jobs:
       APP_BASE_URL: http://localhost:3000
       HASH_SALT: e2e-only-salt-not-a-secret
       ROLES_CACHE_SECONDS: "0"
+      # All journeys sign in from one address; the per-IP limit would throttle them.
+      AUTH_RATE_LIMIT_PER_MINUTE: "1000"
       NEXT_PUBLIC_API_BASE_URL: http://localhost:8000
       # Throwaway local accounts that exist only inside this CI job.
       E2E_ADMIN_EMAIL: admin@example.com

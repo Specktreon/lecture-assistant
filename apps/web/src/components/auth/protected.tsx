@@ -3,13 +3,14 @@
 import type { Role } from "@lecture-assistant/api-client";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 import { AppShell } from "@/components/app-shell";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { hasRole, useAuth, useMe } from "@/lib/auth/session";
 import { errorKey } from "@/lib/errors";
+import { loginPath } from "@/lib/return-to";
 
 /**
  * Page wrapper for signed-in screens: sends visitors without a session to /login, loads
@@ -22,10 +23,20 @@ export function Protected({ role, children }: { role?: Role; children: React.Rea
   const router = useRouter();
   const { session, signOut } = useAuth();
   const me = useMe();
+  // After "Sign out" the login page should not send the user back here.
+  const signingOut = useRef(false);
 
   useEffect(() => {
-    if (session === null) router.replace("/login");
+    if (session === null) {
+      const here = window.location.pathname + window.location.search;
+      router.replace(signingOut.current ? "/login" : loginPath(here));
+    }
   }, [session, router]);
+
+  function leave() {
+    signingOut.current = true;
+    void signOut();
+  }
 
   if (!session || me.isPending) {
     return (
@@ -40,7 +51,7 @@ export function Protected({ role, children }: { role?: Role; children: React.Rea
     return (
       <AppShell roles={[]}>
         <Alert tone="error">{te(errorKey(problem))}</Alert>
-        <Button className="mt-4" variant="outline" onClick={() => void signOut()}>
+        <Button className="mt-4" variant="outline" onClick={leave}>
           {t("signOut")}
         </Button>
       </AppShell>
@@ -51,7 +62,7 @@ export function Protected({ role, children }: { role?: Role; children: React.Rea
   const userMenu = (
     <div className="flex items-center gap-3">
       <span className="hidden text-sm sm:inline">{me.data.full_name || me.data.email}</span>
-      <Button variant="outline" onClick={() => void signOut()}>
+      <Button variant="outline" onClick={leave}>
         {t("signOut")}
       </Button>
     </div>

@@ -63,6 +63,10 @@ class NotesReadProps(Props):
     scroll_pct: Annotated[int, Field(ge=0, le=100)]
 
 
+class CourseJoinedProps(Props):
+    via: Literal["code", "link"]
+
+
 @dataclass(frozen=True)
 class EventDef:
     name: str
@@ -80,6 +84,9 @@ _DEFS = [
     EventDef("auth.logout", Category.AUTH, NoProps, from_client=False),
     EventDef("session.started", Category.AUTH, NoProps, from_client=False),
     EventDef("session.ended", Category.AUTH, SessionEndedProps, from_client=False),
+    # courses and lectures: server only
+    EventDef("course.joined", Category.USAGE, CourseJoinedProps, from_client=False),
+    EventDef("lecture.created", Category.TEACHER, NoProps, from_client=False),
     # usage: client, batched
     EventDef("course.opened", Category.USAGE, NoProps, from_client=True),
     EventDef("lecture.opened", Category.USAGE, NoProps, from_client=True),

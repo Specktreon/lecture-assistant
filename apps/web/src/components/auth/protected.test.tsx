@@ -27,6 +27,15 @@ describe("Protected", () => {
     expect(api.calls).toHaveLength(0);
   });
 
+  it("remembers a deep link for after sign-in", async () => {
+    window.history.pushState({}, "", "/l/tok123");
+    renderWithProviders(<Protected>secret</Protected>, {
+      auth: { store: createMemoryStore(), client: fakeApi().client },
+    });
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/login?next=%2Fl%2Ftok123"));
+    window.history.pushState({}, "", "/");
+  });
+
   it("hides admin pages from a student, like a missing page", async () => {
     const api = fakeApi({ "GET /api/v1/me": () => ({ body: ME_STUDENT }) });
     renderWithProviders(<Protected role="admin">admin only</Protected>, {
@@ -62,7 +71,10 @@ describe("Protected", () => {
 
 describe("Dashboard", () => {
   it("shows the student empty state", async () => {
-    const api = fakeApi({ "GET /api/v1/me": () => ({ body: ME_STUDENT }) });
+    const api = fakeApi({
+      "GET /api/v1/me": () => ({ body: ME_STUDENT }),
+      "GET /api/v1/courses": () => ({ body: { items: [] } }),
+    });
     renderWithProviders(
       <Protected>
         <Dashboard />
@@ -72,7 +84,7 @@ describe("Dashboard", () => {
     expect(
       await screen.findByRole("heading", { name: "Welcome, Sam Student" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("No courses yet")).toBeInTheDocument();
+    expect(await screen.findByText("No courses yet")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Administration" })).not.toBeInTheDocument();
   });
 

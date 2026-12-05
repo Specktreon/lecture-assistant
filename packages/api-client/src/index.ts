@@ -21,6 +21,12 @@ export type AdminUser = Schemas["AdminUser"];
 export type InvitationOut = Schemas["InvitationOut"];
 export type AuditEntry = Schemas["AuditEntry"];
 export type EventIn = Schemas["EventIn"];
+export type CourseOut = Schemas["CourseOut"];
+export type CourseStatus = Schemas["CourseStatus"];
+export type TeacherRole = Schemas["TeacherRole"];
+export type StudentOut = Schemas["StudentOut"];
+export type LectureOut = Schemas["LectureOut"];
+export type LectureStatus = Schemas["LectureStatus"];
 
 export function createApiClient(baseUrl: string, options: Omit<ClientOptions, "baseUrl"> = {}) {
   return createClient<paths>({ ...options, baseUrl });

@@ -325,6 +325,201 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/courses": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Courses
+     * @description Courses I teach or am enrolled in; every course for admins.
+     */
+    get: operations["listCourses"];
+    put?: never;
+    /** Create Course */
+    post: operations["createCourse"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/courses/join": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Join Course
+     * @description Join an open course with its code. A student who was removed can join again;
+     *     teachers rotate the code to stop that (ADR 0014).
+     */
+    post: operations["joinCourse"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/courses/{course_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Course */
+    get: operations["getCourse"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Update Course */
+    patch: operations["updateCourse"];
+    trace?: never;
+  };
+  "/api/v1/courses/{course_id}/join-code/rotate": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Rotate Join Code
+     * @description Issue a new code; the old one stops working at once.
+     */
+    post: operations["rotateJoinCode"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/courses/{course_id}/students": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Students */
+    get: operations["listCourseStudents"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/courses/{course_id}/students/{user_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Remove Student */
+    delete: operations["removeCourseStudent"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/courses/{course_id}/teachers/{user_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Assign Teacher */
+    put: operations["assignCourseTeacher"];
+    post?: never;
+    /** Unassign Teacher */
+    delete: operations["unassignCourseTeacher"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/courses/{course_id}/lectures": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Lectures
+     * @description Lectures by start time. Archived ones only for course staff who ask for them.
+     */
+    get: operations["listCourseLectures"];
+    put?: never;
+    /** Create Lecture */
+    post: operations["createLecture"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/lectures/by-token/{token}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Resolve Link
+     * @description Open a lecture from its link. Only course members get it; the link never enrolls.
+     */
+    get: operations["resolveLectureLink"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/lectures/{lecture_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Lecture */
+    get: operations["getLecture"];
+    put?: never;
+    post?: never;
+    /**
+     * Archive Lecture
+     * @description Archive (soft delete): hidden from students, restorable by staff.
+     */
+    delete: operations["archiveLecture"];
+    options?: never;
+    head?: never;
+    /** Update Lecture */
+    patch: operations["updateLecture"];
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -376,6 +571,11 @@ export interface components {
       /** Total */
       total: number;
     };
+    /** AssignTeacherRequest */
+    AssignTeacherRequest: {
+      /** @default owner */
+      role: components["schemas"]["TeacherRole"];
+    };
     /** AuditEntry */
     AuditEntry: {
       /** Id */
@@ -420,6 +620,75 @@ export interface components {
       /** Ua Family */
       ua_family?: string | null;
     };
+    /** CourseList */
+    CourseList: {
+      /** Items */
+      items: components["schemas"]["CourseOut"][];
+    };
+    /** CourseOut */
+    CourseOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Title */
+      title: string;
+      /** Code */
+      code: string;
+      /** Description */
+      description: string;
+      status: components["schemas"]["CourseStatus"];
+      /** Teachers */
+      teachers: components["schemas"]["TeacherOut"][];
+      next_lecture: components["schemas"]["NextLecture"] | null;
+      viewer: components["schemas"]["CourseViewer"];
+      /** Join Code */
+      join_code: string | null;
+      /** Join Enabled */
+      join_enabled: boolean | null;
+      /** Student Count */
+      student_count: number | null;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+    };
+    /**
+     * CourseStatus
+     * @enum {string}
+     */
+    CourseStatus: "active" | "archived";
+    /**
+     * CourseViewer
+     * @description What the signed-in user may do here, so the interface can hide controls.
+     */
+    CourseViewer: {
+      /** Is Teacher */
+      is_teacher: boolean;
+      /** Is Enrolled */
+      is_enrolled: boolean;
+      /** Can Manage */
+      can_manage: boolean;
+      /** Is Admin */
+      is_admin: boolean;
+    };
+    /** CreateCourseRequest */
+    CreateCourseRequest: {
+      /** Title */
+      title: string;
+      /**
+       * Code
+       * @default
+       */
+      code: string;
+      /**
+       * Description
+       * @default
+       */
+      description: string;
+    };
     /** CreateInvitationRequest */
     CreateInvitationRequest: {
       /** Email */
@@ -430,6 +699,33 @@ export interface components {
        */
       role: "teacher" | "admin";
     };
+    /** CreateLectureRequest */
+    CreateLectureRequest: {
+      /** Title */
+      title: string;
+      /**
+       * Description
+       * @default
+       */
+      description: string;
+      /**
+       * Scheduled Start
+       * Format: date-time
+       */
+      scheduled_start: string;
+      /** Scheduled End */
+      scheduled_end?: string | null;
+      /**
+       * Source Language
+       * @default fr
+       */
+      source_language: string;
+    };
+    /**
+     * EnrollmentStatus
+     * @enum {string}
+     */
+    EnrollmentStatus: "active" | "removed";
     /** EventBatch */
     EventBatch: {
       /** Events */
@@ -520,6 +816,16 @@ export interface components {
       /** Accepted At */
       accepted_at: string | null;
     };
+    /** JoinCourseRequest */
+    JoinCourseRequest: {
+      /** Code */
+      code: string;
+    };
+    /**
+     * JoinedVia
+     * @enum {string}
+     */
+    JoinedVia: "code" | "link";
     /** LanguageResponse */
     LanguageResponse: {
       /** Code */
@@ -537,6 +843,60 @@ export interface components {
     LanguagesResponse: {
       /** Items */
       items?: components["schemas"]["LanguageResponse"][];
+    };
+    /** LectureList */
+    LectureList: {
+      /** Items */
+      items: components["schemas"]["LectureOut"][];
+    };
+    /** LectureOut */
+    LectureOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Course Id
+       * Format: uuid
+       */
+      course_id: string;
+      /** Course Title */
+      course_title: string;
+      /** Title */
+      title: string;
+      /** Description */
+      description: string;
+      /**
+       * Scheduled Start
+       * Format: date-time
+       */
+      scheduled_start: string;
+      /** Scheduled End */
+      scheduled_end: string | null;
+      /** Source Language */
+      source_language: string;
+      status: components["schemas"]["LectureStatus"];
+      viewer: components["schemas"]["LectureViewer"];
+      /** Invite Token */
+      invite_token: string | null;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+    };
+    /**
+     * LectureStatus
+     * @description Stored states. Upcoming/past are derived from `scheduled_start`; live and
+     *     processing states arrive with recording in Phase 3 (ADR 0015).
+     * @enum {string}
+     */
+    LectureStatus: "scheduled" | "archived";
+    /** LectureViewer */
+    LectureViewer: {
+      /** Can Manage */
+      can_manage: boolean;
     };
     /** LoginRequest */
     LoginRequest: {
@@ -566,6 +926,21 @@ export interface components {
        */
       created_at: string;
     };
+    /** NextLecture */
+    NextLecture: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Title */
+      title: string;
+      /**
+       * Scheduled Start
+       * Format: date-time
+       */
+      scheduled_start: string;
+    };
     /** RefreshRequest */
     RefreshRequest: {
       /** Refresh Token */
@@ -581,6 +956,11 @@ export interface components {
      * @enum {string}
      */
     Role: "student" | "teacher" | "admin";
+    /** Roster */
+    Roster: {
+      /** Items */
+      items: components["schemas"]["StudentOut"][];
+    };
     /** SignUpRequest */
     SignUpRequest: {
       /** Full Name */
@@ -590,6 +970,41 @@ export interface components {
       /** Password */
       password: string;
     };
+    /** StudentOut */
+    StudentOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Full Name */
+      full_name: string;
+      /** Email */
+      email: string;
+      status: components["schemas"]["EnrollmentStatus"];
+      joined_via: components["schemas"]["JoinedVia"];
+      /**
+       * Enrolled At
+       * Format: date-time
+       */
+      enrolled_at: string;
+    };
+    /** TeacherOut */
+    TeacherOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Full Name */
+      full_name: string;
+      role: components["schemas"]["TeacherRole"];
+    };
+    /**
+     * TeacherRole
+     * @enum {string}
+     */
+    TeacherRole: "owner" | "assistant";
     /** TokenResponse */
     TokenResponse: {
       /** Access Token */
@@ -604,6 +1019,35 @@ export interface components {
        * @constant
        */
       token_type: "bearer";
+    };
+    /** UpdateCourseRequest */
+    UpdateCourseRequest: {
+      /** Title */
+      title?: string | null;
+      /** Code */
+      code?: string | null;
+      /** Description */
+      description?: string | null;
+      /** Join Enabled */
+      join_enabled?: boolean | null;
+      status?: components["schemas"]["CourseStatus"] | null;
+    };
+    /**
+     * UpdateLectureRequest
+     * @description Absent fields stay as they are. `scheduled_end: null` clears the end time.
+     */
+    UpdateLectureRequest: {
+      /** Title */
+      title?: string | null;
+      /** Description */
+      description?: string | null;
+      /** Scheduled Start */
+      scheduled_start?: string | null;
+      /** Scheduled End */
+      scheduled_end?: string | null;
+      /** Source Language */
+      source_language?: string | null;
+      status?: components["schemas"]["LectureStatus"] | null;
     };
     /** UpdateMeRequest */
     UpdateMeRequest: {
@@ -1242,6 +1686,525 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["EventBatchResult"];
+        };
+      };
+    };
+  };
+  listCourses: {
+    parameters: {
+      query?: {
+        status?: components["schemas"]["CourseStatus"];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CourseList"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  createCourse: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateCourseRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CourseOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  joinCourse: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["JoinCourseRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CourseOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  getCourse: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        course_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CourseOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  updateCourse: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        course_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdateCourseRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CourseOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  rotateJoinCode: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        course_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CourseOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  listCourseStudents: {
+    parameters: {
+      query?: {
+        include_removed?: boolean;
+      };
+      header?: never;
+      path: {
+        course_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Roster"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  removeCourseStudent: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        user_id: string;
+        course_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  assignCourseTeacher: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        user_id: string;
+        course_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["AssignTeacherRequest"] | null;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CourseOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  unassignCourseTeacher: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        user_id: string;
+        course_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CourseOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  listCourseLectures: {
+    parameters: {
+      query?: {
+        include_archived?: boolean;
+      };
+      header?: never;
+      path: {
+        course_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LectureList"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  createLecture: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        course_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateLectureRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LectureOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  resolveLectureLink: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        token: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LectureOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  getLecture: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        lecture_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LectureOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  archiveLecture: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        lecture_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  updateLecture: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        lecture_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdateLectureRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LectureOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };

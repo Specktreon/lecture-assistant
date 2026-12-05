@@ -26,6 +26,8 @@ def record_server_event(
     user_id: uuid.UUID | None,
     properties: dict[str, Any] | None = None,
     session_id: uuid.UUID | None = None,
+    course_id: uuid.UUID | None = None,
+    lecture_id: uuid.UUID | None = None,
     occurred_at: datetime | None = None,
 ) -> None:
     definition = REGISTRY[name]  # KeyError on a typo is a programming error
@@ -38,6 +40,8 @@ def record_server_event(
             category=definition.category.value,
             user_id=user_id,
             session_id=session_id,
+            course_id=course_id,
+            lecture_id=lecture_id,
             properties=props.model_dump(mode="json", by_alias=True, exclude_none=True),
         )
     )

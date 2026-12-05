@@ -9,6 +9,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { useAuth } from "@/lib/auth/session";
+import { safeReturnPath } from "@/lib/return-to";
 import { useEmailLink } from "@/lib/auth/use-email-link";
 
 import { useSubmit } from "./use-submit";
@@ -40,7 +41,7 @@ export function LoginForm() {
       });
       if (!data) return failure ?? {};
       signIn(data);
-      router.replace("/");
+      router.replace(safeReturnPath(new URLSearchParams(window.location.search).get("next")));
       return undefined;
     });
   }

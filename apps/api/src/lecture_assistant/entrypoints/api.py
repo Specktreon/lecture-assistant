@@ -16,6 +16,8 @@ from lecture_assistant.auth.tokens import TokenVerifier, http_jwks_loader
 from lecture_assistant.core.app import build_app
 from lecture_assistant.core.config import Settings, get_settings
 from lecture_assistant.core.ratelimit import RateLimiter, RedisRateLimiter
+from lecture_assistant.courses.router import router as courses_router
+from lecture_assistant.lectures.router import router as lectures_router
 
 
 def create_app(
@@ -56,4 +58,6 @@ def create_app(
     app.include_router(auth_router)
     app.include_router(admin_router)
     app.include_router(analytics_router)
+    app.include_router(courses_router)
+    app.include_router(lectures_router)
     return app

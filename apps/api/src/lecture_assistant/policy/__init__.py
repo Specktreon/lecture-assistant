@@ -25,6 +25,23 @@ class Action(StrEnum):
     ADMIN_INVITATIONS_LIST = "admin:invitations:list"
     ADMIN_INVITATIONS_CREATE = "admin:invitations:create"
     ADMIN_AUDIT_READ = "admin:audit:read"
+    # Courses and lectures (Milestone D). Course-scoped actions take a `CourseAccess`.
+    COURSES_LIST = "courses:list"
+    COURSES_CREATE = "admin:courses:create"
+    COURSES_JOIN = "courses:join"
+    COURSE_READ = "course:read"
+    COURSE_UPDATE = "course:update"
+    COURSE_ARCHIVE = "admin:course:archive"
+    COURSE_JOIN_CODE_MANAGE = "course:join-code:manage"
+    COURSE_ROSTER_READ = "course:roster:read"
+    COURSE_STUDENT_REMOVE = "course:student:remove"
+    COURSE_TEACHERS_MANAGE = "admin:course:teachers"
+    LECTURES_LIST = "course:lectures:list"
+    LECTURE_CREATE = "course:lecture:create"
+    LECTURE_READ = "lecture:read"
+    LECTURE_UPDATE = "lecture:update"
+    LECTURE_ARCHIVE = "lecture:archive"
+    LECTURE_RESOLVE_LINK = "lectures:resolve-link"
 
 
 @dataclass(frozen=True)
@@ -42,6 +59,19 @@ class Principal:
         return role in self.roles
 
 
+@dataclass(frozen=True)
+class CourseAccess:
+    """A user's relation to one course, loaded by the router before asking `can`.
+
+    Assignments and enrollments only count while the user still holds the matching role,
+    so revoking a role takes effect everywhere at once.
+    """
+
+    is_teacher: bool = False
+    is_enrolled: bool = False
+    archived: bool = False
+
+
 Rule = Callable[[Principal, object | None], bool]
 
 
@@ -50,6 +80,36 @@ def _any_user(_user: Principal, _resource: object | None) -> bool:
 
 
 def _admin(user: Principal, _resource: object | None) -> bool:
+    return user.has(Role.ADMIN)
+
+
+def _student(user: Principal, _resource: object | None) -> bool:
+    return user.has(Role.STUDENT)
+
+
+def _course(resource: object | None) -> CourseAccess:
+    if not isinstance(resource, CourseAccess):
+        return CourseAccess()  # no course context: no course permissions
+    return resource
+
+
+def _teaches(user: Principal, resource: object | None) -> bool:
+    return user.has(Role.TEACHER) and _course(resource).is_teacher
+
+
+def course_visible(user: Principal, resource: object | None) -> bool:
+    """Can the user know this course exists? Everyone else gets 404, not 403."""
+    access = _course(resource)
+    if user.has(Role.ADMIN) or _teaches(user, access):
+        return True
+    return user.has(Role.STUDENT) and access.is_enrolled and not access.archived
+
+
+def _course_staff(user: Principal, resource: object | None) -> bool:
+    return user.has(Role.ADMIN) or _teaches(user, resource)
+
+
+def _course_admin(user: Principal, _resource: object | None) -> bool:
     return user.has(Role.ADMIN)
 
 
@@ -65,6 +125,22 @@ RULES: dict[Action, Rule] = {
     Action.ADMIN_INVITATIONS_LIST: _admin,
     Action.ADMIN_INVITATIONS_CREATE: _admin,
     Action.ADMIN_AUDIT_READ: _admin,
+    Action.COURSES_LIST: _any_user,
+    Action.COURSES_CREATE: _admin,
+    Action.COURSES_JOIN: _student,
+    Action.COURSE_READ: course_visible,
+    Action.COURSE_UPDATE: _course_staff,
+    Action.COURSE_ARCHIVE: _course_admin,
+    Action.COURSE_JOIN_CODE_MANAGE: _course_staff,
+    Action.COURSE_ROSTER_READ: _course_staff,
+    Action.COURSE_STUDENT_REMOVE: _course_staff,
+    Action.COURSE_TEACHERS_MANAGE: _course_admin,
+    Action.LECTURES_LIST: course_visible,
+    Action.LECTURE_CREATE: _course_staff,
+    Action.LECTURE_READ: course_visible,
+    Action.LECTURE_UPDATE: _course_staff,
+    Action.LECTURE_ARCHIVE: _course_staff,
+    Action.LECTURE_RESOLVE_LINK: _any_user,
 }
 
 

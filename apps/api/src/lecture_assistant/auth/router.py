@@ -42,8 +42,6 @@ from lecture_assistant.core.models import Language
 from lecture_assistant.core.ratelimit import enforce
 from lecture_assistant.policy import Action, Principal
 
-AUTH_RATE_LIMIT = 10  # per IP per minute (blueprint section 9)
-
 router = APIRouter(prefix="/api/v1")
 
 
@@ -80,7 +78,7 @@ AuthProviderDep = Annotated[AuthProvider, Depends(get_auth_provider)]
 
 async def _limit(request: Request, limiter: RateLimiterDep, settings: SettingsDep) -> None:
     ip = keyed_hash(settings.hash_salt.get_secret_value(), client_ip(request))
-    await enforce(limiter, f"auth:{ip}", AUTH_RATE_LIMIT)
+    await enforce(limiter, f"auth:{ip}", settings.auth_rate_limit_per_minute)
 
 
 AuthRateLimit = Depends(_limit)
