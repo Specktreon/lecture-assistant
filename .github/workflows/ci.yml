@@ -100,9 +100,12 @@ jobs:
       - name: Export Supabase keys
         run: |
           eval "$(supabase status --workdir infra -o env)"
-          echo "::add-mask::${SERVICE_ROLE_KEY}"
-          echo "SUPABASE_ANON_KEY=${ANON_KEY}" >> "$GITHUB_ENV"
-          echo "SUPABASE_SERVICE_ROLE_KEY=${SERVICE_ROLE_KEY}" >> "$GITHUB_ENV"
+          anon="${ANON_KEY:-${PUBLISHABLE_KEY:-}}"
+          service="${SERVICE_ROLE_KEY:-${SECRET_KEY:-}}"
+          test -n "$anon" && test -n "$service" || { echo "::error::no Supabase keys in status"; exit 1; }
+          echo "::add-mask::${service}"
+          echo "SUPABASE_ANON_KEY=${anon}" >> "$GITHUB_ENV"
+          echo "SUPABASE_SERVICE_ROLE_KEY=${service}" >> "$GITHUB_ENV"
       - uses: astral-sh/setup-uv@v10.4.2 # no floating major tag is published
         with:
           enable-cache: true

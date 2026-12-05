@@ -25,8 +25,9 @@ enabled = false
 enabled = true
 port = 54323
 
-# Local email catcher: every auth email (verification, reset, invite) lands here.
-[inbucket]
+# Local email catcher (Mailpit): every auth email (verification, reset, invite) lands here.
+# Supabase CLI >= 2.108 calls this section local_smtp (it was [inbucket] before).
+[local_smtp]
 enabled = true
 port = 54324
 
