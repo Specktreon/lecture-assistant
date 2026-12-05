@@ -27,7 +27,8 @@ test("a student signs up, verifies the email and reaches the dashboard", async (
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("alert")).toContainText("Verify your email address first");
+  // Not getByRole("alert"): Next.js adds an empty route announcer with that role.
+  await expect(page.getByText("Verify your email address first")).toBeVisible();
 
   // The link in the email signs the student in.
   await page.goto(await emailLink(page.request, email));
