@@ -24,11 +24,12 @@ from typing import Any
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
-from lecture_assistant.ai.asr import FRAME_BYTES
+from lecture_assistant.ai.asr import FRAME_BYTES, FRAME_MS
 from lecture_assistant.core.logging import lecture_id_var
 from lecture_assistant.live.ingest import IngestDeps, IngestSession
 from lecture_assistant.live.models import RecordingStatus
 from lecture_assistant.live.service import redeem_ticket
+from lecture_assistant.live.spool import MAX_SEQ
 
 logger = logging.getLogger(__name__)
 
@@ -57,7 +58,11 @@ class IngestRegistry:
     async def get(self, session_id: uuid.UUID) -> IngestSession | None:
         async with self._lock:
             runtime = self.sessions.get(session_id)
-            if runtime is None or runtime.finished:
+            if runtime is not None and runtime.finished:
+                # Its stop is still draining ASR/archiving. A second runtime would
+                # race the same spool and could destroy it underneath that stop.
+                return None
+            if runtime is None:
                 runtime = await IngestSession.load(session_id, self.deps)
                 if runtime is None:
                     return None
@@ -86,8 +91,11 @@ class IngestRegistry:
                 break
             await runtime._notify({"type": "ack", "seq": runtime.spool.contiguous})
             await asyncio.sleep(self.tick_seconds)
-        self.sessions.pop(runtime.session_id, None)
-        self._supervisors.pop(runtime.session_id, None)
+        if runtime._finish_task is not None:
+            await asyncio.shield(runtime._finish_task)
+        if self.sessions.get(runtime.session_id) is runtime:
+            self.sessions.pop(runtime.session_id, None)
+            self._supervisors.pop(runtime.session_id, None)
 
     async def recover(self) -> None:
         """At startup: pick up recordings left in the spool by a previous process."""
@@ -117,9 +125,9 @@ class IngestRegistry:
         self.sessions.clear()
 
 
-def _int(payload: dict[str, Any], key: str) -> int:
+def _int(payload: dict[str, Any], key: str) -> int | None:
     value = payload.get(key)
-    return value if isinstance(value, int) and not isinstance(value, bool) else -1
+    return value if isinstance(value, int) and not isinstance(value, bool) else None
 
 
 def _sender(websocket: WebSocket) -> Any:
@@ -155,9 +163,16 @@ async def _on_text(websocket: WebSocket, runtime: IngestSession, text: str | Non
         return False
     kind = payload.get("type")
     if kind == "capture_gap":
-        runtime.record_capture_gap(_int(payload, "from_ms"), _int(payload, "to_ms"))
+        from_ms, to_ms = _int(payload, "from_ms"), _int(payload, "to_ms")
+        if from_ms is None or to_ms is None or not 0 <= from_ms < to_ms <= MAX_SEQ * FRAME_MS:
+            await websocket.close(code=CLOSE_PROTOCOL)
+            return False
+        runtime.record_capture_gap(from_ms, to_ms)
     elif kind == "stop":
         last_seq = _int(payload, "last_seq")
+        if last_seq is None or not -1 <= last_seq < MAX_SEQ:
+            await websocket.close(code=CLOSE_PROTOCOL)
+            return False
         await runtime.wait_for_frames(last_seq, STOP_WAIT_SECONDS)
         stopped = await runtime.finish(last_seq, via_recorder=True)
         if runtime.send is not None:

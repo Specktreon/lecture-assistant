@@ -29,9 +29,9 @@ from lecture_assistant.live.models import (
     RecordingStatus,
 )
 from lecture_assistant.live.service import live_transcript
-from lecture_assistant.live.spool import CHUNK_FRAMES, Spool, chunk_of
+from lecture_assistant.live.spool import CHUNK_FRAMES, MAX_SEQ, Spool, chunk_of
 from lecture_assistant.live.storage import AudioStore, wav_bytes
-from lecture_assistant.transcripts.models import TranscriptSegment
+from lecture_assistant.transcripts.models import Transcript, TranscriptSegment
 
 logger = logging.getLogger(__name__)
 
@@ -180,7 +180,7 @@ class IngestSession:
                 self.spool.drop_chunk(index)
 
     def record_capture_gap(self, from_ms: int, to_ms: int) -> None:
-        if 0 <= from_ms < to_ms:
+        if 0 <= from_ms < to_ms <= MAX_SEQ * FRAME_MS:
             self.capture_gaps.append({"from_ms": from_ms, "to_ms": to_ms, "kind": "capture"})
             self._gaps_dirty = True
 
@@ -234,8 +234,11 @@ class IngestSession:
                 end = min(self._recognisable(), chunk_end, start + ASR_BATCH_FRAMES - 1)
                 pcm, _missing = await asyncio.to_thread(self.spool.read, start, end)
                 events = await self._stream.feed(pcm)
+                # The cursor promises that these frames' finals are committed.
+                # Stop/pause must not flush or cancel a feed while its database
+                # transaction is still in flight.
+                await self._handle(events)
                 self.asr_cursor = end + 1
-            await self._handle(events)
             # Only now: a waiting stop must not cancel us while sentences are being saved.
             self._progress.set()
         self._drop_recognised_chunks()
@@ -257,29 +260,55 @@ class IngestSession:
                     {"type": "partial", "text": event.text, "start_ms": event.start_ms}
                 )
                 continue
-            seq = self.next_segment_seq
             async with self.deps.sessionmaker() as db:
+                # An API stop permits a new recording while the old ASR drains.
+                # Both write the same lecture transcript: allocate under its lock,
+                # rather than trusting a sequence cached when this runtime loaded.
                 await db.execute(
-                    insert(TranscriptSegment)
-                    .values(
-                        transcript_id=self.transcript_id,
-                        seq=seq,
-                        recording_session_id=self.session_id,
-                        start_ms=event.start_ms,
-                        end_ms=event.end_ms,
-                        text=event.text.strip(),
-                        confidence=event.confidence,
-                    )
-                    .on_conflict_do_nothing(index_elements=["transcript_id", "seq"])
+                    select(Transcript.id)
+                    .where(Transcript.id == self.transcript_id)
+                    .with_for_update()
                 )
+                existing = await db.scalar(
+                    select(TranscriptSegment).where(
+                        TranscriptSegment.transcript_id == self.transcript_id,
+                        TranscriptSegment.recording_session_id == self.session_id,
+                        TranscriptSegment.start_ms == event.start_ms,
+                        TranscriptSegment.end_ms == event.end_ms,
+                    )
+                )
+                # Retrying after a lost commit response must keep the original
+                # sequence too; finalized audio intervals are immutable.
+                seq = existing.seq if existing is not None else None
+                text = existing.text if existing is not None else event.text.strip()
+                if seq is None:
+                    seq = int(
+                        await db.scalar(
+                            select(func.coalesce(func.max(TranscriptSegment.seq) + 1, 0)).where(
+                                TranscriptSegment.transcript_id == self.transcript_id
+                            )
+                        )
+                        or 0
+                    )
+                    await db.execute(
+                        insert(TranscriptSegment).values(
+                            transcript_id=self.transcript_id,
+                            seq=seq,
+                            recording_session_id=self.session_id,
+                            start_ms=event.start_ms,
+                            end_ms=event.end_ms,
+                            text=text,
+                            confidence=event.confidence,
+                        )
+                    )
                 await db.commit()
-            self.next_segment_seq = seq + 1
+            self.next_segment_seq = max(self.next_segment_seq, seq + 1)
             self.last_final_end_ms = max(self.last_final_end_ms, event.end_ms)
             await self._notify(
                 {
                     "type": "final",
                     "seq": seq,
-                    "text": event.text.strip(),
+                    "text": text,
                     "start_ms": event.start_ms,
                     "end_ms": event.end_ms,
                 }
@@ -317,6 +346,8 @@ class IngestSession:
     async def finish(self, last_seq: int | None, *, via_recorder: bool) -> dict[str, Any]:
         """Archive everything, finish recognition, close the recording. Safe to call
         twice (the recorder and the API stop can race): both get the same result."""
+        if last_seq is not None and not -1 <= last_seq < MAX_SEQ:
+            raise ValueError("bad last frame")
         if self._finish_task is None:
             self.finished = True
             self._finish_task = asyncio.create_task(self._finish(last_seq, via_recorder))

@@ -114,7 +114,9 @@
     "courseArchived": "This course is archived. Restore it before changing it.",
     "lectureArchived": "This lecture is archived. Restore it before editing it.",
     "notATeacher": "This user does not have the teacher role.",
-    "invalidSchedule": "The lecture must end after it starts."
+    "invalidSchedule": "The lecture must end after it starts.",
+    "recordingInProgress": "This lecture already has an open recording. Reload to continue it.",
+    "recordingEnded": "This recording has ended. Reload to see its current state."
   },
   "roles": {
     "student": "Student",
@@ -333,6 +335,56 @@
       "titleRequired": "Enter a title.",
       "startRequired": "Enter the start date and time.",
       "endBeforeStart": "The end must be after the start."
+    },
+    "record": "Record"
+  },
+  "recorder": {
+    "demo": "Demo transcript: sample sentences appear while audio is recorded.",
+    "title": "Record lecture",
+    "loading": "Loading recorder…",
+    "back": "Back to lecture",
+    "selectTitle": "Recorder",
+    "selectHint": "Choose a lecture from a course you manage.",
+    "noCourses": "No courses available to record.",
+    "noLectures": "Schedule a lecture in this course to start recording.",
+    "foreground": "Keep this page visible and the screen awake while recording. Plug in your phone for long lectures. Use Pause before classroom discussions.",
+    "consent": "I confirm that everyone present has been informed about this recording.",
+    "start": "Start recording",
+    "continue": "Continue recording",
+    "recover": "An open recording was found. Continue to reconnect and upload audio saved on this device.",
+    "controls": "Recording controls",
+    "timer": "Recording duration",
+    "level": "Microphone level",
+    "pause": "Pause",
+    "resume": "Resume",
+    "paused": "Paused",
+    "stop": "Stop recording",
+    "forceStop": "Stop without waiting",
+    "draining": "Uploading buffered audio. Keep this page open until the recording is safe. Stopping without waiting can leave buffered audio unuploaded.",
+    "safe": "Recording safe",
+    "forced": "Recording ended without waiting. Some buffered audio may not have been uploaded.",
+    "microphoneError": "Could not open the microphone. Allow microphone access and use HTTPS or localhost, then try again.",
+    "transcript": "Transcript so far",
+    "unreviewed": "Live — unreviewed. Speech recognition can make mistakes.",
+    "emptyTranscript": "Recognized speech will appear here.",
+    "partial": "Speech being recognized",
+    "connection": {
+      "idle": "Ready",
+      "connecting": "Connecting…",
+      "open": "Connected",
+      "reconnecting": "Reconnecting — audio is saved on this device",
+      "stopping": "Saving recording…",
+      "stopped": "Recording ended",
+      "failed": "Connection closed. Another recorder may have taken over."
+    },
+    "warnings": {
+      "background": "Recording may pause when this page is hidden. Keep this page in the foreground.",
+      "muted": "The microphone was interrupted. Check your device and keep this page visible.",
+      "microphoneEnded": "The microphone stopped. Resume to reconnect it, or stop the recording.",
+      "captureGap": "An interruption in microphone capture was detected and marked in the recording.",
+      "wakeUnavailable": "Screen wake lock is unavailable. Keep the screen awake manually.",
+      "bufferFailed": "Audio could not be saved on this device. Recording capture has paused; stop the recording and check available storage.",
+      "asrUnavailable": "Live recognition is temporarily unavailable. Captured audio continues to be saved."
     }
   }
 }

@@ -86,6 +86,8 @@ jobs:
       # All journeys sign in from one address; the per-IP limit would throttle them.
       AUTH_RATE_LIMIT_PER_MINUTE: "1000"
       NEXT_PUBLIC_API_BASE_URL: http://localhost:8000
+      # Playwright starts a separate ingest using ReplayASR and a synthetic microphone.
+      E2E_INGEST_URL: ws://localhost:8001
       # Throwaway local accounts that exist only inside this CI job.
       E2E_ADMIN_EMAIL: admin@example.com
       E2E_ADMIN_PASSWORD: e2e-admin-password

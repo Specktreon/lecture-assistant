@@ -12,18 +12,31 @@ ENV PYTHONUNBUFFERED=1 \
 
 WORKDIR /app
 
+# The real recognizer is opt-in; default dev/CI images use the lightweight replay.
+ARG INSTALL_WHISPER=false
+
 # Dependencies first, so source edits do not invalidate this layer.
 COPY pyproject.toml uv.lock ./
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --locked --no-dev --no-install-project
+    if [ "$INSTALL_WHISPER" = "true" ]; then \
+      uv sync --locked --no-dev --no-install-project --extra whisper; \
+    else \
+      uv sync --locked --no-dev --no-install-project; \
+    fi
 
 COPY alembic.ini ./
 COPY migrations ./migrations
 COPY src ./src
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --locked --no-dev
+    if [ "$INSTALL_WHISPER" = "true" ]; then \
+      uv sync --locked --no-dev --extra whisper; \
+    else \
+      uv sync --locked --no-dev; \
+    fi
 
-RUN useradd --create-home --uid 10001 app
+RUN useradd --create-home --uid 10001 app \
+    && mkdir -p /app/.data \
+    && chown app:app /app/.data
 USER app
 
 EXPOSE 8000

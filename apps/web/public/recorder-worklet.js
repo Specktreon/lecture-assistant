@@ -17,8 +17,9 @@ class RecorderTap extends AudioWorkletProcessor {
         this.filled += take;
         offset += take;
         if (this.filled === this.block.length) {
+          const length = this.block.length;
           this.port.postMessage(this.block, [this.block.buffer]);
-          this.block = new Float32Array(this.block.length);
+          this.block = new Float32Array(length);
           this.filled = 0;
         }
       }

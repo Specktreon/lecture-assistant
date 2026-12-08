@@ -18,6 +18,7 @@ from starlette.websockets import WebSocketDisconnect
 from lecture_assistant.core.config import Settings
 from lecture_assistant.entrypoints.ingest import create_app as create_ingest_app
 from lecture_assistant.live.models import AudioChunk, RecordingSession
+from lecture_assistant.live.spool import MAX_SEQ
 from lecture_assistant.transcripts.models import TranscriptSegment
 from tests.conftest import MakeUser, make_settings
 from tests.courses_support import World
@@ -176,3 +177,56 @@ async def test_api_stop_closes_the_recorder(
 
     assert stopped["duration_ms"] == 1_200
     assert (await db.scalar(select(AudioChunk.seq_to))) == 11
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"type": "stop", "last_seq": MAX_SEQ},
+        {"type": "stop", "last_seq": 10**15},
+        {"type": "stop", "last_seq": -2},
+        {"type": "stop", "last_seq": True},
+        {"type": "stop"},
+        {"type": "capture_gap", "from_ms": -1, "to_ms": 100},
+        {"type": "capture_gap", "from_ms": 100, "to_ms": 100},
+        {"type": "capture_gap", "from_ms": 0, "to_ms": MAX_SEQ * 100 + 1},
+        {"type": "capture_gap", "from_ms": False, "to_ms": 100},
+        {"type": "capture_gap", "from_ms": 0},
+    ],
+)
+async def test_invalid_controls_cannot_allocate_unbounded_audio(
+    client: httpx.AsyncClient,
+    db: AsyncSession,
+    make_user: MakeUser,
+    ingest: TestClient,
+    payload: dict[str, Any],
+) -> None:
+    w = await World.build(client, make_user)
+    _lecture, ticket = await recording(client, w)
+    sid = ticket["session"]["id"]
+
+    with ingest.websocket_connect(f"/ws/v1/record/{sid}?ticket={ticket['ticket']}") as ws:
+        until(ws, "hello_ack")
+        ws.send_json(payload)
+        with pytest.raises(WebSocketDisconnect) as closed:
+            until(ws, "never")
+        assert closed.value.code == 4400
+
+    assert await db.scalar(select(AudioChunk.id)) is None
+    row = await db.get(RecordingSession, uuid.UUID(sid), populate_existing=True)
+    assert row is not None
+    assert row.status == "live"
+    assert row.gaps == []
+
+
+async def test_empty_recording_can_stop(
+    client: httpx.AsyncClient, db: AsyncSession, make_user: MakeUser, ingest: TestClient
+) -> None:
+    w = await World.build(client, make_user)
+    _lecture, ticket = await recording(client, w)
+    sid = ticket["session"]["id"]
+
+    with ingest.websocket_connect(f"/ws/v1/record/{sid}?ticket={ticket['ticket']}") as ws:
+        until(ws, "hello_ack")
+        ws.send_json({"type": "stop", "last_seq": -1})
+        assert until(ws, "stopped") == {"type": "stopped", "duration_ms": 0, "gaps": []}

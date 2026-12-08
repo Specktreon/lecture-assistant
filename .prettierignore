@@ -9,3 +9,5 @@ KICKOFF_PROMPT.md
 infra/supabase
 playwright-report
 test-results
+.data
+.github/modernize/.runtime

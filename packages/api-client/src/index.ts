@@ -27,6 +27,10 @@ export type TeacherRole = Schemas["TeacherRole"];
 export type StudentOut = Schemas["StudentOut"];
 export type LectureOut = Schemas["LectureOut"];
 export type LectureStatus = Schemas["LectureStatus"];
+export type RecorderTicket = Schemas["RecorderTicket"];
+export type RecordingSessionOut = Schemas["RecordingSessionOut"];
+export type LiveState = Schemas["LiveState"];
+export type SegmentOut = Schemas["SegmentOut"];
 
 export function createApiClient(baseUrl: string, options: Omit<ClientOptions, "baseUrl"> = {}) {
   return createClient<paths>({ ...options, baseUrl });

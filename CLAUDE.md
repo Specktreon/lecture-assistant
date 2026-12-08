@@ -29,6 +29,10 @@ that refine it live in `docs/adr/`. If a request conflicts with the blueprint, s
   Alembic, arq. One codebase, three processes: `api` (REST + SSE), `ingest` (recorder WebSocket +
   ASR), `worker` (arq jobs). Modular monolith.
 - Data: Supabase (Postgres 17, Auth, Storage); Valkey/Redis for streams, pub/sub and the queue.
+- Recording: separate ingest on port 8001, numbered PCM16 frames over WebSocket,
+  IndexedDB resend buffer and persistent local audio storage (ADRs 0016–0017).
+  `ASR_PROVIDER=replay` for tests/demo; optional local faster-whisper for real recognition
+  (`uv --directory apps/api sync --extra whisper`, ADR 0018). No paid ASR is required.
 - Tooling: pnpm workspaces, uv, ruff, mypy strict, pytest, ESLint 9, Prettier, Vitest, Playwright
   (from Milestone C), pre-commit, GitHub Actions.
 
@@ -64,6 +68,14 @@ docs/blueprint.md docs/adr/
 
 Single checks: `uv --directory apps/api run pytest tests/test_health.py`,
 `pnpm --filter @lecture-assistant/web exec vitest run src/lib`.
+
+Recorder settings are listed in `.env.example`: `INGEST_PUBLIC_URL`,
+`RECORDER_TICKET_SECONDS`, `INGEST_SPOOL_DIR`, `AUDIO_STORE_DIR`, `ASR_PROVIDER`,
+`ASR_REPLAY_SCRIPT`, `WHISPER_MODEL` and `WHISPER_DEVICE`. Docker persists `.data` in
+the shared `recording-data` volume. Set the shell build variable `INSTALL_WHISPER=true`
+when building a Whisper-enabled image; the default image uses replay only.
+Playwright starts ingest with a replay script and a synthetic Chromium microphone;
+`E2E_INGEST_URL` defaults to `ws://localhost:8001`.
 
 ## Non-negotiable rules
 

@@ -6,6 +6,8 @@ name: lecture-assistant
 x-backend: &backend
   build:
     context: ../apps/api
+    args:
+      INSTALL_WHISPER: ${INSTALL_WHISPER:-false}
   env_file:
     - path: ../.env
       required: false
@@ -19,6 +21,7 @@ x-backend: &backend
   volumes:
     - ../apps/api/src:/app/src:ro
     - ../apps/api/migrations:/app/migrations:ro
+    - recording-data:/app/.data
   depends_on:
     redis:
       condition: service_healthy
@@ -86,3 +89,6 @@ services:
       interval: 30s
       timeout: 5s
       retries: 3
+
+volumes:
+  recording-data:

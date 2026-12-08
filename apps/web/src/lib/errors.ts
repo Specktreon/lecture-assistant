@@ -18,6 +18,8 @@ const KNOWN = new Set([
   "lecture-archived",
   "not-a-teacher",
   "invalid-schedule",
+  "recording-in-progress",
+  "recording-ended",
   "unauthorized",
   "network",
 ]);
@@ -39,6 +41,8 @@ export type ErrorKey =
   | "lectureArchived"
   | "notATeacher"
   | "invalidSchedule"
+  | "recordingInProgress"
+  | "recordingEnded"
   | "unauthorized"
   | "network"
   | "generic";

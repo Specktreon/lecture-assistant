@@ -42,6 +42,8 @@ export interface ConnectionOptions {
   store: FrameStore;
   /** A fresh single-use ticket (the first call may return the one from `start`). */
   ticket: () => Promise<Ticket>;
+  /** Return false for permanent API failures such as an ended session or lost access. */
+  shouldRetryTicket?: (error: unknown) => boolean;
   socket?: (url: string) => SocketLike;
   onState?: (state: ConnectionState) => void;
   onMessage?: (message: ServerMessage) => void;
@@ -78,7 +80,14 @@ export class RecorderConnection {
   private pendingText: string[] = [];
   private timer: ReturnType<typeof setTimeout> | null = null;
   private disposed = false;
-  private stoppedWaiters: Array<(message: ServerMessage & { type: "stopped" }) => void> = [];
+  private connecting = false;
+  private outgoing: Promise<void> = Promise.resolve();
+  private incoming: Promise<void> = Promise.resolve();
+  private stopSent = false;
+  private stoppedMessage: (ServerMessage & { type: "stopped" }) | null = null;
+  private stopping: Promise<ServerMessage & { type: "stopped" }> | null = null;
+  private resolveStop?: (message: ServerMessage & { type: "stopped" }) => void;
+  private rejectStop?: (error: Error) => void;
 
   constructor(private readonly options: ConnectionOptions) {}
 
@@ -88,51 +97,101 @@ export class RecorderConnection {
     this.options.onState?.(state);
   }
 
+  private isTerminal() {
+    return this.disposed || this.state === "stopped" || this.state === "failed";
+  }
+
   async connect(): Promise<void> {
-    if (this.disposed) return;
+    if (this.isTerminal() || this.connecting || this.socket) return;
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = null;
+    this.connecting = true;
     this.ready = false;
-    let ticket: Ticket;
+    let ticketReceived = false;
     try {
-      ticket = await this.options.ticket();
-    } catch {
-      this.retry();
-      return;
+      const ticket = await this.options.ticket();
+      ticketReceived = true;
+      if (this.isTerminal()) return;
+      const make = this.options.socket ?? ((url: string) => new WebSocket(url) as SocketLike);
+      const base = ticket.ingestUrl.replace(/\/$/, "");
+      const url = `${base}/ws/v1/record/${this.options.sessionId}?ticket=${encodeURIComponent(ticket.ticket)}`;
+      const socket = make(url);
+      socket.binaryType = "arraybuffer";
+      this.socket = socket;
+      this.stopSent = false;
+      socket.onopen = () =>
+        this.send(socket, JSON.stringify({ type: "hello", codec: "pcm16", rate: 16000 }));
+      socket.onmessage = (event) => {
+        if (typeof event.data !== "string") return;
+        const data = event.data;
+        this.incoming = this.incoming
+          .then(async () => {
+            if (socket !== this.socket) return;
+            const message = JSON.parse(data) as ServerMessage;
+            if (!message || typeof message !== "object" || typeof message.type !== "string") {
+              throw new Error("Invalid recorder message");
+            }
+            await this.handle(socket, message);
+          })
+          .catch(() => this.fail(new Error("Recorder message could not be processed")));
+      };
+      socket.onerror = () => undefined; // onclose follows
+      socket.onclose = (event) => {
+        // The server sends stopped just before closing. A preceding IndexedDB ack
+        // may still be in flight, so finish queued messages before handling close.
+        void this.incoming.then(() => this.closed(socket, event.code));
+      };
+    } catch (error) {
+      if (!ticketReceived && this.options.shouldRetryTicket?.(error) === false) {
+        this.fail(new Error("Recording ticket was rejected"));
+      } else {
+        this.retry();
+      }
+    } finally {
+      this.connecting = false;
     }
-    if (this.disposed) return;
-    const make = this.options.socket ?? ((url: string) => new WebSocket(url) as SocketLike);
-    const url = `${ticket.ingestUrl}/ws/v1/record/${this.options.sessionId}?ticket=${encodeURIComponent(ticket.ticket)}`;
-    const socket = make(url);
-    socket.binaryType = "arraybuffer";
-    this.socket = socket;
-    socket.onopen = () =>
-      socket.send(JSON.stringify({ type: "hello", codec: "pcm16", rate: 16000 }));
-    socket.onmessage = (event) => {
-      if (typeof event.data !== "string") return;
-      void this.handle(socket, JSON.parse(event.data) as ServerMessage);
-    };
-    socket.onerror = () => undefined; // onclose follows
-    socket.onclose = (event) => this.closed(socket, event.code);
+  }
+
+  /** One queue orders durable writes, replay and stop, including across reconnects. */
+  private enqueue(operation: () => Promise<void>): Promise<void> {
+    const result = this.outgoing.then(operation);
+    this.outgoing = result.catch(() => this.fail(new Error("Audio buffer could not be saved")));
+    return result;
   }
 
   private async handle(socket: SocketLike, message: ServerMessage) {
     if (socket !== this.socket) return;
     switch (message.type) {
       case "hello_ack":
-        await this.acked(message.next_seq - 1);
-        this.attempts = 0;
-        this.ready = true;
-        if (this.state !== "stopping") this.setState("open");
-        await this.resend(socket, message.next_seq);
-        for (const text of this.pendingText.splice(0)) socket.send(text);
-        if (this.stopSeq !== null) this.sendStop(socket);
+        await this.enqueue(async () => {
+          await this.acked(message.next_seq - 1);
+          if (socket !== this.socket || this.disposed || socket.readyState !== OPEN) return;
+          await this.resend(socket, message.next_seq);
+          if (socket !== this.socket || this.disposed || socket.readyState !== OPEN) return;
+          this.attempts = 0;
+          this.ready = true;
+          while (this.pendingText.length) {
+            if (!this.send(socket, this.pendingText[0]!)) return;
+            this.pendingText.shift();
+          }
+          if (this.state !== "stopping") this.setState("open");
+        });
+        // Writes scheduled while replay was in flight must precede the stop signal.
+        if (this.stopSeq !== null) void this.enqueue(async () => this.sendStop(socket));
         break;
       case "ack":
-        await this.acked(message.seq);
+        await this.enqueue(() => this.acked(message.seq));
         break;
       case "stopped":
+        this.stoppedMessage = message;
         this.setState("stopped");
-        await this.options.store.clear();
-        for (const resolve of this.stoppedWaiters.splice(0)) resolve(message);
+        this.ready = false;
+        await this.enqueue(async () => {
+          // Archival is already confirmed. Failure to remove a local copy must not
+          // turn that confirmation into a failed recording or a hanging stop.
+          await this.options.store.clear().catch(() => undefined);
+        });
+        this.resolveStop?.(message);
         break;
       default:
         break;
@@ -142,8 +201,8 @@ export class RecorderConnection {
 
   private async acked(seq: number) {
     if (seq > this.ackedSeq) {
-      this.ackedSeq = seq;
       await this.options.store.ack(seq);
+      this.ackedSeq = seq;
     }
   }
 
@@ -152,8 +211,10 @@ export class RecorderConnection {
     for (;;) {
       const batch = await this.options.store.list(next, RESEND_BATCH);
       if (batch.length === 0 || socket !== this.socket || socket.readyState !== OPEN) return;
-      for (const [seq, frame] of batch) socket.send(encodeFrame(seq, frame));
-      next = batch[batch.length - 1][0] + 1;
+      for (const [seq, frame] of batch) {
+        if (!this.send(socket, encodeFrame(seq, frame))) return;
+      }
+      next = batch[batch.length - 1]![0] + 1;
     }
   }
 
@@ -163,25 +224,38 @@ export class RecorderConnection {
     this.ready = false;
     if (this.state === "stopped" || this.disposed) return;
     if (code === CLOSE_ENDED || code === CLOSE_REPLACED || code === CLOSE_PROTOCOL) {
-      this.setState("failed");
+      this.fail(new Error("Recording connection ended"));
       return;
     }
     this.retry();
   }
 
   private retry() {
-    if (this.disposed || this.state === "stopped") return;
+    if (this.disposed || this.state === "stopped" || this.state === "failed" || this.timer) return;
     if (this.state !== "stopping") this.setState("reconnecting");
     this.attempts += 1;
     const delay = (this.options.backoffMs ?? defaultBackoff)(this.attempts);
-    this.timer = setTimeout(() => void this.connect(), delay);
+    this.timer = setTimeout(() => {
+      this.timer = null;
+      void this.connect();
+    }, delay);
   }
 
   /** Store a new frame and send it when connected. */
-  async push(seq: number, frame: Uint8Array): Promise<void> {
-    await this.options.store.put(seq, frame);
-    const socket = this.socket;
-    if (socket && this.ready && socket.readyState === OPEN) socket.send(encodeFrame(seq, frame));
+  push(seq: number, frame: Uint8Array): Promise<void> {
+    if (
+      this.disposed ||
+      this.stopSeq !== null ||
+      this.state === "stopped" ||
+      this.state === "failed"
+    ) {
+      return Promise.reject(new Error("Recording is no longer accepting audio"));
+    }
+    return this.enqueue(async () => {
+      await this.options.store.put(seq, frame);
+      const socket = this.socket;
+      if (socket && this.ready) this.send(socket, encodeFrame(seq, frame));
+    });
   }
 
   /** Tell the server that the phone lost audio for a while (timeline milliseconds). */
@@ -191,29 +265,61 @@ export class RecorderConnection {
 
   private sendText(text: string) {
     const socket = this.socket;
-    if (socket && this.ready && socket.readyState === OPEN) socket.send(text);
+    if (socket && this.ready && this.send(socket, text)) return;
     else this.pendingText.push(text);
   }
 
   /** Ask the server to finish once it has every frame up to `lastSeq`. */
   stop(lastSeq: number): Promise<ServerMessage & { type: "stopped" }> {
+    if (this.stoppedMessage) return Promise.resolve(this.stoppedMessage);
+    if (this.stopping) return this.stopping;
+    if (this.disposed || this.state === "failed")
+      return Promise.reject(new Error("Recording connection ended"));
     this.stopSeq = lastSeq;
     this.setState("stopping");
-    const done = new Promise<ServerMessage & { type: "stopped" }>((resolve) =>
-      this.stoppedWaiters.push(resolve),
-    );
-    const socket = this.socket;
-    if (socket && this.ready && socket.readyState === OPEN) this.sendStop(socket);
-    return done;
+    this.stopping = new Promise((resolve, reject) => {
+      this.resolveStop = resolve;
+      this.rejectStop = reject;
+    });
+    void this.enqueue(async () => {
+      if (this.socket) this.sendStop(this.socket);
+    });
+    return this.stopping;
   }
 
   private sendStop(socket: SocketLike) {
-    socket.send(JSON.stringify({ type: "stop", last_seq: this.stopSeq }));
+    if (!this.ready || this.stopSeq === null || this.stopSent) return;
+    this.stopSent = this.send(socket, JSON.stringify({ type: "stop", last_seq: this.stopSeq }));
+  }
+
+  private send(socket: SocketLike, data: string | ArrayBuffer): boolean {
+    if (socket !== this.socket || socket.readyState !== OPEN) return false;
+    try {
+      socket.send(data);
+      return true;
+    } catch {
+      this.closed(socket, 1006);
+      socket.close();
+      return false;
+    }
+  }
+
+  private fail(error: Error) {
+    if (this.disposed) return;
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = null;
+    this.ready = false;
+    this.setState("failed");
+    this.rejectStop?.(error);
+    const socket = this.socket;
+    this.socket = null;
+    socket?.close();
   }
 
   dispose() {
     this.disposed = true;
     if (this.timer) clearTimeout(this.timer);
+    this.rejectStop?.(new Error("Recording connection was disposed"));
     const socket = this.socket;
     this.socket = null;
     socket?.close(1000);

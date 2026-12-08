@@ -1,7 +1,11 @@
+import asyncio
 import uuid
 from datetime import timedelta
 
 import httpx
+import pytest
+from fastapi import FastAPI
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from lecture_assistant.analytics.service import now_utc
@@ -81,6 +85,18 @@ async def test_one_open_recording_per_lecture(
     assert (await start(client, w.teacher, lecture["id"])).status_code == 201
 
 
+async def test_concurrent_first_starts_return_one_recording(
+    client: httpx.AsyncClient, db: AsyncSession, make_user: MakeUser
+) -> None:
+    w = await World.build(client, make_user)
+    lecture = await create_lecture(client, w.teacher, w.course_id, days=0)
+
+    responses = await asyncio.gather(*(start(client, w.teacher, lecture["id"]) for _ in range(4)))
+
+    assert sorted(response.status_code for response in responses) == [201, 409, 409, 409]
+    assert len(await audit(db, "recording.started")) == 1
+
+
 async def test_pause_resume_stop_are_audited(
     client: httpx.AsyncClient, db: AsyncSession, make_user: MakeUser
 ) -> None:
@@ -110,6 +126,60 @@ async def test_pause_resume_stop_are_audited(
     assert entry.before == {"session_id": ticket["session"]["id"], "status": "live"}
 
 
+@pytest.mark.parametrize("control", ["pause", "resume", "ticket"])
+async def test_controls_wait_for_a_concurrent_stop(
+    client: httpx.AsyncClient,
+    db: AsyncSession,
+    app: FastAPI,
+    make_user: MakeUser,
+    control: str,
+) -> None:
+    w = await World.build(client, make_user)
+    _lecture, ticket = await recording(client, w)
+    session_id = uuid.UUID(ticket["session"]["id"])
+    base = f"/api/v1/recording-sessions/{session_id}"
+    if control == "resume":
+        assert (await client.post(f"{base}/pause", headers=w.teacher.headers)).status_code == 200
+
+    async with app.state.sessionmaker() as stopping:
+        row = await stopping.scalar(
+            select(RecordingSession).where(RecordingSession.id == session_id).with_for_update()
+        )
+        assert row is not None
+        row.status = "ended"
+        await stopping.flush()
+        pending = asyncio.create_task(client.post(f"{base}/{control}", headers=w.teacher.headers))
+        try:
+            # Wait for the competing request to actually reach the row lock before
+            # committing the stop. This reproduces a stale pre-stop ORM snapshot.
+            async with asyncio.timeout(5):
+                while True:
+                    waiting = await db.scalar(
+                        text(
+                            "select exists(select 1 from pg_stat_activity "
+                            "where datname = current_database() and wait_event_type = 'Lock' "
+                            "and query ilike '%recording_sessions%')"
+                        )
+                    )
+                    await db.commit()  # refresh Postgres activity statistics on the next poll
+                    if waiting:
+                        break
+                    await asyncio.sleep(0.01)
+            await stopping.commit()
+            response = await pending
+        finally:
+            await stopping.rollback()
+            if not pending.done():
+                pending.cancel()
+                await asyncio.gather(pending, return_exceptions=True)
+
+    assert response.status_code == 409
+    assert response.json()["type"].endswith("recording-ended")
+    row = await db.get(RecordingSession, session_id, populate_existing=True)
+    assert row is not None
+    assert row.status == "ended"
+
+
 async def test_students_cannot_control_a_recording(
     client: httpx.AsyncClient, db: AsyncSession, make_user: MakeUser
 ) -> None:
@@ -134,6 +204,10 @@ async def test_tickets_work_once_and_expire(
         f"/api/v1/recording-sessions/{sid}/ticket", headers=w.teacher.headers
     )
     second = renewed.json()["ticket"]
+    (entry,) = await audit(db, "recording.ticket_renewed")
+    assert entry.actor_id == w.teacher.id
+    assert entry.target_id == first["session"]["lecture_id"]
+    assert entry.after == {"session_id": str(sid)}  # no ticket material in the audit
 
     assert await redeem_ticket(db, sid, first["ticket"]) is None  # replaced by the renewal
     assert await redeem_ticket(db, uuid.uuid4(), second) is None  # wrong session
@@ -148,6 +222,7 @@ async def test_tickets_work_once_and_expire(
     row.ticket_expires_at = now_utc() - timedelta(seconds=1)
     await db.commit()
     assert await redeem_ticket(db, sid, third) is None
+    assert len(await audit(db, "recording.ticket_renewed")) == 2
 
 
 async def test_archived_lectures_cannot_be_recorded(

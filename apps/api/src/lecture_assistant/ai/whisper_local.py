@@ -72,7 +72,10 @@ class SpeechDetector:
 
 def _register_nvidia_dlls() -> None:
     """On Windows, make the pip-installed cuBLAS/cuDNN DLLs findable by CTranslate2."""
-    if sys.platform != "win32":
+    # This API only exists on Windows. The capability check also keeps this code
+    # type-checkable on macOS/Linux, whose os stubs omit the Windows-only API.
+    add_dll_directory = getattr(os, "add_dll_directory", None)
+    if add_dll_directory is None:
         return
     for package in ("nvidia.cublas", "nvidia.cudnn"):
         try:
@@ -82,7 +85,7 @@ def _register_nvidia_dlls() -> None:
         for location in (spec.submodule_search_locations or []) if spec else []:
             bin_dir = Path(location) / "bin"
             if bin_dir.is_dir():
-                os.add_dll_directory(str(bin_dir))
+                add_dll_directory(str(bin_dir))
                 os.environ["PATH"] = f"{bin_dir}{os.pathsep}{os.environ.get('PATH', '')}"
 
 

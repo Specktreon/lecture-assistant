@@ -65,6 +65,9 @@ async def redeem_ticket(
 
 async def live_transcript(db: AsyncSession, lecture_id: uuid.UUID) -> Transcript:
     """The lecture's live transcript, created on first use."""
+    # Two recorders may start the first recording together. Lock the parent before
+    # checking for its transcript, so creation never races its unique constraints.
+    await db.execute(select(Lecture.id).where(Lecture.id == lecture_id).with_for_update())
     transcript = await db.scalar(
         select(Transcript).where(
             Transcript.lecture_id == lecture_id,
@@ -124,7 +127,14 @@ def recording_scope(action: Action) -> Callable[..., Coroutine[Any, Any, Recordi
         db: DbSession,
         principal: Annotated[Principal, Depends(get_principal)],
     ) -> RecordingScope:
-        session = await db.get(RecordingSession, session_id)
+        # Control requests can overlap (e.g. stop on one device, resume on another).
+        # Re-read after acquiring the lock so an ended recording cannot be revived.
+        session = await db.scalar(
+            select(RecordingSession)
+            .where(RecordingSession.id == session_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
         if session is None:
             raise NotFoundError()
         lecture = await authorize_lecture(

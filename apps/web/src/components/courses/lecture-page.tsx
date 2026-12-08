@@ -92,6 +92,11 @@ export function LecturePage({ lectureId }: { lectureId: string }) {
           )}
           <div className="flex flex-wrap gap-3">
             {!archived && (
+              <Button asChild>
+                <Link href={`/lectures/${l.id}/record`}>{t("record")}</Link>
+              </Button>
+            )}
+            {!archived && (
               <Button asChild variant="outline">
                 <Link href={`/lectures/${l.id}/edit`}>{t("edit")}</Link>
               </Button>
