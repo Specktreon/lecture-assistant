@@ -94,6 +94,42 @@ def test_runaway_answers_are_rejected() -> None:
         clean_answer(None, "court")
 
 
+@pytest.mark.parametrize(
+    ("answer", "target"),
+    [
+        ("لدي فضاء вектор قاعدة.", "ar"),  # Cyrillic inside Arabic
+        ("A vector space has a basis.", "ar"),  # not Arabic at all
+        ("一个向量空间�。", "zh-Hans"),  # replacement character
+    ],
+)
+def test_answers_in_the_wrong_script_are_rejected(answer: str, target: str) -> None:
+    with pytest.raises(TranslationError):
+        clean_answer(answer, "Un espace vectoriel a une base.", source="fr", target=target)
+
+
+def test_answers_may_keep_latin_terms_and_formulas() -> None:
+    assert clean_answer("نستخدم Python هنا.", "On utilise Python ici.", source="fr", target="ar")
+    assert clean_answer("x = 2", "x = 2", source="fr", target="ar") == "x = 2"
+    assert clean_answer("一个基。", "Une base.", source="fr", target="zh-Hans") == "一个基。"
+
+
+async def test_ollama_samples_again_after_a_bad_answer() -> None:
+    answers = iter(["لدي فضاء вектор.", "لدي فضاء متجهي."])
+    temperatures: list[float] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        temperatures.append(json.loads(request.content)["options"]["temperature"])
+        return httpx.Response(200, json={"message": {"content": next(answers)}})
+
+    translator = OllamaTranslator("http://ollama.test", "m", transport=httpx.MockTransport(handler))
+    try:
+        text = await translator.translate("Un espace vectoriel.", source="fr", target="ar")
+    finally:
+        await translator.aclose()
+    assert text == "لدي فضاء متجهي."
+    assert temperatures == [0.0, 0.4]
+
+
 async def test_factory_switches_on_the_provider() -> None:
     assert isinstance(build_translator(make_settings()), FakeTranslator)
     ollama = build_translator(make_settings(translator_provider="ollama"))

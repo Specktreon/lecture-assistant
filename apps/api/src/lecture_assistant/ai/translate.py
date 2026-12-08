@@ -118,33 +118,92 @@ class OllamaTranslator:
         if context:
             user = "Context:\n" + "\n".join(context[-3:]) + "\n\n"
         user += f"TRANSLATE:\n{text}"
-        body: dict[str, Any] = {
-            "model": self.model_name,
-            "messages": [
-                {"role": "system", "content": SYSTEM_PROMPT.format(**names)},
-                {"role": "user", "content": user},
-            ],
-            "stream": False,
-            "keep_alive": "30m",
-            "options": {"temperature": 0},
-        }
-        try:
-            response = await self.client.post("/api/chat", json=body)
-            response.raise_for_status()
-            answer = response.json()["message"]["content"]
-        except (httpx.HTTPError, ValueError, KeyError, TypeError) as exc:
-            raise TranslationError(type(exc).__name__) from None
-        return clean_answer(answer, text)
+        messages = [
+            {"role": "system", "content": SYSTEM_PROMPT.format(**names)},
+            {"role": "user", "content": user},
+        ]
+        # Greedy decoding repeats a bad answer exactly; the second try samples a little.
+        for temperature in ANSWER_TEMPERATURES:
+            body: dict[str, Any] = {
+                "model": self.model_name,
+                "messages": messages,
+                "stream": False,
+                "keep_alive": "30m",
+                "options": {"temperature": temperature},
+            }
+            try:
+                response = await self.client.post("/api/chat", json=body)
+                response.raise_for_status()
+                answer = response.json()["message"]["content"]
+            except (httpx.HTTPError, ValueError, KeyError, TypeError) as exc:
+                raise TranslationError(type(exc).__name__) from None
+            try:
+                return clean_answer(answer, text, source=source, target=target)
+            except TranslationError:
+                if temperature == ANSWER_TEMPERATURES[-1]:
+                    raise
+        raise TranslationError("bad-answer")  # pragma: no cover
 
     async def aclose(self) -> None:
         await self.client.aclose()
 
 
+ANSWER_TEMPERATURES = (0.0, 0.4)
+
+# Unicode blocks of the scripts a stray token most often comes from.
+SCRIPT_RANGES = {
+    "arabic": ((0x0600, 0x06FF), (0x0750, 0x077F), (0xFB50, 0xFDFF), (0xFE70, 0xFEFF)),
+    "han": ((0x4E00, 0x9FFF), (0x3400, 0x4DBF)),
+    "kana": ((0x3040, 0x30FF),),
+    "hangul": ((0xAC00, 0xD7AF), (0x1100, 0x11FF)),
+    "cyrillic": ((0x0400, 0x052F),),
+    "greek": ((0x0370, 0x03FF),),
+    "hebrew": ((0x0590, 0x05FF),),
+}
+LANGUAGE_SCRIPTS = {
+    "ar": {"arabic"},
+    "fa": {"arabic"},
+    "zh": {"han"},
+    "ja": {"han", "kana"},
+    "ko": {"hangul", "han"},
+    "ru": {"cyrillic"},
+    "uk": {"cyrillic"},
+    "el": {"greek"},
+    "he": {"hebrew"},
+}
+
+
+def script_of(char: str) -> str | None:
+    point = ord(char)
+    for script, ranges in SCRIPT_RANGES.items():
+        if any(low <= point <= high for low, high in ranges):
+            return script
+    return None
+
+
+def check_script(answer: str, source_text: str, *, source: str, target: str) -> None:
+    """Reject answers with characters from a script neither language uses (a known
+    small-model failure), and non-Latin targets answered without their script."""
+    if "�" in answer:
+        raise TranslationError("wrong-script")
+
+    def scripts(code: str) -> set[str]:
+        return LANGUAGE_SCRIPTS.get(code.split("-", maxsplit=1)[0].lower(), set())
+
+    wanted = scripts(target)
+    allowed = wanted | scripts(source)
+    seen = {script for char in answer if (script := script_of(char))}
+    if seen - allowed:
+        raise TranslationError("wrong-script")
+    if wanted and not seen & wanted and sum(c.isalpha() for c in source_text) >= 4:
+        raise TranslationError("wrong-script")
+
+
 QUOTES = {'"': '"', "'": "'", "«": "»", "“": "”", "「": "」"}
 
 
-def clean_answer(answer: object, source_text: str) -> str:
-    """Strip wrapping quotes and labels; reject empty or runaway answers."""
+def clean_answer(answer: object, source_text: str, *, source: str = "", target: str = "") -> str:
+    """Strip wrapping quotes and labels; reject empty, runaway or wrong-script answers."""
     if not isinstance(answer, str):
         raise TranslationError("not-text")
     cleaned = answer.strip()
@@ -155,4 +214,5 @@ def clean_answer(answer: object, source_text: str) -> str:
         cleaned = cleaned[1:-1].strip()
     if not cleaned or len(cleaned) > 4 * len(source_text) + 200:
         raise TranslationError("bad-answer")
+    check_script(cleaned, source_text, source=source, target=target)
     return cleaned

@@ -27,13 +27,22 @@ Arabic and Chinese, and that can be swapped for a hosted model later.
   `keep_alive: 30m` so the model stays loaded during a lecture.
 - `clean_answer` strips labels and wrapping quotes and rejects empty or runaway
   answers (longer than 4× the source plus 200 characters).
+- It also rejects answers that contain a script neither language uses (for example
+  Cyrillic inside Arabic, a real `qwen2.5:7b` failure on French-to-Arabic), a U+FFFD
+  replacement character, or a non-Latin target answered without its script. Greedy
+  decoding repeats a bad answer, so the client asks once more at temperature 0.4 before
+  raising `TranslationError`. A rejected sentence becomes `translation.failed`, and
+  students see the original with a note instead of garbled text.
 - The model id stored with each unit is `ollama/<model>`, so a later re-translation
   with another model can find what was produced by which.
 
 ## Consequences
 
-- No cost and no data leaves the machine. Quality depends on the local model;
-  `qwen2.5:7b` handles FR/EN/AR/ZH reasonably on an 8 GB GPU.
+- No cost and no data leaves the machine. Quality depends on the local model. In a
+  local check, `qwen2.5:7b` translated French into English and Chinese well, at about
+  1 s per sentence once loaded. Arabic was mostly right but failed on some technical
+  terms; those sentences fail visibly instead of showing garbled text. A stronger
+  model, or a hosted one later, is a settings change.
 - Live Whisper and the Ollama model share video memory. On an 8 GB GPU, use a small
   Whisper model (or CPU) alongside a 7B translator, or a smaller translator model.
 - Switching to Claude Haiku later means adding one `Translator` implementation and a
