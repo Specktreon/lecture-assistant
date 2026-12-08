@@ -83,14 +83,14 @@ Notes from the original Windows machine, in case you hit the same problems:
 
 ## 6. Where the work stands
 
-| Milestone                                              | Blueprint | State                               |
-| ------------------------------------------------------ | --------- | ----------------------------------- |
-| A Repository foundation                                | —         | done                                |
-| B Risk spikes (`spikes/`)                              | P0        | done                                |
-| C Foundation: auth, roles, admin, analytics, web shell | P1        | done                                |
-| D Courses, enrollments, lectures (`3c7ae5b`)           | P2        | done, CI green                      |
-| **E Recording to transcript**                          | P3 part 1 | **implemented; final verification** |
-| F Live delivery to students                            | P3 part 2 | next                                |
+| Milestone                                              | Blueprint | State              |
+| ------------------------------------------------------ | --------- | ------------------ |
+| A Repository foundation                                | —         | done               |
+| B Risk spikes (`spikes/`)                              | P0        | done               |
+| C Foundation: auth, roles, admin, analytics, web shell | P1        | done               |
+| D Courses, enrollments, lectures (`3c7ae5b`)           | P2        | done, CI green     |
+| **E Recording to transcript**                          | P3 part 1 | **done, CI green** |
+| F Live delivery to students                            | P3 part 2 | next               |
 
 The owner approved splitting blueprint P3 into E and F, and chose **local faster-whisper**
 as the live speech engine (free, runs on the teacher's own GPU). CI uses the scripted
@@ -171,7 +171,9 @@ recording Playwright journeys passed against the real API/ingest/database and ex
 fake auth/rate limiter. Full Supabase auth journeys and Docker builds are verified by
 remote CI; this machine does not have Docker/Supabase installed.
 
-Remote CI is being verified before closing Milestone E.
+Remote CI passed for source revision `ce39f7b` on 2026-12-08, including the full
+Supabase browser journeys and Docker storage checks:
+https://github.com/kingkorter/lecture-assistant/actions/runs/48048125145.
 A real iPhone interruption/soak test and actual Whisper hardware/accuracy evaluation
 remain required before using this recorder for a real lecture.
 
