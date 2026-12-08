@@ -12,28 +12,33 @@ export class LiveHttpError extends Error {
 }
 
 export interface LiveTransport {
+  /** `lang` asks for translations into that language as well (ADR 0025). */
   open(
     cursor: string,
     signal: AbortSignal,
+    lang?: string,
   ): Promise<{ stream?: ReadableStream<Uint8Array>; response: Response }>;
-  snapshot(afterSeq: number, signal: AbortSignal): Promise<LiveState>;
+  snapshot(afterSeq: number, signal: AbortSignal, lang?: string): Promise<LiveState>;
 }
 
 /** Use the normal authenticated, generated client, including its token-refresh middleware. */
 export function liveTransport(client: ApiClient, lectureId: string): LiveTransport {
   return {
-    async open(cursor, signal) {
+    async open(cursor, signal, lang) {
       const { data, response } = await client.GET("/api/v1/lectures/{lecture_id}/live", {
-        params: { path: { lecture_id: lectureId } },
+        params: { path: { lecture_id: lectureId }, query: lang ? { lang } : {} },
         headers: cursor ? { "Last-Event-ID": cursor } : {},
         parseAs: "stream",
         signal,
       });
       return { stream: data ?? undefined, response };
     },
-    async snapshot(afterSeq, signal) {
+    async snapshot(afterSeq, signal, lang) {
       const { data, response } = await client.GET("/api/v1/lectures/{lecture_id}/live/state", {
-        params: { path: { lecture_id: lectureId }, query: { after_seq: afterSeq } },
+        params: {
+          path: { lecture_id: lectureId },
+          query: { after_seq: afterSeq, ...(lang ? { lang } : {}) },
+        },
         signal,
       });
       if (!data) throw new LiveHttpError(response.status);
@@ -44,6 +49,8 @@ export function liveTransport(client: ApiClient, lectureId: string): LiveTranspo
 
 interface ReaderOptions {
   transport: LiveTransport;
+  /** Language of the translations to receive; none means the original only. */
+  language?: string;
   onEvent(event: LiveEvent): void;
   onConnection(state: ViewerConnection): void;
   backoff?: (attempt: number) => number;
@@ -116,7 +123,7 @@ export class LiveReader {
   private async reconcile(signal: AbortSignal, full = false) {
     let after = full ? -1 : this.afterSeq;
     for (;;) {
-      const snapshot = await this.options.transport.snapshot(after, signal);
+      const snapshot = await this.options.transport.snapshot(after, signal, this.options.language);
       this.emit({ type: "snapshot", data: snapshot });
       if (snapshot.segments.length < 500) return;
       const last = snapshot.segments[snapshot.segments.length - 1];
@@ -161,7 +168,11 @@ export class LiveReader {
       try {
         activity();
         if (attempts > 0) await this.reconcile(attempt.signal);
-        const { stream, response } = await this.options.transport.open(this.cursor, attempt.signal);
+        const { stream, response } = await this.options.transport.open(
+          this.cursor,
+          attempt.signal,
+          this.options.language,
+        );
         if (!response.ok) throw new LiveHttpError(response.status);
         if (!stream || !response.headers.get("content-type")?.includes("text/event-stream"))
           throw new Error("Live stream unavailable");

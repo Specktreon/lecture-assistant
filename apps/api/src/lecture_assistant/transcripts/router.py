@@ -17,6 +17,7 @@ from lecture_assistant.core.deps import DbSession, SettingsDep
 from lecture_assistant.core.errors import ConflictError, NotFoundError
 from lecture_assistant.jobs.models import JobKind
 from lecture_assistant.jobs.service import enqueue, latest_job
+from lecture_assistant.lectures.router import UnknownLanguageError
 from lecture_assistant.lectures.service import LectureScope, lecture_scope
 from lecture_assistant.live.models import OPEN_STATUSES, Recording, RecordingSession
 from lecture_assistant.live.storage import LocalAudioStore
@@ -40,6 +41,7 @@ from lecture_assistant.transcripts.service import (
     verify_audio,
     working_copy,
 )
+from lecture_assistant.transcripts.translation import drop_units_over, readable_language, units_for
 
 router = APIRouter(prefix="/api/v1", tags=["transcripts"])
 
@@ -90,12 +92,16 @@ async def get_transcript(
     scope: Annotated[LectureScope, Depends(lecture_scope(Action.TRANSCRIPT_READ))],
     after_seq: Annotated[int, Query(ge=-1)] = -1,
     limit: Annotated[int, Query(ge=1, le=MAX_PAGE)] = DEFAULT_PAGE,
+    lang: Annotated[str | None, Query(max_length=12)] = None,
 ) -> TranscriptView:
-    """The current transcript, `limit` lines after `after_seq`."""
+    """The current transcript, `limit` lines after `after_seq`. With `lang`, also the
+    stored translations of those lines (ADR 0025)."""
     lecture = scope.lecture
     staff = scope.manage
     if not staff and lecture.transcript_published_at is None:
         raise TranscriptNotPublishedError()
+    if lang is not None and not await readable_language(db, lang):
+        raise UnknownLanguageError()
     transcript = await current_transcript(db, lecture.id)
     rows: list[TranscriptSegment] = []
     if transcript is not None:
@@ -117,6 +123,9 @@ async def get_transcript(
         segments=[_segment(row, with_words=staff) for row in rows[:limit]],
         has_more=len(rows) > limit,
     )
+    page = rows[:limit]
+    if lang is not None and transcript is not None and page:
+        view.translations = await units_for(db, transcript.id, lang, page[0].seq, page[-1].seq)
     if staff:
         job = await latest_job(db, lecture.id, JobKind.FINAL_TRANSCRIPT)
         if job is not None:
@@ -176,6 +185,9 @@ async def correct_segment(
     if before != body.text:
         row.text = body.text
         row.words = None  # timings belonged to the recognised words
+        # Its sentence is translated again by the job (blueprint PL4).
+        await drop_units_over(db, target.id, seq)
+        await enqueue(db, lecture.id, JobKind.TRANSLATE_TRANSCRIPT)
         record_audit(
             db,
             actor_id=scope.course.principal.id,

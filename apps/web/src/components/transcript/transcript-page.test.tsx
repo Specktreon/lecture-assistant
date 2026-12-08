@@ -85,7 +85,10 @@ function setup(routes: Parameters<typeof fakeApi>[0]) {
   return api;
 }
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  window.localStorage.clear();
+  vi.restoreAllMocks();
+});
 
 describe("TranscriptPage", () => {
   it("tells students when the transcript is not published", async () => {
@@ -251,5 +254,53 @@ describe("TranscriptPage", () => {
 
     expect(await screen.findByText(/being prepared/)).toBeInTheDocument();
     expect(screen.getByText("Live transcript, version 1")).toBeInTheDocument();
+  });
+
+  it("reads a published transcript in another language, original underneath", async () => {
+    const user = userEvent.setup();
+    const student = staffView({
+      can_edit: false,
+      published_at: "2026-12-08T12:00:00Z",
+      processing: null,
+      recordings: [],
+    });
+    const api = setup({
+      "GET /api/v1/languages": () => ({
+        body: {
+          items: [
+            {
+              code: "fr",
+              name: "French",
+              native_name: "Français",
+              rtl: false,
+              enabled_for_live: true,
+            },
+            {
+              code: "en",
+              name: "English",
+              native_name: "English",
+              rtl: false,
+              enabled_for_live: true,
+            },
+          ],
+        },
+      }),
+      [`GET ${BASE}`]: (call) => ({
+        body: call.path.includes("lang=en")
+          ? {
+              ...student,
+              translations: [{ seq_from: 0, seq_to: 1, lang: "en", text: "Hello all. Second." }],
+            }
+          : student,
+      }),
+    });
+    await user.selectOptions(await screen.findByLabelText("Read in"), "en");
+    const translated = await screen.findByText("Hello all. Second.");
+    expect(translated).toHaveAttribute("lang", "en");
+    expect(translated).toHaveAttribute("dir", "ltr");
+    expect(screen.getByText("Deuxième phrase.")).toHaveClass("text-muted-foreground");
+    expect(api.calls.some((call) => call.path.includes("lang=en"))).toBe(true);
+    await user.click(screen.getByLabelText("Hide the original"));
+    expect(screen.queryByText("Deuxième phrase.")).toBeNull();
   });
 });

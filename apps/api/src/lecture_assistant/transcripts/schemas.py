@@ -20,6 +20,15 @@ class WordOut(BaseModel):
     probability: float | None = None
 
 
+class TranslationOut(BaseModel):
+    """One translated sentence: covers lines `seq_from..seq_to` (ADR 0025)."""
+
+    seq_from: int
+    seq_to: int
+    lang: str
+    text: str
+
+
 class TranscriptSegmentOut(BaseModel):
     seq: int
     start_ms: int
@@ -70,6 +79,7 @@ class TranscriptView(BaseModel):
     has_more: bool
     processing: ProcessingStatus | None = None
     recordings: list[RecordingAudio] = Field(default_factory=list)
+    translations: list[TranslationOut] = Field(default_factory=list)
 
 
 class CorrectSegmentRequest(BaseModel):

@@ -78,3 +78,55 @@ describe("live transcript ordering", () => {
     ).toBe("snapshot");
   });
 });
+
+describe("live translations", () => {
+  const frame = (event: string, data: unknown) => ({
+    event,
+    data: JSON.stringify(data),
+    id: "1-0",
+  });
+
+  it("decodes translation events and rejects malformed ones", () => {
+    expect(
+      decodeLiveEvent(frame("translation", { seq_from: 0, seq_to: 1, lang: "ar", text: "نص" })),
+    ).toEqual({ type: "translation", data: { seq_from: 0, seq_to: 1, lang: "ar", text: "نص" } });
+    expect(
+      decodeLiveEvent(frame("translation.failed", { seq_from: 2, seq_to: 2, lang: "en" })),
+    ).toEqual({ type: "translation.failed", data: { seq_from: 2, seq_to: 2, lang: "en" } });
+    expect(
+      decodeLiveEvent(frame("translation", { seq_from: 3, seq_to: 1, lang: "ar", text: "x" })),
+    ).toBeNull();
+    expect(
+      decodeLiveEvent(frame("translation", { seq_from: 0, seq_to: 1, lang: "ar" })),
+    ).toBeNull();
+  });
+
+  it("keeps one translation per sentence and clears a failure once it arrives", () => {
+    let state = snapshot();
+    state = transcriptReducer(state, {
+      type: "translation.failed",
+      data: { seq_from: 0, seq_to: 0, lang: "en" },
+    });
+    state = transcriptReducer(state, {
+      type: "translation.failed",
+      data: { seq_from: 0, seq_to: 0, lang: "en" },
+    });
+    expect(state.failed).toEqual([0]);
+    for (const seq of [4, 0, 4])
+      state = transcriptReducer(state, {
+        type: "translation",
+        data: { seq_from: seq, seq_to: seq, lang: "en", text: `T${seq}` },
+      });
+    expect(state.translations.map((unit) => unit.seq_from)).toEqual([0, 4]);
+    expect(state.failed).toEqual([]);
+    state = transcriptReducer(state, {
+      type: "snapshot",
+      data: {
+        session: liveSession(),
+        segments: [],
+        translations: [{ seq_from: 2, seq_to: 3, lang: "en", text: "T2" }],
+      },
+    });
+    expect(state.translations.map((unit) => unit.seq_from)).toEqual([0, 2, 4]);
+  });
+});

@@ -26,13 +26,14 @@ class JobStatus(StrEnum):
 
 class JobKind(StrEnum):
     FINAL_TRANSCRIPT = "final_transcript"
+    TRANSLATE_TRANSCRIPT = "translate_transcript"
 
 
 class ProcessingJob(Base):
     __tablename__ = "processing_jobs"
     __table_args__ = (
         CheckConstraint("status in ('pending', 'running', 'succeeded', 'failed')", name="status"),
-        CheckConstraint("kind in ('final_transcript')", name="kind"),
+        CheckConstraint("kind in ('final_transcript', 'translate_transcript')", name="kind"),
         Index("ix_processing_jobs_due", "status", "run_after"),
         Index("ix_processing_jobs_lecture", "lecture_id", "created_at"),
         # One waiting job per lecture and kind: a second request joins the first.

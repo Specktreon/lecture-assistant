@@ -429,7 +429,11 @@
       "connected": "Connecté à la séance en direct.",
       "reconnecting": "Votre connexion a été interrompue. Reconnexion…",
       "failed": "L’accès à cette séance en direct n’est plus disponible."
-    }
+    },
+    "reading": "Lire en",
+    "original": "Original ({language})",
+    "hideOriginal": "Masquer l’original",
+    "translationUnavailable": "Traduction indisponible pour cette phrase."
   },
   "transcript": {
     "title": "Transcription",

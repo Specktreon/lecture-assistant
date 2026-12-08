@@ -11,11 +11,14 @@ import Link from "next/link";
 import { Fragment, useId, useRef, useState } from "react";
 
 import { useSubmit } from "@/components/auth/use-submit";
-import { NotFoundPanel } from "@/components/courses/shared";
+import { NotFoundPanel, useLanguages } from "@/components/courses/shared";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Select } from "@/components/ui/input";
 import { useAuth } from "@/lib/auth/session";
 import { ApiError, isNotFound, useLecture } from "@/lib/courses";
+import { interlinear, sameLanguage } from "@/lib/live/interlinear";
+import { useHideOriginal, useReadingLanguage } from "@/lib/live/reading";
 import { problemCode } from "@/lib/problem";
 import {
   applyCorrection,
@@ -33,7 +36,15 @@ export function TranscriptPage({ lectureId }: { lectureId: string }) {
   const t = useTranslations("transcript");
   const te = useTranslations("errors");
   const lecture = useLecture(lectureId);
-  const transcript = useTranscript(lectureId);
+  const languages = useLanguages();
+  const [chosen, setReading] = useReadingLanguage();
+  const [hideOriginal, setHideOriginal] = useHideOriginal();
+  const source = lecture.data?.source_language ?? "";
+  const readable = (languages.data ?? []).filter(
+    (item) => item.enabled_for_live && source && !sameLanguage(item.code, source),
+  );
+  const target = readable.find((item) => item.code === chosen) ?? null;
+  const transcript = useTranscript(lectureId, target?.code);
 
   if (lecture.isPending || transcript.isPending) return <p role="status">{t("loading")}</p>;
   if (isNotFound(lecture.error)) return <NotFoundPanel />;
@@ -70,12 +81,86 @@ export function TranscriptPage({ lectureId }: { lectureId: string }) {
   return (
     <div className="flex max-w-3xl flex-col gap-6">
       {header}
-      <TranscriptBody lectureId={lectureId} view={transcript.data} />
+      {readable.length > 0 && (
+        <ReadingControls
+          languages={readable}
+          sourceName={languages.data?.find((item) => item.code === source)?.native_name ?? source}
+          value={target?.code ?? ""}
+          onChange={setReading}
+          hideOriginal={hideOriginal}
+          onHideOriginal={target ? setHideOriginal : undefined}
+        />
+      )}
+      <TranscriptBody
+        lectureId={lectureId}
+        view={transcript.data}
+        reading={target ? { ...target, source, hideOriginal } : null}
+      />
     </div>
   );
 }
 
-function TranscriptBody({ lectureId, view }: { lectureId: string; view: TranscriptView }) {
+interface Reading {
+  code: string;
+  rtl: boolean;
+  source: string;
+  hideOriginal: boolean;
+}
+
+function ReadingControls({
+  languages,
+  sourceName,
+  value,
+  onChange,
+  hideOriginal,
+  onHideOriginal,
+}: {
+  languages: { code: string; native_name: string }[];
+  sourceName: string;
+  value: string;
+  onChange: (code: string) => void;
+  hideOriginal: boolean;
+  onHideOriginal?: (hide: boolean) => void;
+}) {
+  const t = useTranslations("live");
+  const id = useId();
+  return (
+    <div className="flex flex-wrap gap-4">
+      <label htmlFor={id} className="flex items-center gap-2 text-sm">
+        {t("reading")}
+        <Select id={id} value={value} onChange={(event) => onChange(event.target.value)}>
+          <option value="">{t("original", { language: sourceName })}</option>
+          {languages.map((item) => (
+            <option key={item.code} value={item.code}>
+              {item.native_name}
+            </option>
+          ))}
+        </Select>
+      </label>
+      {onHideOriginal && (
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={hideOriginal}
+            onChange={(event) => onHideOriginal(event.target.checked)}
+            className="size-4 accent-primary"
+          />
+          {t("hideOriginal")}
+        </label>
+      )}
+    </div>
+  );
+}
+
+function TranscriptBody({
+  lectureId,
+  view,
+  reading,
+}: {
+  lectureId: string;
+  view: TranscriptView;
+  reading: Reading | null;
+}) {
   const t = useTranslations("transcript");
   const audio = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState<string | null>(null);
@@ -109,19 +194,35 @@ function TranscriptBody({ lectureId, view }: { lectureId: string; view: Transcri
         <p className="text-muted-foreground">{t("empty")}</p>
       ) : (
         <ol className="flex flex-col gap-4">
-          {view.segments.map((line) => (
-            <Line
-              key={line.seq}
-              line={line}
-              lectureId={lectureId}
-              view={view}
-              canPlay={Boolean(
-                line.recording_session_id && recordings.has(line.recording_session_id),
-              )}
-              onPlay={() => play(line)}
-              onSaved={() => setAnnouncement(t("saved"))}
-            />
-          ))}
+          {interlinear(view.segments, reading ? (view.translations ?? []) : []).map((group) => {
+            const lines = group.lines.map((line) => (
+              <Line
+                key={line.seq}
+                line={line}
+                lectureId={lectureId}
+                view={view}
+                muted={Boolean(group.translation)}
+                canPlay={Boolean(
+                  line.recording_session_id && recordings.has(line.recording_session_id),
+                )}
+                onPlay={() => play(line)}
+                onSaved={() => setAnnouncement(t("saved"))}
+              />
+            ));
+            if (!group.translation || !reading) return lines;
+            return (
+              <li key={group.lines[0]!.seq} className="flex flex-col gap-2">
+                <p lang={reading.code} dir={reading.rtl ? "rtl" : "ltr"} className="text-lg">
+                  {group.translation.text}
+                </p>
+                {!reading.hideOriginal && (
+                  <ol lang={reading.source} className="flex flex-col gap-2">
+                    {lines}
+                  </ol>
+                )}
+              </li>
+            );
+          })}
         </ol>
       )}
       <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
@@ -209,6 +310,7 @@ function Line({
   line,
   lectureId,
   view,
+  muted = false,
   canPlay,
   onPlay,
   onSaved,
@@ -216,6 +318,7 @@ function Line({
   line: TranscriptSegmentOut;
   lectureId: string;
   view: TranscriptView;
+  muted?: boolean;
   canPlay: boolean;
   onPlay: () => void;
   onSaved: () => void;
@@ -245,8 +348,9 @@ function Line({
     });
     if (ok && saved) {
       const result = saved;
-      queryClient.setQueryData<TranscriptView>(transcriptKey(lectureId), (current) =>
-        current ? applyCorrection(current, result) : current,
+      queryClient.setQueriesData<TranscriptView>(
+        { queryKey: transcriptKey(lectureId) },
+        (current) => (current ? applyCorrection(current, result) : current),
       );
       setDraft(null);
       onSaved();
@@ -283,7 +387,7 @@ function Line({
         )}
       </div>
       {draft === null ? (
-        <p>
+        <p className={muted ? "text-sm text-muted-foreground" : undefined}>
           <LineText line={line} />
         </p>
       ) : (

@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from lecture_assistant.ai.asr import FRAME_BYTES
 from lecture_assistant.ai.replay import ReplayASR, ReplayBatchASR
+from lecture_assistant.ai.translate import FakeTranslator
 from lecture_assistant.analytics.service import now_utc
 from lecture_assistant.jobs import service
 from lecture_assistant.jobs.models import JobKind, JobStatus, ProcessingJob
@@ -55,6 +56,7 @@ def job_deps(app: FastAPI, store: LocalAudioStore, batch: ReplayBatchASR) -> Job
         batch_asr=batch,
         stale_seconds=600,
         max_attempts=2,
+        translator=FakeTranslator(),
     )
 
 
@@ -96,10 +98,11 @@ async def test_stopping_a_recording_builds_the_final_transcript(
         for s in await db.scalars(select(TranscriptSegment).order_by(TranscriptSegment.seq))
     ]
 
-    assert await run_due(job_deps) == 1
+    assert await run_due(job_deps) == 2  # the final transcript, then its translations
 
-    (job,) = await jobs(db)
+    job, translate = await jobs(db)
     assert (job.status, job.attempts, job.last_error) == ("succeeded", 1, None)
+    assert (translate.kind, translate.status) == ("translate_transcript", "succeeded")
     rec = await db.scalar(select(Recording).where(Recording.recording_session_id == session_id))
     assert rec is not None
     assert (rec.duration_ms, rec.size_bytes) == (32_000, WAV_HEADER_BYTES + 320 * FRAME_BYTES)
@@ -143,7 +146,7 @@ async def test_stopping_a_recording_builds_the_final_transcript(
     # Reprocessing makes version 2 and reuses the assembled audio.
     await service.enqueue(db, lecture_id, JobKind.FINAL_TRANSCRIPT)
     await db.commit()
-    assert await run_due(job_deps) == 1
+    assert await run_due(job_deps) == 2
     _live, old, new = await versions(db, lecture_id)
     assert (old.is_current, new.version, new.is_current) == (False, 2, True)
     assert len(list(await db.scalars(select(Recording)))) == 1
@@ -216,7 +219,7 @@ async def test_stale_running_job_is_reclaimed(
 
     job = await run_one(job_deps)
     assert job is not None
-    (row,) = await jobs(db)
+    row, _translate = await jobs(db)
     assert (row.status, row.attempts) == ("succeeded", 2)
 
 

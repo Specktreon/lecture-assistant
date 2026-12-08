@@ -7,7 +7,7 @@ the end-to-end tests. Uses the same settings as the worker.
 import asyncio
 import logging
 
-from lecture_assistant.ai.factory import build_batch_asr
+from lecture_assistant.ai.factory import build_batch_asr, build_translator
 from lecture_assistant.core.config import get_settings
 from lecture_assistant.core.db import create_engine, create_sessionmaker
 from lecture_assistant.core.logging import configure_logging
@@ -28,8 +28,13 @@ async def main() -> int:
             batch_asr=build_batch_asr(settings),
             stale_seconds=settings.jobs_stale_seconds,
             max_attempts=settings.jobs_max_attempts,
+            translator=build_translator(settings),
+            sentence_max_ms=settings.sentence_max_ms,
         )
-        count = await run_due(deps, limit=1000)
+        try:
+            count = await run_due(deps, limit=1000)
+        finally:
+            await deps.translator.aclose()
     finally:
         await engine.dispose()
     logger.info("jobs.ran", extra={"count": count})

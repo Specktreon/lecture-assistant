@@ -8,7 +8,7 @@ from lecture_assistant.courses.models import Course, CourseEnrollment, CourseTea
 from lecture_assistant.jobs.models import ProcessingJob
 from lecture_assistant.lectures.models import Lecture
 from lecture_assistant.live.models import AudioChunk, Recording, RecordingSession
-from lecture_assistant.transcripts.models import Transcript, TranscriptSegment
+from lecture_assistant.transcripts.models import Transcript, TranscriptSegment, TranslationUnit
 
 __all__ = [
     "AnalyticsEvent",
@@ -27,6 +27,7 @@ __all__ = [
     "SystemSetting",
     "Transcript",
     "TranscriptSegment",
+    "TranslationUnit",
     "User",
     "UserRole",
     "UserSession",

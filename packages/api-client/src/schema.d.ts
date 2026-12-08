@@ -625,7 +625,8 @@ export interface paths {
     /**
      * Live State
      * @description The current (or latest) recording and transcript lines. Without `after_seq`, the
-     *     last 200 lines; with it, up to 500 lines after that one (polling).
+     *     last 200 lines; with it, up to 500 lines after that one (polling). With `lang`,
+     *     also the stored translations of those lines (ADR 0025).
      */
     get: operations["getLiveState"];
     put?: never;
@@ -646,6 +647,7 @@ export interface paths {
     /**
      * Stream Live Lecture
      * @description Read with a bearer-authenticated fetch; reconnect with the last Redis event ID.
+     *     With `lang`, translations into that language are sent too (ADR 0025).
      */
     get: operations["streamLiveLecture"];
     put?: never;
@@ -665,7 +667,8 @@ export interface paths {
     };
     /**
      * Get Transcript
-     * @description The current transcript, `limit` lines after `after_seq`.
+     * @description The current transcript, `limit` lines after `after_seq`. With `lang`, also the
+     *     stored translations of those lines (ADR 0025).
      */
     get: operations["getTranscript"];
     put?: never;
@@ -1194,6 +1197,8 @@ export interface components {
       session: components["schemas"]["RecordingSessionOut"] | null;
       /** Segments */
       segments: components["schemas"]["SegmentOut"][];
+      /** Translations */
+      translations?: components["schemas"]["TranslationOut"][];
       /** Source Status */
       source_status?: ("live" | "paused" | "reconnecting_source" | "ended") | null;
     };
@@ -1205,6 +1210,8 @@ export interface components {
       session: components["schemas"]["RecordingSessionOut"] | null;
       /** Segments */
       segments: components["schemas"]["SegmentOut"][];
+      /** Translations */
+      translations?: components["schemas"]["TranslationOut"][];
     };
     /** LoginRequest */
     LoginRequest: {
@@ -1510,6 +1517,22 @@ export interface components {
       processing?: components["schemas"]["ProcessingStatus"] | null;
       /** Recordings */
       recordings?: components["schemas"]["RecordingAudio"][];
+      /** Translations */
+      translations?: components["schemas"]["TranslationOut"][];
+    };
+    /**
+     * TranslationOut
+     * @description One translated sentence: covers lines `seq_from..seq_to` (ADR 0025).
+     */
+    TranslationOut: {
+      /** Seq From */
+      seq_from: number;
+      /** Seq To */
+      seq_to: number;
+      /** Lang */
+      lang: string;
+      /** Text */
+      text: string;
     };
     /** UpdateCourseRequest */
     UpdateCourseRequest: {
@@ -2874,6 +2897,7 @@ export interface operations {
     parameters: {
       query?: {
         after_seq?: number | null;
+        lang?: string | null;
       };
       header?: never;
       path: {
@@ -2905,7 +2929,9 @@ export interface operations {
   };
   streamLiveLecture: {
     parameters: {
-      query?: never;
+      query?: {
+        lang?: string | null;
+      };
       header?: {
         "Last-Event-ID"?: string | null;
       };
@@ -2941,6 +2967,7 @@ export interface operations {
       query?: {
         after_seq?: number;
         limit?: number;
+        lang?: string | null;
       };
       header?: never;
       path: {

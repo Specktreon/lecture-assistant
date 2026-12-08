@@ -160,4 +160,21 @@ Teachers open **Transcript** on a lecture to play any line, correct it, see unce
 words underlined, and publish it. Students see the transcript only once published.
 Playback uses signed links that expire after `AUDIO_LINK_SECONDS` (ADR 0023).
 
-Translation and AI study materials follow in later milestones.
+### Translation (Milestone H)
+
+Students pick a reading language on the live page and the transcript page. The
+translation shows large, with the original smaller underneath (or hidden), right to left
+for Arabic. Live sentences are translated in the ingest only for languages a connected
+student chose; after the lecture a job translates the final transcript into every
+enabled language, and a teacher correction re-translates only that sentence
+(ADR 0025).
+
+The default translator is a deterministic fake. For real translations, free and local,
+install [Ollama](https://ollama.com), then:
+
+```
+ollama pull qwen2.5:7b
+```
+
+and set `TRANSLATOR_PROVIDER=ollama` (ADR 0024). AI study materials follow in a later
+milestone.

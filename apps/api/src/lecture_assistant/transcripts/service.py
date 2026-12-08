@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from lecture_assistant.lectures.models import Lecture
 from lecture_assistant.transcripts.models import Transcript, TranscriptKind, TranscriptSegment
+from lecture_assistant.transcripts.translation import copy_units
 
 AUDIO_PATH = "/api/v1/audio/"
 
@@ -68,6 +69,7 @@ async def working_copy(db: AsyncSession, current: Transcript) -> Transcript:
         *(getattr(TranscriptSegment, name) for name in columns),
     ).where(TranscriptSegment.transcript_id == current.id)
     await db.execute(insert(TranscriptSegment).from_select(["transcript_id", *columns], source))
+    await copy_units(db, current.id, copy.id)
     await db.flush()
     return copy
 

@@ -7,6 +7,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, Field, StringConstraints
 
 from lecture_assistant.live.models import RecordingStatus
+from lecture_assistant.transcripts.schemas import TranslationOut
 
 
 class DeviceInfo(BaseModel):
@@ -60,6 +61,8 @@ class LiveState(BaseModel):
 
     session: RecordingSessionOut | None
     segments: list[SegmentOut] = Field(max_length=500)
+    # Translated sentences overlapping `segments`, in the requested language.
+    translations: list[TranslationOut] = Field(default_factory=list)
 
 
 class LiveSnapshot(LiveState):

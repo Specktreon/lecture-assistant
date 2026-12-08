@@ -429,7 +429,11 @@
       "connected": "Connected to the live lecture.",
       "reconnecting": "Your connection was interrupted. Reconnecting…",
       "failed": "Access to this live lecture is no longer available."
-    }
+    },
+    "reading": "Read in",
+    "original": "Original ({language})",
+    "hideOriginal": "Hide the original",
+    "translationUnavailable": "Translation unavailable for this sentence."
   },
   "transcript": {
     "title": "Transcript",

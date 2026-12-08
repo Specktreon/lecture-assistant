@@ -87,6 +87,14 @@ Final transcripts (ADRs 0020–0023): ending a recording enqueues a row in
 versions are immutable; corrections go to a `corrected` copy; students read only a
 published transcript. Audio plays through signed links (`AUDIO_LINK_SECONDS`).
 
+Translation (ADRs 0024–0025): `TRANSLATOR_PROVIDER=fake` (default, tests/CI/E2E) or
+`ollama` (local, free: `OLLAMA_URL`, `OLLAMA_MODEL`, `TRANSLATE_TIMEOUT_SECONDS`).
+Finals are assembled into sentences (`SENTENCE_MAX_MS`) and stored once per language in
+`translation_units`. Live translation runs in the ingest, only for languages a viewer
+asked for with `?lang=` (Redis set refreshed every heartbeat, `LIVE_LANGUAGE_TTL_SECONDS`).
+A `translate_transcript` job fills in the final/corrected version; a correction
+re-translates only its sentence.
+
 Live fan-out settings: `LIVE_STREAM_MAXLEN`, `LIVE_STREAM_TTL_SECONDS` and
 `LIVE_PUBLISH_TIMEOUT_SECONDS`. API/ingest share `REDIS_URL`. Redis publication must
 never block recording indefinitely. Postgres snapshots and paged catch-up repair missed

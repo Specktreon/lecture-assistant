@@ -6,11 +6,13 @@ from dataclasses import dataclass
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from lecture_assistant.ai.batch import BatchASR
+from lecture_assistant.ai.translate import Translator
 from lecture_assistant.core.logging import job_id_var, lecture_id_var
 from lecture_assistant.jobs import service
 from lecture_assistant.jobs.final_transcript import run_final_transcript
 from lecture_assistant.jobs.models import JobKind, ProcessingJob
 from lecture_assistant.live.storage import AudioStore
+from lecture_assistant.transcripts.translation import translate_transcript
 
 logger = logging.getLogger(__name__)
 
@@ -22,9 +24,20 @@ class JobDeps:
     batch_asr: BatchASR
     stale_seconds: int
     max_attempts: int
+    translator: Translator
+    sentence_max_ms: int = 8000
 
 
 async def _dispatch(deps: JobDeps, job: ProcessingJob) -> None:
+    if job.kind == JobKind.TRANSLATE_TRANSCRIPT.value:
+        translated = await translate_transcript(
+            deps.sessionmaker, deps.translator, job.lecture_id, max_ms=deps.sentence_max_ms
+        )
+        logger.info(
+            "job.succeeded",
+            extra={"translated": translated.translated, "removed": translated.removed},
+        )
+        return
     if job.kind != JobKind.FINAL_TRANSCRIPT.value:
         raise ValueError("unknown-kind")
     result = await run_final_transcript(

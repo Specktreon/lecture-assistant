@@ -5,6 +5,7 @@ snapshot uses its own short session; Redis reads are bounded so disconnect, expi
 and access changes can terminate a stream promptly.
 """
 
+import contextlib
 import json
 import time
 import uuid
@@ -12,7 +13,7 @@ from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Header, Request
+from fastapi import APIRouter, Depends, Header, Query, Request
 from fastapi.responses import StreamingResponse
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -25,6 +26,7 @@ from lecture_assistant.auth.tokens import TokenVerifier
 from lecture_assistant.core.deps import DbSession
 from lecture_assistant.core.errors import AppError
 from lecture_assistant.lectures.models import Lecture
+from lecture_assistant.lectures.router import UnknownLanguageError
 from lecture_assistant.lectures.service import (
     LectureScope,
     authorize_lecture,
@@ -39,6 +41,7 @@ from lecture_assistant.live.events import (
 from lecture_assistant.live.router import live_state
 from lecture_assistant.live.schemas import LiveSnapshot
 from lecture_assistant.policy import Action
+from lecture_assistant.transcripts.translation import readable_language
 
 router = APIRouter(prefix="/api/v1", tags=["live"])
 
@@ -56,6 +59,7 @@ class StreamAccess:
     session_id: uuid.UUID | None
     expires_at: float | None
     scope: LectureScope
+    language: str | None = None  # translations of other languages are not sent
 
 
 def encode_event(event: str, data: dict[str, Any], cursor: str | None = None) -> str:
@@ -106,8 +110,10 @@ async def snapshot(request: Request, access: StreamAccess) -> tuple[str, LiveSna
     except EventBrokerUnavailable:
         cursor, available = "", False
     async with sessionmaker() as db:
-        state = await live_state(db, access.scope, after_seq=None)
-    result = LiveSnapshot(session=state.session, segments=state.segments)
+        state = await live_state(db, access.scope, after_seq=None, lang=access.language)
+    result = LiveSnapshot(
+        session=state.session, segments=state.segments, translations=state.translations
+    )
     if state.session:
         result.source_status = state.session.status.value
         if state.session.status.value == "live":
@@ -118,6 +124,27 @@ async def snapshot(request: Request, access: StreamAccess) -> tuple[str, LiveSna
             )
             result.source_status = "live" if attached else "reconnecting_source"
     return cursor, result, available
+
+
+TRANSLATION_EVENTS = ("translation", "translation.failed")
+
+
+def wanted(event: str, data: dict[str, Any], access: StreamAccess) -> bool:
+    """Viewers receive only translations of the language they read."""
+    return event not in TRANSLATION_EVENTS or (
+        access.language is not None and data.get("lang") == access.language
+    )
+
+
+async def want_language(request: Request, access: StreamAccess) -> None:
+    """Tell the ingest that someone reads this language (refreshed every 15 s)."""
+    if access.language is None:
+        return
+    broker: EventBroker = request.app.state.event_broker
+    ttl = request.app.state.settings.live_language_ttl_seconds
+    # On an outage the snapshot path reports it; translation resumes with Redis.
+    with contextlib.suppress(EventBrokerUnavailable):
+        await broker.want_language(access.lecture_id, access.language, ttl)
 
 
 def expired(access: StreamAccess) -> bool:
@@ -162,6 +189,7 @@ async def live_events(
     heartbeat_at = time.monotonic() + HEARTBEAT_SECONDS
     guard = StreamGuard(access)
     first_read = False
+    await want_language(request, access)
     while await guard.allowed(request):
         now = time.monotonic()
         reconcile = now >= heartbeat_at
@@ -176,6 +204,7 @@ async def live_events(
                     return
                 first_read = True
             if reconcile:
+                await want_language(request, access)
                 yield encode_event("heartbeat", {"t": now_utc().isoformat()})
                 heartbeat_at = time.monotonic() + HEARTBEAT_SECONDS
             events = await broker.read(
@@ -194,7 +223,8 @@ async def live_events(
                 if not await guard.allowed(request):
                     return
                 cursor = event.id
-                yield encode_event(event.event, event.data, cursor)
+                if wanted(event.event, event.data, access):
+                    yield encode_event(event.event, event.data, cursor)
         except EventBrokerUnavailable:
             # A cleared ID instructs the reader to snapshot again after Redis recovers.
             _cursor, state, _available = await snapshot(request, access)
@@ -219,8 +249,12 @@ async def stream_live_lecture(
     token: Annotated[str, Depends(bearer_token)],
     *,
     last_event_id: Annotated[str | None, Header(alias="Last-Event-ID")] = None,
+    lang: Annotated[str | None, Query(max_length=12)] = None,
 ) -> StreamingResponse:
-    """Read with a bearer-authenticated fetch; reconnect with the last Redis event ID."""
+    """Read with a bearer-authenticated fetch; reconnect with the last Redis event ID.
+    With `lang`, translations into that language are sent too (ADR 0025)."""
+    if lang is not None and not await readable_language(db, lang):
+        raise UnknownLanguageError()
     access = StreamAccess(
         lecture_id=scope.lecture.id,
         user_id=claims.user_id,
@@ -228,6 +262,7 @@ async def stream_live_lecture(
         session_id=getattr(request.state, "session_id", None),
         expires_at=claims.expires_at,
         scope=scope,
+        language=lang,
     )
     # Yield dependencies otherwise stay alive until the response ends. Release the
     # connection now; snapshots and access refreshes open bounded sessions themselves.

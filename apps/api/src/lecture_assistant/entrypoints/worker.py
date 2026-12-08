@@ -12,7 +12,7 @@ from arq.connections import RedisSettings
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from lecture_assistant.ai.factory import build_batch_asr
+from lecture_assistant.ai.factory import build_batch_asr, build_translator
 from lecture_assistant.core.config import Settings, get_settings
 from lecture_assistant.core.db import create_engine, create_sessionmaker
 from lecture_assistant.core.logging import configure_logging
@@ -64,11 +64,16 @@ async def startup(ctx: dict[str, Any]) -> None:
         batch_asr=build_batch_asr(settings),
         stale_seconds=settings.jobs_stale_seconds,
         max_attempts=settings.jobs_max_attempts,
+        translator=build_translator(settings),
+        sentence_max_ms=settings.sentence_max_ms,
     )
     logger.info("worker.started")
 
 
 async def shutdown(ctx: dict[str, Any]) -> None:
+    deps: JobDeps | None = ctx.get("job_deps")
+    if deps is not None:
+        await deps.translator.aclose()
     engine: AsyncEngine | None = ctx.get("engine")
     if engine is not None:
         await engine.dispose()

@@ -12,6 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from lecture_assistant.ai.replay import ReplayASR, ReplayBatchASR
+from lecture_assistant.ai.translate import FakeTranslator
 from lecture_assistant.core.config import Settings
 from lecture_assistant.jobs.runner import JobDeps, run_due
 from lecture_assistant.live.ingest import IngestDeps
@@ -51,6 +52,7 @@ def job_deps(app: FastAPI, settings: Settings) -> JobDeps:
         batch_asr=ReplayBatchASR(SCRIPT),
         stale_seconds=600,
         max_attempts=2,
+        translator=FakeTranslator(),
     )
 
 
@@ -59,7 +61,7 @@ async def processed(
 ) -> tuple[World, str]:
     """A lecture whose recording ended and whose final transcript was built."""
     w, lecture_id, _session = await recorded_lecture(client, make_user, ingest_deps)
-    assert await run_due(job_deps) == 1
+    assert await run_due(job_deps) == 2
     return w, str(lecture_id)
 
 
@@ -281,7 +283,7 @@ async def test_reprocess(
     assert response.status_code == 202, response.text
     assert response.json()["status"] == "pending"
     assert len(await audit(db, "transcript.reprocess_requested")) == 1
-    assert await run_due(job_deps) == 1
+    assert await run_due(job_deps) == 2
     body = (await view(client, w.teacher.headers, lecture_id)).json()
     assert (body["transcript"]["kind"], body["transcript"]["version"]) == ("final", 2)
 

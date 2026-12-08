@@ -1,4 +1,4 @@
-import type { LiveSnapshot, SegmentOut } from "@lecture-assistant/api-client";
+import type { LiveSnapshot, SegmentOut, TranslationOut } from "@lecture-assistant/api-client";
 
 import type { SseEvent } from "./sse";
 
@@ -16,6 +16,8 @@ export type LiveEvent =
       type: "gap";
       data: { from_ms: number; to_ms: number; kind: "capture" | "network"; session_id?: string };
     }
+  | { type: "translation"; data: TranslationOut }
+  | { type: "translation.failed"; data: Omit<TranslationOut, "text"> }
   | { type: "reset"; data: { reason: string } }
   | { type: "heartbeat"; data: { t: string } };
 
@@ -39,6 +41,20 @@ function segment(value: unknown): value is SegmentOut {
   );
 }
 
+function bounds(value: Record<string, unknown>): boolean {
+  return (
+    Number.isSafeInteger(value.seq_from) &&
+    Number.isSafeInteger(value.seq_to) &&
+    Number(value.seq_from) >= 0 &&
+    Number(value.seq_to) >= Number(value.seq_from) &&
+    typeof value.lang === "string"
+  );
+}
+
+function translation(value: unknown): value is TranslationOut {
+  return object(value) && bounds(value) && typeof value.text === "string";
+}
+
 /** Ignore malformed or future event types without disturbing the current transcript. */
 export function decodeLiveEvent(event: SseEvent): LiveEvent | null {
   let data: unknown;
@@ -59,7 +75,9 @@ export function decodeLiveEvent(event: SseEvent): LiveEvent | null {
         Array.isArray(data.session.gaps))) &&
     (data.source_status == null || sourceStatus(data.source_status)) &&
     Array.isArray(data.segments) &&
-    data.segments.every(segment)
+    data.segments.every(segment) &&
+    (data.translations === undefined ||
+      (Array.isArray(data.translations) && data.translations.every(translation)))
   )
     return { type: "snapshot", data: data as unknown as LiveSnapshot };
   if (event.event === "segment.final" && segment(data)) return { type: "segment.final", data };
@@ -97,6 +115,20 @@ export function decodeLiveEvent(event: SseEvent): LiveEvent | null {
         ...(typeof data.session_id === "string" ? { session_id: data.session_id } : {}),
       },
     };
+  if (event.event === "translation" && translation(data))
+    return {
+      type: "translation",
+      data: { seq_from: data.seq_from, seq_to: data.seq_to, lang: data.lang, text: data.text },
+    };
+  if (event.event === "translation.failed" && bounds(data))
+    return {
+      type: "translation.failed",
+      data: {
+        seq_from: Number(data.seq_from),
+        seq_to: Number(data.seq_to),
+        lang: String(data.lang),
+      },
+    };
   if (event.event === "reset" && typeof data.reason === "string")
     return { type: "reset", data: { reason: data.reason } };
   if (event.event === "heartbeat" && typeof data.t === "string")
@@ -110,6 +142,10 @@ export interface TranscriptState {
   source: SourceStatus;
   partial: Extract<LiveEvent, { type: "segment.partial" }>["data"] | null;
   hasGap: boolean;
+  /** Translated sentences of the chosen language, by first line (ADR 0025). */
+  translations: TranslationOut[];
+  /** First lines of sentences whose translation failed. */
+  failed: number[];
 }
 
 export const initialTranscript: TranscriptState = {
@@ -118,12 +154,23 @@ export const initialTranscript: TranscriptState = {
   source: "waiting",
   partial: null,
   hasGap: false,
+  translations: [],
+  failed: [],
 };
 
 export function mergeSegments(previous: SegmentOut[], incoming: SegmentOut[]): SegmentOut[] {
   const bySeq = new Map(previous.map((line) => [line.seq, line]));
   incoming.forEach((line) => bySeq.set(line.seq, line));
   return [...bySeq.values()].sort((a, b) => a.seq - b.seq);
+}
+
+export function mergeTranslations(
+  previous: TranslationOut[],
+  incoming: TranslationOut[],
+): TranslationOut[] {
+  const byStart = new Map(previous.map((unit) => [unit.seq_from, unit]));
+  incoming.forEach((unit) => byStart.set(unit.seq_from, unit));
+  return [...byStart.values()].sort((a, b) => a.seq_from - b.seq_from);
 }
 
 export function transcriptReducer(
@@ -150,6 +197,10 @@ export function transcriptReducer(
             : (event.data.session?.status ?? "waiting")),
         partial: changed || event.data.session?.status !== "live" ? null : state.partial,
         hasGap: state.hasGap || Boolean(event.data.session?.gaps.length),
+        translations: mergeTranslations(state.translations, event.data.translations ?? []),
+        failed: state.failed.filter(
+          (seq) => !event.data.translations?.some((unit) => unit.seq_from === seq),
+        ),
       };
     }
     case "segment.partial":
@@ -188,6 +239,19 @@ export function transcriptReducer(
       };
     case "gap":
       return { ...state, hasGap: true };
+    case "translation":
+      return {
+        ...state,
+        translations: mergeTranslations(state.translations, [event.data]),
+        failed: state.failed.filter((seq) => seq !== event.data.seq_from),
+      };
+    case "translation.failed":
+      if (
+        state.failed.includes(event.data.seq_from) ||
+        state.translations.some((unit) => unit.seq_from === event.data.seq_from)
+      )
+        return state;
+      return { ...state, failed: [...state.failed, event.data.seq_from] };
     default:
       return state;
   }

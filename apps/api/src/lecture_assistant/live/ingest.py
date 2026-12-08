@@ -21,6 +21,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from lecture_assistant.ai.asr import FRAME_MS, AsrEvent, AsrStream, StreamingASR
+from lecture_assistant.ai.translate import Translator
 from lecture_assistant.analytics.service import now_utc
 from lecture_assistant.audit.service import record_audit
 from lecture_assistant.jobs.models import JobKind
@@ -35,6 +36,7 @@ from lecture_assistant.live.models import (
 from lecture_assistant.live.service import live_transcript
 from lecture_assistant.live.spool import CHUNK_FRAMES, MAX_SEQ, Spool, chunk_of
 from lecture_assistant.live.storage import AudioStore, wav_bytes
+from lecture_assistant.live.translation import LiveTranslation
 from lecture_assistant.transcripts.models import Transcript, TranscriptSegment
 
 logger = logging.getLogger(__name__)
@@ -43,6 +45,7 @@ Send = Callable[[dict[str, Any]], Awaitable[None]]
 ASR_BATCH_FRAMES = 10  # feed at most 1 s at a time so partials stay timely
 MAX_ASR_BACKOFF = 10.0
 SOURCE_STATUS_REFRESH_SECONDS = 15.0
+FINAL_TRANSLATION_SECONDS = 30.0
 
 
 @dataclass
@@ -54,6 +57,9 @@ class IngestDeps:
     drain_seconds: float = 60.0  # at stop, how long recognition may take to catch up
     events: EventBroker | None = None
     publish_timeout_seconds: float = 0.25
+    # Live translation (ADR 0025): needs the event broker for the wanted languages.
+    translator: Translator | None = None
+    sentence_max_ms: int = 8000
 
 
 @dataclass
@@ -93,6 +99,8 @@ class IngestSession:
     _source_connected: bool = False
     _asr_reconnecting: bool = False
     _published_capture_gaps: int = 0
+    _translation: LiveTranslation | None = None
+    final_translation: "asyncio.Task[None] | None" = None
 
     # --- Loading ---------------------------------------------------------------------
 
@@ -145,6 +153,20 @@ class IngestSession:
         runtime._published_capture_gaps = len(runtime.capture_gaps)
         runtime._asr_task = asyncio.create_task(runtime._asr_loop())
         runtime._wake.set()
+        if deps.translator is not None and deps.events is not None:
+            runtime._translation = LiveTranslation(
+                sessionmaker=deps.sessionmaker,
+                translator=deps.translator,
+                events=deps.events,
+                publish=runtime.publish,
+                lecture_id=runtime.lecture_id,
+                session_id=runtime.session_id,
+                transcript_id=runtime.transcript_id,
+                source=runtime.language,
+                max_ms=deps.sentence_max_ms,
+            )
+            if runtime.status in OPEN_STATUSES:
+                runtime._translation.start()
         return runtime
 
     # --- Frames --------------------------------------------------------------------
@@ -335,6 +357,8 @@ class IngestSession:
                 await db.commit()
             self.next_segment_seq = max(self.next_segment_seq, seq + 1)
             self.last_final_end_ms = max(self.last_final_end_ms, event.end_ms)
+            if self._translation is not None:
+                self._translation.wake()
             if existing is None:
                 await self.publish(
                     "segment.final",
@@ -520,10 +544,21 @@ class IngestSession:
             if not await self.publish("gap", gap):
                 break
         await self.publish_status()
+        if self._translation is not None:
+            # The last sentence is complete now. The recorder does not wait for it.
+            self.final_translation = asyncio.create_task(
+                self._translation.finish(FINAL_TRANSLATION_SECONDS)
+            )
         return {"type": "stopped", "duration_ms": duration_ms, "gaps": gaps}
 
     async def close(self) -> None:
         """Stop background work without ending the recording (process shutdown)."""
+        if self._translation is not None:
+            await self._translation.stop()
+        if self.final_translation is not None:
+            self.final_translation.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await self.final_translation
         if self._asr_task is not None:
             self._asr_task.cancel()
             with contextlib.suppress(asyncio.CancelledError):

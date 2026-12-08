@@ -69,6 +69,9 @@ test("enrolled students follow recording, reconnect without duplicate lines, and
     await expect(
       student.page.getByText("Waiting for the teacher to start recording."),
     ).toBeVisible();
+    // Read in Arabic: the fake translator tags each sentence with its language (ADR 0025).
+    await student.page.getByLabel("Read in").selectOption("ar");
+    await expect(student.page.getByText("Connected to the live lecture.")).toBeVisible();
 
     await teacher.goto(`/lectures/${lectureId}/record`);
     await teacher.getByRole("checkbox").check();
@@ -79,6 +82,9 @@ test("enrolled students follow recording, reconnect without duplicate lines, and
       .filter({ hasText: "Welcome to our recorded lecture." });
     await expect(first).toHaveCount(1);
     await expect(student.page.getByText("The lecture is live.", { exact: true })).toBeVisible();
+    const arabic = student.page.getByText("[ar] Welcome to our recorded lecture.");
+    await expect(arabic).toBeVisible();
+    await expect(arabic).toHaveAttribute("dir", "rtl");
     await student.context.setOffline(true);
     try {
       await expect(

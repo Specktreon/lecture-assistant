@@ -14,7 +14,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from lecture_assistant.ai.asr import FRAME_BYTES, FRAME_MS
 from lecture_assistant.ai.batch import BatchASR
-from lecture_assistant.jobs.service import JobDeferred
+from lecture_assistant.jobs.models import JobKind
+from lecture_assistant.jobs.service import JobDeferred, enqueue
 from lecture_assistant.lectures.models import Lecture
 from lecture_assistant.live.models import (
     OPEN_STATUSES,
@@ -180,5 +181,8 @@ async def run_final_transcript(
                 await db.flush()
             transcript.is_current = True
             made_current = True
+        if made_current:
+            # Same transaction: the new current version always gets its translations.
+            await enqueue(db, lecture_id, JobKind.TRANSLATE_TRANSCRIPT)
         await db.commit()
         return FinalTranscriptResult(transcript.id, seq, len(work), made_current)

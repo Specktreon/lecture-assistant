@@ -2098,7 +2098,7 @@
           "live"
         ],
         "summary": "Live State",
-        "description": "The current (or latest) recording and transcript lines. Without `after_seq`, the\nlast 200 lines; with it, up to 500 lines after that one (polling).",
+        "description": "The current (or latest) recording and transcript lines. Without `after_seq`, the\nlast 200 lines; with it, up to 500 lines after that one (polling). With `lang`,\nalso the stored translations of those lines (ADR 0025).",
         "operationId": "getLiveState",
         "security": [
           {
@@ -2132,6 +2132,23 @@
               ],
               "title": "After Seq"
             }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 12
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Lang"
+            }
           }
         ],
         "responses": {
@@ -2164,7 +2181,7 @@
           "live"
         ],
         "summary": "Stream Live Lecture",
-        "description": "Read with a bearer-authenticated fetch; reconnect with the last Redis event ID.",
+        "description": "Read with a bearer-authenticated fetch; reconnect with the last Redis event ID.\nWith `lang`, translations into that language are sent too (ADR 0025).",
         "operationId": "streamLiveLecture",
         "security": [
           {
@@ -2180,6 +2197,23 @@
               "type": "string",
               "format": "uuid",
               "title": "Lecture Id"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 12
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Lang"
             }
           },
           {
@@ -2229,7 +2263,7 @@
           "transcripts"
         ],
         "summary": "Get Transcript",
-        "description": "The current transcript, `limit` lines after `after_seq`.",
+        "description": "The current transcript, `limit` lines after `after_seq`. With `lang`, also the\nstored translations of those lines (ADR 0025).",
         "operationId": "getTranscript",
         "security": [
           {
@@ -2268,6 +2302,23 @@
               "minimum": 1,
               "default": 500,
               "title": "Limit"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 12
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Lang"
             }
           }
         ],
@@ -3620,6 +3671,13 @@
             "maxItems": 500,
             "title": "Segments"
           },
+          "translations": {
+            "items": {
+              "$ref": "#/components/schemas/TranslationOut"
+            },
+            "type": "array",
+            "title": "Translations"
+          },
           "source_status": {
             "anyOf": [
               {
@@ -3665,6 +3723,13 @@
             "type": "array",
             "maxItems": 500,
             "title": "Segments"
+          },
+          "translations": {
+            "items": {
+              "$ref": "#/components/schemas/TranslationOut"
+            },
+            "type": "array",
+            "title": "Translations"
           }
         },
         "type": "object",
@@ -4393,6 +4458,13 @@
             },
             "type": "array",
             "title": "Recordings"
+          },
+          "translations": {
+            "items": {
+              "$ref": "#/components/schemas/TranslationOut"
+            },
+            "type": "array",
+            "title": "Translations"
           }
         },
         "type": "object",
@@ -4405,6 +4477,35 @@
         ],
         "title": "TranscriptView",
         "description": "The lecture's current transcript, a page of lines after `after_seq`.\n\nStaff also see processing status, audio and word timings; students only see a\npublished transcript."
+      },
+      "TranslationOut": {
+        "properties": {
+          "seq_from": {
+            "type": "integer",
+            "title": "Seq From"
+          },
+          "seq_to": {
+            "type": "integer",
+            "title": "Seq To"
+          },
+          "lang": {
+            "type": "string",
+            "title": "Lang"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "seq_from",
+          "seq_to",
+          "lang",
+          "text"
+        ],
+        "title": "TranslationOut",
+        "description": "One translated sentence: covers lines `seq_from..seq_to` (ADR 0025)."
       },
       "UpdateCourseRequest": {
         "properties": {

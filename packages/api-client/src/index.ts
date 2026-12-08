@@ -40,6 +40,7 @@ export type ProcessingStatus = Schemas["ProcessingStatus"];
 export type RecordingAudio = Schemas["RecordingAudio"];
 export type WordOut = Schemas["WordOut"];
 export type CorrectedSegment = Schemas["CorrectedSegment"];
+export type TranslationOut = Schemas["TranslationOut"];
 
 export function createApiClient(baseUrl: string, options: Omit<ClientOptions, "baseUrl"> = {}) {
   return createClient<paths>({ ...options, baseUrl });

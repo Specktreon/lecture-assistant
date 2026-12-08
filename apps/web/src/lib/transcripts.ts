@@ -20,11 +20,12 @@ export const LOW_CONFIDENCE = 0.5;
 
 export const transcriptKey = (lectureId: string) => ["lectures", lectureId, "transcript"];
 
-/** The whole current transcript (all pages). Polls while the final version is made. */
-export function useTranscript(lectureId: string) {
+/** The whole current transcript (all pages). Polls while the final version is made.
+ * With `lang`, also its stored translations into that language (ADR 0025). */
+export function useTranscript(lectureId: string, lang?: string) {
   const { client } = useAuth();
   return useQuery({
-    queryKey: transcriptKey(lectureId),
+    queryKey: [...transcriptKey(lectureId), lang ?? ""],
     queryFn: async (): Promise<TranscriptView> => {
       let view: TranscriptView | null = null;
       let afterSeq = -1;
@@ -33,11 +34,23 @@ export function useTranscript(lectureId: string) {
           client.GET("/api/v1/lectures/{lecture_id}/transcript", {
             params: {
               path: { lecture_id: lectureId },
-              query: { after_seq: afterSeq, limit: PAGE },
+              query: { after_seq: afterSeq, limit: PAGE, ...(lang ? { lang } : {}) },
             },
           }),
         );
-        view = view ? { ...next, segments: [...view.segments, ...next.segments] } : next;
+        view = view
+          ? {
+              ...next,
+              segments: [...view.segments, ...next.segments],
+              // A sentence across a page boundary comes with both pages.
+              translations: [
+                ...(view.translations ?? []),
+                ...(next.translations ?? []).filter(
+                  (unit) => !view!.translations?.some((seen) => seen.seq_from === unit.seq_from),
+                ),
+              ],
+            }
+          : next;
         const last = next.segments.at(-1);
         if (!next.has_more || !last) break;
         afterSeq = last.seq;
@@ -59,6 +72,10 @@ export function applyCorrection(view: TranscriptView, saved: CorrectedSegment): 
     ...view,
     transcript: saved.transcript,
     segments: view.segments.map((line) => (line.seq === saved.segment.seq ? saved.segment : line)),
+    // The corrected sentence is translated again in the background.
+    translations: (view.translations ?? []).filter(
+      (unit) => unit.seq_to < saved.segment.seq || unit.seq_from > saved.segment.seq,
+    ),
   };
 }
 

@@ -84,6 +84,16 @@ class Settings(BaseSettings):
     jobs_poll_seconds: int = Field(default=10, ge=1, le=300)
     jobs_stale_seconds: int = Field(default=3 * 3600, ge=60)
     jobs_max_attempts: int = Field(default=3, ge=1, le=10)
+    # Translation (ADR 0024): fake = deterministic, ollama = local LLM (free).
+    translator_provider: Literal["fake", "ollama"] = "fake"
+    ollama_url: str = "http://localhost:11434"
+    ollama_model: str = "qwen2.5:7b"
+    translate_timeout_seconds: float = Field(default=30.0, gt=0, le=600)
+    # A live sentence closes at final punctuation, or once it spans this long.
+    sentence_max_ms: int = Field(default=8000, ge=1000, le=60_000)
+    # A student's language counts as wanted for this long after their stream last
+    # refreshed it (the stream refreshes every 15 s).
+    live_language_ttl_seconds: int = Field(default=45, ge=15, le=600)
     # Signed audio links for click-to-play in the review screen (ADR 0023).
     audio_link_seconds: int = Field(default=3600, ge=60, le=24 * 3600)
     live_stream_maxlen: int = Field(default=20_000, ge=1, le=1_000_000)

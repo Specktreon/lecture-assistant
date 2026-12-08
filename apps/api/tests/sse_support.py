@@ -29,6 +29,7 @@ class SseResponse:
         self._pending = ""
         self._receive: asyncio.Queue[Message] = asyncio.Queue()
         self._receive.put_nowait({"type": "http.request", "body": b"", "more_body": False})
+        path, _, query = path.partition("?")
         scope: Scope = {
             "type": "http",
             "asgi": {"version": "3.0", "spec_version": "2.4"},
@@ -37,7 +38,7 @@ class SseResponse:
             "scheme": "http",
             "path": path,
             "raw_path": path.encode(),
-            "query_string": b"",
+            "query_string": query.encode(),
             "root_path": "",
             "headers": [(key.lower().encode(), value.encode()) for key, value in headers.items()],
             "client": ("127.0.0.1", 12345),

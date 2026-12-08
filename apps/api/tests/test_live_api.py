@@ -280,4 +280,4 @@ async def test_live_state_before_any_recording(
         f"/api/v1/lectures/{lecture['id']}/live/state", headers=w.student.headers
     )
 
-    assert state.json() == {"session": None, "segments": []}
+    assert state.json() == {"session": None, "segments": [], "translations": []}

@@ -5,8 +5,8 @@ This file is for a new developer and their Claude, taking over the project. Read
 where the work stands and how to carry on.
 
 Written on 2026-12-05, at commit "WIP Milestone E" on `main`.
-Updated on 2026-12-08 with the Milestone E recorder, Milestone F student live delivery and
-Milestone G final transcript review.
+Updated on 2026-12-08 with the Milestone E recorder, Milestone F student live delivery,
+Milestone G final transcript review and Milestone H translation.
 
 ## 1. What the project is
 
@@ -16,7 +16,7 @@ student. After the lecture it becomes a corrected transcript, notes, a summary a
 flashcards that the teacher reviews and publishes. Roles: student, teacher, admin.
 
 - `docs/blueprint.md`: the source of truth for architecture and scope (phases P0–P6).
-- `docs/adr/`: decisions that refine the blueprint (0001–0023 so far).
+- `docs/adr/`: decisions that refine the blueprint (0001–0025 so far).
 - `CLAUDE.md`: stack, layout, commands, non-negotiable rules. Claude loads it automatically.
 - `Project-Overview.pdf`: a 4-page visual summary of the milestones and the architecture.
 - `KICKOFF_PROMPT.md`: the original brief and the working method (milestones A–C written out).
@@ -257,14 +257,34 @@ future milestones.
   authorization matrix (6 new endpoints), 9 Vitest cases, and an E2E journey (record,
   run jobs, play, correct, publish, student reads).
 
-### Milestone H (next, after approval)
+### Milestone H: implemented
 
-Blueprint P5: translation of the live and final transcript into each student's
-language, behind the `Translator` interface with a free local option and a
-deterministic fake. AI study materials follow in P6.
+- Translator interface (`ai/translate.py`, ADR 0024): a deterministic fake (default)
+  and a free local Ollama client (`TRANSLATOR_PROVIDER=ollama`, default model
+  `qwen2.5:7b`). No paid service.
+- Migration 0005: `translation_units` (one sentence in one language) and the
+  `translate_transcript` job kind.
+- Sentence assembly (`transcripts/sentences.py`): punctuation, 8 s, or session change;
+  existing unit boundaries never move.
+- Live translation (`live/translation.py`, ADR 0025) runs in the ingest, only for
+  languages that connected viewers asked for (`?lang=` on the SSE stream, kept in a
+  Redis set with a TTL). Four tries, then `translation.failed`.
+- Delivery: `?lang=` on `/live`, `/live/state` and `/transcript` returns or streams only
+  that language's units.
+- Batch: the final-transcript job enqueues `translate_transcript`; a correction drops
+  the overlapping units and enqueues it again, so only that sentence is re-translated.
+- Web: reading-language picker (saved per device), interlinear layout, hide-original
+  toggle, RTL for Arabic, "translation unavailable" note; live and transcript pages.
+- Tests: sentences (6), translator (9), translation integration (10), Vitest (live,
+  events, interlinear, transcript), and the live E2E journey reads in Arabic.
+
+### Milestone I (next, after approval)
+
+Blueprint P6: AI study materials (notes with transcript citations, summary,
+flashcards) behind the `LLMClient` interface, reviewed and published by the teacher.
 
 ## 7. A good first message to Claude
 
-> Read HANDOFF.md, CLAUDE.md and docs/blueprint.md. Check the latest Milestone G
-> validation/CI, then follow the working method in section 5. Milestone H starts only
-> after the owner approves the completed final transcript milestone.
+> Read HANDOFF.md, CLAUDE.md and docs/blueprint.md. Check the latest Milestone H
+> validation/CI, then follow the working method in section 5. Milestone I starts only
+> after the owner approves the completed translation milestone.
