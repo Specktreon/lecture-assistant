@@ -199,7 +199,8 @@ remain required before using this recorder for a real lecture.
   demo notices, font/spacing controls, Jump to live and throttled final-only ARIA output.
 - The small generated-client SSE reader needs no new dependency. It preserves cursors
   only after complete events, paginates missing finals without jumping past gaps,
-  aborts on account changes and hides text after permanent access denial.
+  aborts on account changes and hides text after permanent access denial. Same-account
+  token refresh preserves the reader, history, scroll position and reading preferences.
 - Live joined/left and visible-time heartbeat events contain no transcript text. The
   analytics SDK now acknowledges queued event IDs rather than removing by stale batch
   length, fixing overlapping beacon/request flush loss.
@@ -209,7 +210,7 @@ remain required before using this recorder for a real lecture.
 
 Local validation on 2026-12-08: all 370 API tests passed with Postgres 17 and Valkey,
 including authorization/expiry, snapshot races, lost publications, trim/replay,
-300-reader fan-out and ten-lecture isolation. All 207 JavaScript tests passed (196 web,
+300-reader fan-out and ten-lecture isolation. All 210 JavaScript tests passed (199 web,
 10 recorder spike, 1 API client), together with lint, formatting, strict type checks,
 client generation and production build. Three recorder and two enrolled-student live
 Playwright journeys passed with real API/ingest/Postgres/Valkey and existing fake auth.

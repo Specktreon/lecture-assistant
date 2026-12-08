@@ -53,14 +53,16 @@ another client dependency. Translation remains a later milestone.
   text. It separates source interruption from the viewer's connection failure, offers
   font/spacing controls, follows new lines only at the bottom, and offers Jump to live.
   Screen-reader announcements contain final text only and are throttled to one update
-  per five seconds. Account changes abort the previous authenticated reader.
+  per five seconds. Account changes abort the previous authenticated reader; routine
+  token refresh for the same account preserves the reader and reading state. The JWT
+  subject is used only to partition UI state, never to authorize a request.
 
 ## Consequences
 
 Multiple API instances can serve the same lecture through Redis without additional
 recognition work. Redis loss affects immediate delivery, while snapshots and database
-catch-up preserve the durable transcript. Access changes can take up to the periodic
-check interval to close an existing connection; new requests are checked immediately.
+catch-up preserve the durable transcript. Access changes close an existing connection
+at the next periodic check; new requests are checked immediately.
 
 The load CLI exercises real concurrent authenticated streams and reports connection
 success, unique final delivery and Redis-to-viewer latency without printing text or

@@ -96,8 +96,8 @@ pauses automatic following; **Jump to live** returns to the newest speech.
 The page reconnects and fills missing transcript lines after a network interruption.
 It distinguishes the viewer's connection from an interrupted recording source and
 shows when the teacher pauses or ends recording. Removing enrollment, disabling an
-account or archiving the course ends existing live access within the periodic access
-check interval (15 seconds); new requests are checked immediately.
+account or archiving the course ends existing live access at the next periodic access
+check (about 15 seconds); new requests are checked immediately.
 
 API and ingest must share `REDIS_URL`. Live events use bounded Redis Streams; durable
 finals remain in Postgres and snapshots repair missed/expired events. Settings in

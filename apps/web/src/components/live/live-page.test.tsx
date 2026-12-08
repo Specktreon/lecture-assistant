@@ -19,7 +19,7 @@ afterEach(() => {
   vi.useRealTimers();
   focusManager.setFocused(undefined);
 });
-function setup() {
+function setup(accessToken = "first-token") {
   const connections: Array<{
     controller: ReadableStreamDefaultController<Uint8Array>;
     signal: AbortSignal;
@@ -59,7 +59,7 @@ function setup() {
     "POST /api/v1/events": () => ({ status: 202, body: { accepted: 1, dropped: 0 } }),
   });
   const store = createMemoryStore({
-    accessToken: "first-token",
+    accessToken,
     refreshToken: "r",
     expiresAt: Date.now() + 3_600_000,
   });
@@ -78,6 +78,8 @@ function setup() {
   return { ...app, api, store, transport, connections, emit };
 }
 const connected = () => screen.findByText("Connected to the live lecture.");
+const jwt = (sub: string, version: number) =>
+  `header.${btoa(JSON.stringify({ sub, version }))}.signature`;
 
 describe("live lecture view", () => {
   it("shows original-language unreviewed content, source states, stable finals and replaceable partials", async () => {
@@ -158,6 +160,54 @@ describe("live lecture view", () => {
     expect(screen.queryByText("Previous account lecture.")).not.toBeInTheDocument();
     await app.emit("snapshot", { session: null, segments: [] });
     expect(screen.getByText("Waiting for the teacher to start recording.")).toBeInTheDocument();
+  });
+
+  it("preserves stream, scrollback and reading settings across same-account JWT refresh, then clears on a different subject", async () => {
+    const app = setup(jwt("student-one", 1));
+    await connected();
+    await app.emit("snapshot", {
+      session: liveSession(),
+      segments: [liveSegment(0, { text: "Earlier lecture explanation." })],
+    });
+    const region = screen.getByRole("region", { name: "Live transcript" });
+    Object.defineProperties(region, {
+      scrollHeight: { configurable: true, value: 1000 },
+      clientHeight: { configurable: true, value: 200 },
+    });
+    region.scrollTop = 100;
+    fireEvent.scroll(region);
+    await userEvent.selectOptions(screen.getByLabelText("Font size"), "largest");
+    await userEvent.selectOptions(screen.getByLabelText("Line spacing"), "wide");
+    act(() =>
+      app.store.set({
+        accessToken: jwt("student-one", 2),
+        refreshToken: "rotated",
+        expiresAt: Date.now() + 3_600_000,
+      }),
+    );
+    expect(app.transport.open).toHaveBeenCalledOnce();
+    expect(app.connections[0]?.signal.aborted).toBe(false);
+    expect(screen.getByRole("region", { name: "Live transcript" })).toBe(region);
+    expect(region).toHaveTextContent("Earlier lecture explanation.");
+    expect(region.scrollTop).toBe(100);
+    expect(region).toHaveClass("text-2xl", "leading-loose");
+    expect(screen.getByRole("button", { name: "Jump to live" })).toBeInTheDocument();
+    await app.emit("segment.final", liveSegment(1));
+    expect(region).toHaveTextContent("Sentence 1.");
+    expect(region.scrollTop).toBe(100);
+    act(() =>
+      app.store.set({
+        accessToken: jwt("student-two", 1),
+        refreshToken: "different",
+        expiresAt: Date.now() + 3_600_000,
+      }),
+    );
+    await waitFor(() => expect(app.transport.open).toHaveBeenCalledTimes(2));
+    expect(app.connections[0]?.signal.aborted).toBe(true);
+    expect(app.connections[0]?.cancelled).toHaveBeenCalledOnce();
+    expect(screen.queryByText("Earlier lecture explanation.")).not.toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Live transcript" })).not.toBe(region);
+    expect(screen.getByLabelText("Font size")).toHaveValue("large");
   });
 
   it("keeps the active stream mounted through cached lecture refetch failures", async () => {

@@ -13,6 +13,7 @@ import { useAnalytics } from "@/lib/analytics-context";
 import { useAuth } from "@/lib/auth/session";
 import { isNotFound, useLecture } from "@/lib/courses";
 import { initialTranscript, transcriptReducer } from "@/lib/live/events";
+import { liveAccountKey } from "@/lib/live/identity";
 import {
   LiveReader,
   liveTransport,
@@ -39,7 +40,7 @@ export function LiveLecturePage({
   if (lecture.data.status === "archived") return <NotFoundPanel showJoin={false} />;
   return (
     <LiveView
-      key={session.accessToken}
+      key={JSON.stringify([lectureId, liveAccountKey(session.accessToken)])}
       lectureId={lectureId}
       title={lecture.data.title}
       courseId={lecture.data.course_id}
