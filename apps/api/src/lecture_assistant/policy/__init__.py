@@ -46,6 +46,10 @@ class Action(StrEnum):
     LECTURE_RECORD = "lecture:record"
     RECORDING_CONTROL = "recording:control"
     LIVE_STATE_READ = "lecture:live:read"
+    # Final transcript review and publication (Milestone G). Take a `CourseAccess`.
+    TRANSCRIPT_READ = "lecture:transcript:read"
+    TRANSCRIPT_EDIT = "lecture:transcript:edit"
+    TRANSCRIPT_PUBLISH = "lecture:transcript:publish"
 
 
 @dataclass(frozen=True)
@@ -148,6 +152,10 @@ RULES: dict[Action, Rule] = {
     Action.LECTURE_RECORD: _course_staff,
     Action.RECORDING_CONTROL: _course_staff,
     Action.LIVE_STATE_READ: course_visible,
+    # Students may ask; the router answers 404 until the transcript is published.
+    Action.TRANSCRIPT_READ: course_visible,
+    Action.TRANSCRIPT_EDIT: _course_staff,
+    Action.TRANSCRIPT_PUBLISH: _course_staff,
 }
 
 

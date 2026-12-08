@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from lecture_assistant.ai.asr import FRAME_BYTES, FRAME_MS, AsrEvent
+from lecture_assistant.ai.batch import BatchSegment, BatchWord
 
 PARTIAL_EVERY_MS = 500
 DEMO_SENTENCE_MS = 4_000
@@ -109,3 +110,54 @@ class ReplayASR:
         stream = ReplayStream(self.script, offset_ms, offset_ms)
         self.opened.append(stream)
         return stream
+
+
+def _words(line: ScriptLine, end_ms: int) -> list[BatchWord]:
+    """Spread the words of a line evenly over its time."""
+    words = line.text.split()
+    span = max(1, end_ms - line.start_ms) / max(1, len(words))
+    return [
+        BatchWord(
+            word, line.start_ms + round(i * span), line.start_ms + round((i + 1) * span), 0.97
+        )
+        for i, word in enumerate(words)
+    ]
+
+
+class ReplayBatchASR:
+    """The script's sentences that fall inside the recording, with even word timings."""
+
+    name = "replay"
+
+    def __init__(self, script: list[ScriptLine] | None = None) -> None:
+        self.script = script
+        self.calls: list[tuple[Path, str, int]] = []
+
+    @property
+    def model(self) -> str:
+        return "replay-batch"
+
+    async def transcribe(
+        self, audio: Path, *, language: str, duration_ms: int
+    ) -> list[BatchSegment]:
+        self.calls.append((audio, language, duration_ms))
+        if self.script is not None:
+            lines = self.script
+        else:
+            lines = [demo_line(i) for i in range(duration_ms // DEMO_SENTENCE_MS + 1)]
+        segments = []
+        for line in lines:
+            if line.start_ms >= duration_ms:
+                continue
+            end = min(line.end_ms, duration_ms)
+            text = line.text if end == line.end_ms else _spoken(line, end)
+            segments.append(
+                BatchSegment(
+                    line.start_ms,
+                    end,
+                    text,
+                    0.97,
+                    _words(ScriptLine(line.start_ms, end, text), end),
+                )
+            )
+        return segments

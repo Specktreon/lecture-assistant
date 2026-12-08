@@ -116,7 +116,10 @@
     "notATeacher": "This user does not have the teacher role.",
     "invalidSchedule": "The lecture must end after it starts.",
     "recordingInProgress": "This lecture already has an open recording. Reload to continue it.",
-    "recordingEnded": "This recording has ended. Reload to see its current state."
+    "recordingEnded": "This recording has ended. Reload to see its current state.",
+    "transcriptChanged": "The transcript changed since you opened it. It has been reloaded: try again.",
+    "transcriptEmpty": "There is no transcript to publish yet.",
+    "nothingToProcess": "There is no finished recording to transcribe."
   },
   "roles": {
     "student": "Student",
@@ -337,7 +340,8 @@
       "endBeforeStart": "The end must be after the start."
     },
     "record": "Record",
-    "watchLive": "Watch live"
+    "watchLive": "Watch live",
+    "transcript": "Transcript"
   },
   "recorder": {
     "demo": "Demo transcript: sample sentences appear while audio is recorded.",
@@ -426,5 +430,30 @@
       "reconnecting": "Your connection was interrupted. Reconnecting…",
       "failed": "Access to this live lecture is no longer available."
     }
+  },
+  "transcript": {
+    "title": "Transcript",
+    "loading": "Loading the transcript…",
+    "review": "Review",
+    "notPublished": "Your teacher has not published the transcript of this lecture yet.",
+    "empty": "No transcript yet. It appears once the lecture has been recorded.",
+    "version": "{kind, select, live {Live transcript} final {Final transcript} corrected {Corrected transcript} other {Transcript}}, version {version}",
+    "processing": "The final transcript is being prepared from the recording. This page updates by itself.",
+    "failed": "The final transcript could not be made. Try transcribing again.",
+    "published": "Published on {date}. Students can read it.",
+    "draft": "Not published: students cannot see this transcript yet.",
+    "publish": "Publish",
+    "unpublish": "Unpublish",
+    "reprocess": "Transcribe again",
+    "player": "Lecture recording",
+    "play": "Play the recording from {time}",
+    "edit": "Edit the line at {time}",
+    "editShort": "Edit",
+    "lineLabel": "Text of the line at {time}",
+    "save": "Save",
+    "cancel": "Cancel",
+    "saved": "Correction saved.",
+    "uncertainHelp": "Underlined words may be wrong. Play the line to check them.",
+    "uncertainWord": "uncertain"
   }
 }

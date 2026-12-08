@@ -116,7 +116,10 @@
     "notATeacher": "Cet utilisateur n’a pas le rôle enseignant.",
     "invalidSchedule": "La séance doit se terminer après son début.",
     "recordingInProgress": "Cette séance comporte déjà un enregistrement en cours. Rechargez la page pour le continuer.",
-    "recordingEnded": "Cet enregistrement est terminé. Rechargez la page pour afficher son état actuel."
+    "recordingEnded": "Cet enregistrement est terminé. Rechargez la page pour afficher son état actuel.",
+    "transcriptChanged": "La transcription a changé depuis son ouverture. Elle a été rechargée : réessayez.",
+    "transcriptEmpty": "Il n'y a pas encore de transcription à publier.",
+    "nothingToProcess": "Il n'y a aucun enregistrement terminé à transcrire."
   },
   "roles": {
     "student": "Étudiant·e",
@@ -337,7 +340,8 @@
       "endBeforeStart": "La fin doit être après le début."
     },
     "record": "Enregistrer",
-    "watchLive": "Suivre en direct"
+    "watchLive": "Suivre en direct",
+    "transcript": "Transcription"
   },
   "recorder": {
     "demo": "Transcription de démonstration : des phrases d’exemple apparaissent pendant l’enregistrement audio.",
@@ -426,5 +430,30 @@
       "reconnecting": "Votre connexion a été interrompue. Reconnexion…",
       "failed": "L’accès à cette séance en direct n’est plus disponible."
     }
+  },
+  "transcript": {
+    "title": "Transcription",
+    "loading": "Chargement de la transcription…",
+    "review": "Relecture",
+    "notPublished": "Votre enseignant n'a pas encore publié la transcription de ce cours.",
+    "empty": "Pas encore de transcription. Elle apparaît une fois le cours enregistré.",
+    "version": "{kind, select, live {Transcription en direct} final {Transcription finale} corrected {Transcription corrigée} other {Transcription}}, version {version}",
+    "processing": "La transcription finale est en cours de préparation à partir de l'enregistrement. Cette page se met à jour toute seule.",
+    "failed": "La transcription finale n'a pas pu être créée. Relancez la transcription.",
+    "published": "Publiée le {date}. Les étudiants peuvent la lire.",
+    "draft": "Non publiée : les étudiants ne voient pas encore cette transcription.",
+    "publish": "Publier",
+    "unpublish": "Dépublier",
+    "reprocess": "Relancer la transcription",
+    "player": "Enregistrement du cours",
+    "play": "Écouter l'enregistrement à partir de {time}",
+    "edit": "Modifier la ligne à {time}",
+    "editShort": "Modifier",
+    "lineLabel": "Texte de la ligne à {time}",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "saved": "Correction enregistrée.",
+    "uncertainHelp": "Les mots soulignés peuvent être erronés. Écoutez la ligne pour les vérifier.",
+    "uncertainWord": "incertain"
   }
 }

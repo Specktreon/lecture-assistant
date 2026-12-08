@@ -45,7 +45,7 @@ that refine it live in `docs/adr/`. If a request conflicts with the blueprint, s
 apps/web/                    Next.js app (all roles)
 apps/api/src/lecture_assistant/
   core/                      config, db, logging, errors, middleware, app factory, /healthz
-  auth/ policy/ audit/ analytics/ courses/ lectures/ live/ transcripts/ materials/ admin/ ai/
+  auth/ policy/ audit/ analytics/ courses/ lectures/ live/ transcripts/ jobs/ materials/ admin/ ai/
   entrypoints/               api.py, ingest.py, worker.py
 apps/api/migrations/         Alembic (public schema only)
 apps/api/scripts/            export_openapi.py
@@ -79,6 +79,13 @@ the shared `recording-data` volume. Set the shell build variable `INSTALL_WHISPE
 when building a Whisper-enabled image; the default image uses replay only.
 Playwright starts ingest with a replay script and a synthetic Chromium microphone;
 `E2E_INGEST_URL` defaults to `ws://localhost:8001`.
+
+Final transcripts (ADRs 0020–0023): ending a recording enqueues a row in
+`processing_jobs` in the same transaction; the worker polls it (`JOBS_POLL_SECONDS`,
+`JOBS_STALE_SECONDS`, `JOBS_MAX_ATTEMPTS`) and runs `BatchASR` (`WHISPER_BATCH_MODEL`).
+`python -m lecture_assistant.jobs` runs due jobs once (E2E uses it). Live and final
+versions are immutable; corrections go to a `corrected` copy; students read only a
+published transcript. Audio plays through signed links (`AUDIO_LINK_SECONDS`).
 
 Live fan-out settings: `LIVE_STREAM_MAXLEN`, `LIVE_STREAM_TTL_SECONDS` and
 `LIVE_PUBLISH_TIMEOUT_SECONDS`. API/ingest share `REDIS_URL`. Redis publication must

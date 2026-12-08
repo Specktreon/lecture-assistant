@@ -89,6 +89,14 @@ ACCESS: dict[tuple[str, str], Access] = {
     ("POST", "/api/v1/recording-sessions/{session_id}/pause"): Access.COURSE_STAFF,
     ("POST", "/api/v1/recording-sessions/{session_id}/resume"): Access.COURSE_STAFF,
     ("POST", "/api/v1/recording-sessions/{session_id}/stop"): Access.COURSE_STAFF,
+    # Students get 404 until the transcript is published (allowed, so not 401/403).
+    ("GET", "/api/v1/lectures/{lecture_id}/transcript"): Access.COURSE_MEMBER,
+    ("PATCH", "/api/v1/lectures/{lecture_id}/transcript/segments/{seq}"): Access.COURSE_STAFF,
+    ("POST", "/api/v1/lectures/{lecture_id}/transcript/publish"): Access.COURSE_STAFF,
+    ("POST", "/api/v1/lectures/{lecture_id}/transcript/unpublish"): Access.COURSE_STAFF,
+    ("POST", "/api/v1/lectures/{lecture_id}/transcript/reprocess"): Access.COURSE_STAFF,
+    # The signed path is the authorization (issued to course staff only).
+    ("GET", "/api/v1/audio/{token}"): Access.PUBLIC,
     # Any user may try a link; only course members get the lecture (course matrix).
     ("GET", "/api/v1/lectures/by-token/{token}"): Access.USER,
 }
@@ -186,6 +194,7 @@ def _url(path: str, **ids: object) -> str:
         "session_id": uuid.uuid4(),
         "token": "not-a-token",
         "role": "teacher",
+        "seq": 0,
     }
     values.update(ids)
     for name, value in values.items():

@@ -35,7 +35,8 @@ TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL")
 
 TABLES = (
     "audit_log, analytics_events, user_sessions, user_roles, invitations, system_settings, "
-    "transcript_segments, transcripts, audio_chunks, recording_sessions, "
+    "processing_jobs, recordings, transcript_segments, transcripts, audio_chunks, "
+    "recording_sessions, "
     "lectures, course_enrollments, course_teachers, courses, users, institutions"
 )
 

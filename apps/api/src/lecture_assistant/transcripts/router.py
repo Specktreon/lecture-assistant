@@ -1,0 +1,311 @@
+"""Transcript review (teachers) and reading (students) — Milestone G, ADR 0021.
+
+Staff see the current version at once, with processing status, word timings and audio.
+Students see it only after the teacher publishes it; before that it does not exist
+for them (404). Corrections, publication and reprocessing are audited.
+"""
+
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Query, status
+from fastapi.responses import FileResponse
+from sqlalchemy import select
+
+from lecture_assistant.analytics.service import now_utc, record_server_event
+from lecture_assistant.audit.service import record_audit
+from lecture_assistant.core.deps import DbSession, SettingsDep
+from lecture_assistant.core.errors import ConflictError, NotFoundError
+from lecture_assistant.jobs.models import JobKind
+from lecture_assistant.jobs.service import enqueue, latest_job
+from lecture_assistant.lectures.service import LectureScope, lecture_scope
+from lecture_assistant.live.models import OPEN_STATUSES, Recording, RecordingSession
+from lecture_assistant.live.storage import LocalAudioStore
+from lecture_assistant.policy import Action
+from lecture_assistant.transcripts.models import Transcript, TranscriptSegment
+from lecture_assistant.transcripts.schemas import (
+    CorrectedSegment,
+    CorrectSegmentRequest,
+    ProcessingStatus,
+    RecordingAudio,
+    TranscriptPublication,
+    TranscriptSegmentOut,
+    TranscriptVersionOut,
+    TranscriptView,
+    WordOut,
+)
+from lecture_assistant.transcripts.service import (
+    current_transcript,
+    lock_lecture,
+    sign_audio,
+    verify_audio,
+    working_copy,
+)
+
+router = APIRouter(prefix="/api/v1", tags=["transcripts"])
+
+DEFAULT_PAGE = 500
+MAX_PAGE = 1000
+
+
+class TranscriptNotPublishedError(NotFoundError):
+    code = "transcript-not-published"
+    title = "This transcript is not published yet"
+
+
+class TranscriptChangedError(ConflictError):
+    code = "transcript-changed"
+    title = "The transcript changed; reload it before editing"
+
+
+class TranscriptEmptyError(ConflictError):
+    code = "transcript-empty"
+    title = "There is no transcript to publish yet"
+
+
+class NothingToProcessError(ConflictError):
+    code = "nothing-to-process"
+    title = "There is no finished recording to transcribe"
+
+
+def _version(transcript: Transcript) -> TranscriptVersionOut:
+    return TranscriptVersionOut.model_validate(transcript, from_attributes=True)
+
+
+def _segment(row: TranscriptSegment, *, with_words: bool) -> TranscriptSegmentOut:
+    return TranscriptSegmentOut(
+        seq=row.seq,
+        start_ms=row.start_ms,
+        end_ms=row.end_ms,
+        text=row.text,
+        recording_session_id=row.recording_session_id,
+        confidence=row.confidence,
+        words=[WordOut.model_validate(w) for w in row.words or []] if with_words else [],
+    )
+
+
+@router.get("/lectures/{lecture_id}/transcript", operation_id="getTranscript")
+async def get_transcript(
+    db: DbSession,
+    settings: SettingsDep,
+    scope: Annotated[LectureScope, Depends(lecture_scope(Action.TRANSCRIPT_READ))],
+    after_seq: Annotated[int, Query(ge=-1)] = -1,
+    limit: Annotated[int, Query(ge=1, le=MAX_PAGE)] = DEFAULT_PAGE,
+) -> TranscriptView:
+    """The current transcript, `limit` lines after `after_seq`."""
+    lecture = scope.lecture
+    staff = scope.manage
+    if not staff and lecture.transcript_published_at is None:
+        raise TranscriptNotPublishedError()
+    transcript = await current_transcript(db, lecture.id)
+    rows: list[TranscriptSegment] = []
+    if transcript is not None:
+        rows = list(
+            await db.scalars(
+                select(TranscriptSegment)
+                .where(
+                    TranscriptSegment.transcript_id == transcript.id,
+                    TranscriptSegment.seq > after_seq,
+                )
+                .order_by(TranscriptSegment.seq)
+                .limit(limit + 1)
+            )
+        )
+    view = TranscriptView(
+        transcript=_version(transcript) if transcript is not None else None,
+        published_at=lecture.transcript_published_at,
+        can_edit=staff,
+        segments=[_segment(row, with_words=staff) for row in rows[:limit]],
+        has_more=len(rows) > limit,
+    )
+    if staff:
+        job = await latest_job(db, lecture.id, JobKind.FINAL_TRANSCRIPT)
+        if job is not None:
+            view.processing = ProcessingStatus(
+                status=job.status,  # type: ignore[arg-type]
+                attempts=job.attempts,
+                error=job.last_error,
+                updated_at=job.updated_at,
+            )
+        recordings = await db.scalars(
+            select(Recording)
+            .join(RecordingSession, RecordingSession.id == Recording.recording_session_id)
+            .where(Recording.lecture_id == lecture.id, Recording.deleted_at.is_(None))
+            .order_by(RecordingSession.started_at)
+        )
+        secret = settings.hash_salt.get_secret_value()
+        for recording in recordings:
+            url, expires_at = sign_audio(secret, recording.id, settings.audio_link_seconds)
+            view.recordings.append(
+                RecordingAudio(
+                    id=recording.id,
+                    recording_session_id=recording.recording_session_id,
+                    duration_ms=recording.duration_ms,
+                    url=url,
+                    expires_at=expires_at,
+                )
+            )
+    return view
+
+
+@router.patch(
+    "/lectures/{lecture_id}/transcript/segments/{seq}", operation_id="correctTranscriptSegment"
+)
+async def correct_segment(
+    seq: int,
+    body: CorrectSegmentRequest,
+    db: DbSession,
+    scope: Annotated[LectureScope, Depends(lecture_scope(Action.TRANSCRIPT_EDIT))],
+) -> CorrectedSegment:
+    """Correct one line. The first correction copies the current version into a new
+    `corrected` version; later ones edit that copy."""
+    scope.course.require_writable()
+    lecture = scope.lecture
+    await lock_lecture(db, lecture.id)
+    current = await current_transcript(db, lecture.id)
+    if current is None or current.id != body.transcript_id:
+        raise TranscriptChangedError()
+    target = await working_copy(db, current)
+    row = await db.scalar(
+        select(TranscriptSegment).where(
+            TranscriptSegment.transcript_id == target.id, TranscriptSegment.seq == seq
+        )
+    )
+    if row is None:
+        raise NotFoundError()
+    before = row.text
+    if before != body.text:
+        row.text = body.text
+        row.words = None  # timings belonged to the recognised words
+        record_audit(
+            db,
+            actor_id=scope.course.principal.id,
+            action="transcript.segment_corrected",
+            target_type="lecture",
+            target_id=lecture.id,
+            before={"transcript_id": str(target.id), "seq": seq, "text": before},
+            after={"transcript_id": str(target.id), "seq": seq, "text": body.text},
+        )
+        record_server_event(
+            db,
+            "transcript.segment_corrected",
+            user_id=scope.course.principal.id,
+            course_id=lecture.course_id,
+            lecture_id=lecture.id,
+        )
+    await db.commit()
+    return CorrectedSegment(transcript=_version(target), segment=_segment(row, with_words=True))
+
+
+async def _set_published(
+    db: DbSession, scope: LectureScope, *, publish: bool
+) -> TranscriptPublication:
+    scope.course.require_writable()
+    lecture = scope.lecture
+    await lock_lecture(db, lecture.id)
+    before = lecture.transcript_published_at
+    if publish and before is None:
+        current = await current_transcript(db, lecture.id)
+        has_lines = current is not None and await db.scalar(
+            select(TranscriptSegment.id)
+            .where(TranscriptSegment.transcript_id == current.id)
+            .limit(1)
+        )
+        if not has_lines:
+            raise TranscriptEmptyError()
+        lecture.transcript_published_at = now_utc()
+        lecture.transcript_published_by = scope.course.principal.id
+    elif not publish and before is not None:
+        lecture.transcript_published_at = None
+        lecture.transcript_published_by = None
+    else:
+        return TranscriptPublication(published_at=before)
+    record_audit(
+        db,
+        actor_id=scope.course.principal.id,
+        action="transcript.published" if publish else "transcript.unpublished",
+        target_type="lecture",
+        target_id=lecture.id,
+        before={"published": before is not None},
+        after={"published": publish},
+    )
+    await db.commit()
+    return TranscriptPublication(published_at=lecture.transcript_published_at)
+
+
+@router.post("/lectures/{lecture_id}/transcript/publish", operation_id="publishTranscript")
+async def publish_transcript(
+    db: DbSession,
+    scope: Annotated[LectureScope, Depends(lecture_scope(Action.TRANSCRIPT_PUBLISH))],
+) -> TranscriptPublication:
+    """Make the current transcript visible to the course's students."""
+    return await _set_published(db, scope, publish=True)
+
+
+@router.post("/lectures/{lecture_id}/transcript/unpublish", operation_id="unpublishTranscript")
+async def unpublish_transcript(
+    db: DbSession,
+    scope: Annotated[LectureScope, Depends(lecture_scope(Action.TRANSCRIPT_PUBLISH))],
+) -> TranscriptPublication:
+    return await _set_published(db, scope, publish=False)
+
+
+@router.post(
+    "/lectures/{lecture_id}/transcript/reprocess",
+    status_code=status.HTTP_202_ACCEPTED,
+    operation_id="reprocessTranscript",
+)
+async def reprocess_transcript(
+    db: DbSession,
+    scope: Annotated[LectureScope, Depends(lecture_scope(Action.TRANSCRIPT_EDIT))],
+) -> ProcessingStatus:
+    """Transcribe the finished recordings again (e.g. after a failure). Corrections
+    are kept: a new final version only becomes current if nothing was corrected."""
+    scope.course.require_writable()
+    lecture = scope.lecture
+    sessions = list(
+        await db.scalars(
+            select(RecordingSession.status).where(RecordingSession.lecture_id == lecture.id)
+        )
+    )
+    if not sessions or any(s in OPEN_STATUSES for s in sessions):
+        raise NothingToProcessError()
+    await enqueue(db, lecture.id, JobKind.FINAL_TRANSCRIPT)
+    record_audit(
+        db,
+        actor_id=scope.course.principal.id,
+        action="transcript.reprocess_requested",
+        target_type="lecture",
+        target_id=lecture.id,
+    )
+    await db.commit()
+    job = await latest_job(db, lecture.id, JobKind.FINAL_TRANSCRIPT)
+    assert job is not None  # noqa: S101 - just enqueued or already pending
+    return ProcessingStatus(
+        status=job.status,  # type: ignore[arg-type]
+        attempts=job.attempts,
+        error=job.last_error,
+        updated_at=job.updated_at,
+    )
+
+
+@router.get(
+    "/audio/{token}",
+    operation_id="getRecordingAudio",
+    response_class=FileResponse,
+    responses={200: {"content": {"audio/wav": {}}}, 206: {"content": {"audio/wav": {}}}},
+)
+async def recording_audio(token: str, db: DbSession, settings: SettingsDep) -> FileResponse:
+    """Stream a recording for playback. The signed token is the authorization (issued
+    to course staff by `getTranscript`); Range requests are supported for seeking."""
+    recording_id = verify_audio(settings.hash_salt.get_secret_value(), token)
+    recording = await db.get(Recording, recording_id) if recording_id is not None else None
+    if recording is None or recording.deleted_at is not None:
+        raise NotFoundError()
+    path = LocalAudioStore(settings.audio_store_dir).local_path(recording.storage_path)
+    if not path.is_file():
+        raise NotFoundError()
+    return FileResponse(
+        path,
+        media_type="audio/wav",
+        headers={"Cache-Control": "private, max-age=300"},
+    )

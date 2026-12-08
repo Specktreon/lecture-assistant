@@ -656,6 +656,126 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/lectures/{lecture_id}/transcript": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Transcript
+     * @description The current transcript, `limit` lines after `after_seq`.
+     */
+    get: operations["getTranscript"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/lectures/{lecture_id}/transcript/segments/{seq}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Correct Segment
+     * @description Correct one line. The first correction copies the current version into a new
+     *     `corrected` version; later ones edit that copy.
+     */
+    patch: operations["correctTranscriptSegment"];
+    trace?: never;
+  };
+  "/api/v1/lectures/{lecture_id}/transcript/publish": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Publish Transcript
+     * @description Make the current transcript visible to the course's students.
+     */
+    post: operations["publishTranscript"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/lectures/{lecture_id}/transcript/unpublish": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Unpublish Transcript */
+    post: operations["unpublishTranscript"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/lectures/{lecture_id}/transcript/reprocess": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Reprocess Transcript
+     * @description Transcribe the finished recordings again (e.g. after a failure). Corrections
+     *     are kept: a new final version only becomes current if nothing was corrected.
+     */
+    post: operations["reprocessTranscript"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/audio/{token}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Recording Audio
+     * @description Stream a recording for playback. The signed token is the authorization (issued
+     *     to course staff by `getTranscript`); Range requests are supported for seeking.
+     */
+    get: operations["getRecordingAudio"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -755,6 +875,21 @@ export interface components {
       app_version?: string | null;
       /** Ua Family */
       ua_family?: string | null;
+    };
+    /** CorrectSegmentRequest */
+    CorrectSegmentRequest: {
+      /**
+       * Transcript Id
+       * Format: uuid
+       */
+      transcript_id: string;
+      /** Text */
+      text: string;
+    };
+    /** CorrectedSegment */
+    CorrectedSegment: {
+      transcript: components["schemas"]["TranscriptVersionOut"];
+      segment: components["schemas"]["TranscriptSegmentOut"];
     };
     /** CourseList */
     CourseList: {
@@ -1114,6 +1249,23 @@ export interface components {
        */
       scheduled_start: string;
     };
+    /** ProcessingStatus */
+    ProcessingStatus: {
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "pending" | "running" | "succeeded" | "failed";
+      /** Attempts */
+      attempts: number;
+      /** Error */
+      error: string | null;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+    };
     /**
      * RecorderTicket
      * @description Single-use pass for the recorder WebSocket: `{ingest_url}/ws/v1/record/{id}?ticket=`.
@@ -1124,6 +1276,32 @@ export interface components {
       ticket: string;
       /** Ingest Url */
       ingest_url: string;
+      /**
+       * Expires At
+       * Format: date-time
+       */
+      expires_at: string;
+    };
+    /**
+     * RecordingAudio
+     * @description Playable audio of one recording session. `url` is a short-lived signed path on
+     *     this API (an `<audio>` element cannot send the bearer token).
+     */
+    RecordingAudio: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Recording Session Id
+       * Format: uuid
+       */
+      recording_session_id: string;
+      /** Duration Ms */
+      duration_ms: number;
+      /** Url */
+      url: string;
       /**
        * Expires At
        * Format: date-time
@@ -1267,6 +1445,72 @@ export interface components {
        */
       token_type: "bearer";
     };
+    /**
+     * TranscriptKind
+     * @enum {string}
+     */
+    TranscriptKind: "live" | "final" | "corrected";
+    /** TranscriptPublication */
+    TranscriptPublication: {
+      /** Published At */
+      published_at: string | null;
+    };
+    /** TranscriptSegmentOut */
+    TranscriptSegmentOut: {
+      /** Seq */
+      seq: number;
+      /** Start Ms */
+      start_ms: number;
+      /** End Ms */
+      end_ms: number;
+      /** Text */
+      text: string;
+      /** Recording Session Id */
+      recording_session_id: string | null;
+      /** Confidence */
+      confidence?: number | null;
+      /** Words */
+      words?: components["schemas"]["WordOut"][];
+    };
+    /** TranscriptVersionOut */
+    TranscriptVersionOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      kind: components["schemas"]["TranscriptKind"];
+      /** Version */
+      version: number;
+      /** Model */
+      model: string | null;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+    };
+    /**
+     * TranscriptView
+     * @description The lecture's current transcript, a page of lines after `after_seq`.
+     *
+     *     Staff also see processing status, audio and word timings; students only see a
+     *     published transcript.
+     */
+    TranscriptView: {
+      transcript: components["schemas"]["TranscriptVersionOut"] | null;
+      /** Published At */
+      published_at: string | null;
+      /** Can Edit */
+      can_edit: boolean;
+      /** Segments */
+      segments: components["schemas"]["TranscriptSegmentOut"][];
+      /** Has More */
+      has_more: boolean;
+      processing?: components["schemas"]["ProcessingStatus"] | null;
+      /** Recordings */
+      recordings?: components["schemas"]["RecordingAudio"][];
+    };
     /** UpdateCourseRequest */
     UpdateCourseRequest: {
       /** Title */
@@ -1324,6 +1568,17 @@ export interface components {
       input?: unknown;
       /** Context */
       ctx?: Record<string, never>;
+    };
+    /** WordOut */
+    WordOut: {
+      /** Text */
+      text: string;
+      /** Start Ms */
+      start_ms: number;
+      /** End Ms */
+      end_ms: number;
+      /** Probability */
+      probability?: number | null;
     };
   };
   responses: never;
@@ -2668,6 +2923,209 @@ export interface operations {
         };
         content: {
           "text/event-stream": string;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  getTranscript: {
+    parameters: {
+      query?: {
+        after_seq?: number;
+        limit?: number;
+      };
+      header?: never;
+      path: {
+        lecture_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TranscriptView"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  correctTranscriptSegment: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        seq: number;
+        lecture_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CorrectSegmentRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CorrectedSegment"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  publishTranscript: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        lecture_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TranscriptPublication"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  unpublishTranscript: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        lecture_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TranscriptPublication"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  reprocessTranscript: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        lecture_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ProcessingStatus"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  getRecordingAudio: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        token: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "audio/wav": unknown;
+        };
+      };
+      /** @description Partial Content */
+      206: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "audio/wav": unknown;
         };
       };
       /** @description Validation Error */

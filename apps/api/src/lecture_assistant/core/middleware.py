@@ -70,7 +70,7 @@ class RequestContextMiddleware:
                 "request.completed",
                 extra={
                     "method": scope.get("method"),
-                    "path": scope.get("path"),
+                    "path": _logged_path(scope),
                     "status": status_code,
                     "duration_ms": round((time.perf_counter() - started) * 1000, 1),
                 },
@@ -78,3 +78,11 @@ class RequestContextMiddleware:
             request_id_var.reset(request_id_token)
             for var, token in zip(CONTEXT_VARS.values(), tokens, strict=True):
                 var.reset(token)
+
+
+def _logged_path(scope: Scope) -> str | None:
+    """The route template when one matched (`/api/v1/audio/{token}`), so secrets in
+    paths (signed audio links, lecture link tokens) never reach the logs."""
+    route = scope.get("route")
+    template = getattr(route, "path", None)
+    return template if isinstance(template, str) else scope.get("path")

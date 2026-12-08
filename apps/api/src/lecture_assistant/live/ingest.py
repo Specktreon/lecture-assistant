@@ -23,6 +23,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from lecture_assistant.ai.asr import FRAME_MS, AsrEvent, AsrStream, StreamingASR
 from lecture_assistant.analytics.service import now_utc
 from lecture_assistant.audit.service import record_audit
+from lecture_assistant.jobs.models import JobKind
+from lecture_assistant.jobs.service import enqueue
 from lecture_assistant.live.events import EventBroker
 from lecture_assistant.live.models import (
     OPEN_STATUSES,
@@ -495,6 +497,8 @@ class IngestSession:
                 row.gaps = gaps
                 row.ticket_hash = None
                 row.ticket_expires_at = None
+                # The final transcript is built once the audio is archived (ADR 0020).
+                await enqueue(db, self.lecture_id, JobKind.FINAL_TRANSCRIPT)
                 if via_recorder and before != RecordingStatus.ENDED.value:
                     record_audit(
                         db,

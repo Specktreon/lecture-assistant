@@ -32,6 +32,14 @@ export type RecordingSessionOut = Schemas["RecordingSessionOut"];
 export type LiveState = Schemas["LiveState"];
 export type LiveSnapshot = Schemas["LiveSnapshot"];
 export type SegmentOut = Schemas["SegmentOut"];
+export type TranscriptView = Schemas["TranscriptView"];
+export type TranscriptSegmentOut = Schemas["TranscriptSegmentOut"];
+export type TranscriptVersionOut = Schemas["TranscriptVersionOut"];
+export type TranscriptPublication = Schemas["TranscriptPublication"];
+export type ProcessingStatus = Schemas["ProcessingStatus"];
+export type RecordingAudio = Schemas["RecordingAudio"];
+export type WordOut = Schemas["WordOut"];
+export type CorrectedSegment = Schemas["CorrectedSegment"];
 
 export function createApiClient(baseUrl: string, options: Omit<ClientOptions, "baseUrl"> = {}) {
   return createClient<paths>({ ...options, baseUrl });

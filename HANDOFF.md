@@ -5,7 +5,8 @@ This file is for a new developer and their Claude, taking over the project. Read
 where the work stands and how to carry on.
 
 Written on 2026-12-05, at commit "WIP Milestone E" on `main`.
-Updated on 2026-12-08 with the Milestone E recorder and Milestone F student live delivery.
+Updated on 2026-12-08 with the Milestone E recorder, Milestone F student live delivery and
+Milestone G final transcript review.
 
 ## 1. What the project is
 
@@ -15,7 +16,7 @@ student. After the lecture it becomes a corrected transcript, notes, a summary a
 flashcards that the teacher reviews and publishes. Roles: student, teacher, admin.
 
 - `docs/blueprint.md`: the source of truth for architecture and scope (phases P0–P6).
-- `docs/adr/`: decisions that refine the blueprint (0001–0019 so far).
+- `docs/adr/`: decisions that refine the blueprint (0001–0023 so far).
 - `CLAUDE.md`: stack, layout, commands, non-negotiable rules. Claude loads it automatically.
 - `Project-Overview.pdf`: a 4-page visual summary of the milestones and the architecture.
 - `KICKOFF_PROMPT.md`: the original brief and the working method (milestones A–C written out).
@@ -90,8 +91,9 @@ Notes from the original Windows machine, in case you hit the same problems:
 | C Foundation: auth, roles, admin, analytics, web shell | P1        | done                             |
 | D Courses, enrollments, lectures (`3c7ae5b`)           | P2        | done, CI green                   |
 | **E Recording to transcript**                          | P3 part 1 | **done, CI green**               |
-| **F Live delivery to students**                        | P3 part 2 | **implemented; CI verification** |
-| G Final transcript and teacher review                  | P4        | next                             |
+| **F Live delivery to students**                        | P3 part 2 | **done, CI green**               |
+| **G Final transcript and teacher review**              | P4        | **implemented; CI verification** |
+| H Translation                                          | P5        | next                             |
 
 The owner approved splitting blueprint P3 into E and F, and chose **local faster-whisper**
 as the live speech engine (free, runs on the teacher's own GPU). CI uses the scripted
@@ -226,15 +228,43 @@ Remote CI is being verified before closing Milestone F. No dependencies or paid
 services were added. Translation and teacher-reviewed post-lecture material remain
 future milestones.
 
-### Milestone G (next, after approval)
+### Milestone G: implemented
 
-Blueprint P4: batch re-transcription with word timestamps, transcript version integrity,
-teacher audio playback/correction and transcript publication. Keep the live version for
-history. Use the existing AI adapter pattern and free local options, following the
-milestone working method. Translation follows P5 and AI study materials follow P6.
+- Migration 0004: `processing_jobs`, `recordings`, and the lecture's
+  `transcript_published_at/_by`.
+- Jobs (`jobs/`, ADR 0020): a Postgres job table enqueued in the same transaction that
+  ends a recording. The arq worker polls it every `JOBS_POLL_SECONDS` and claims rows
+  with `SKIP LOCKED`; stale jobs are reclaimed, failures retry with backoff, and a job
+  waits while the lecture is still being recorded. `python -m lecture_assistant.jobs`
+  runs due jobs once.
+- Final transcript job: joins each session's 30 s chunks into `master.wav` (missing
+  chunks become silence), runs `BatchASR` (local faster-whisper `WHISPER_BATCH_MODEL`
+  with word timings, or `ReplayBatchASR`; ADR 0022) and stores a new `final` version.
+  The live version is never changed; teacher corrections are never replaced (ADR 0021).
+- Transcript API (`transcripts/router.py`): `GET /lectures/{id}/transcript` (paged;
+  students only after publish, otherwise 404 `transcript-not-published`),
+  `PATCH …/transcript/segments/{seq}` (first edit copies into a `corrected` version;
+  optimistic `transcript_id`, 409 when stale; audited), `…/publish`, `…/unpublish`,
+  `…/reprocess` (audited), and `GET /audio/{token}` for signed, expiring playback links
+  with Range support (ADR 0023). The request log now records route templates, so
+  tokens in paths never reach the logs.
+- Web: **Transcript** on every lecture opens `/lectures/[lectureId]/transcript`. Staff
+  see the version, processing status, Publish/Unpublish, Transcribe again, a player,
+  ▶ time buttons that play each line, inline editing (Escape cancels) and wavy
+  underlines on words recognised with low confidence. Students get a read-only view
+  once published.
+- Tests: job queue and job (8), transcript API (10), worker cron, log redaction, the
+  authorization matrix (6 new endpoints), 9 Vitest cases, and an E2E journey (record,
+  run jobs, play, correct, publish, student reads).
+
+### Milestone H (next, after approval)
+
+Blueprint P5: translation of the live and final transcript into each student's
+language, behind the `Translator` interface with a free local option and a
+deterministic fake. AI study materials follow in P6.
 
 ## 7. A good first message to Claude
 
-> Read HANDOFF.md, CLAUDE.md and docs/blueprint.md. Check the latest Milestone F
-> validation/CI, then follow the working method in section 5. Milestone G starts only
-> after the owner approves the completed student live milestone.
+> Read HANDOFF.md, CLAUDE.md and docs/blueprint.md. Check the latest Milestone G
+> validation/CI, then follow the working method in section 5. Milestone H starts only
+> after the owner approves the completed final transcript milestone.

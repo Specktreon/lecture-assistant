@@ -47,3 +47,8 @@ class Lecture(TimestampMixin, Base):
     created_by: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
     )
+    # Students see the current transcript only once a teacher has published it (ADR 0021).
+    transcript_published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    transcript_published_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
+    )

@@ -12,9 +12,12 @@ from arq.connections import RedisSettings
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from lecture_assistant.core.config import get_settings
-from lecture_assistant.core.db import create_engine
+from lecture_assistant.ai.factory import build_batch_asr
+from lecture_assistant.core.config import Settings, get_settings
+from lecture_assistant.core.db import create_engine, create_sessionmaker
 from lecture_assistant.core.logging import configure_logging
+from lecture_assistant.jobs.runner import JobDeps, run_due
+from lecture_assistant.live.storage import LocalAudioStore
 
 logger = logging.getLogger(__name__)
 
@@ -44,10 +47,24 @@ async def ensure_analytics_partitions(ctx: dict[str, Any], months_ahead: int = 2
     return months_ahead + 1
 
 
+async def run_processing_jobs(ctx: dict[str, Any]) -> int:
+    """Run due rows of `processing_jobs` (ADR 0020). Polled by cron; arq's `unique`
+    cron flag keeps one poll at a time per worker."""
+    deps: JobDeps = ctx["job_deps"]
+    return await run_due(deps)
+
+
 async def startup(ctx: dict[str, Any]) -> None:
     settings = get_settings()
     configure_logging("worker", settings.log_level)
     ctx["engine"] = create_engine(settings)
+    ctx["job_deps"] = JobDeps(
+        sessionmaker=create_sessionmaker(ctx["engine"]),
+        store=LocalAudioStore(settings.audio_store_dir),
+        batch_asr=build_batch_asr(settings),
+        stale_seconds=settings.jobs_stale_seconds,
+        max_attempts=settings.jobs_max_attempts,
+    )
     logger.info("worker.started")
 
 
@@ -57,10 +74,25 @@ async def shutdown(ctx: dict[str, Any]) -> None:
         await engine.dispose()
 
 
+def _poll_cron(settings: Settings) -> Any:
+    """A cron entry firing every `jobs_poll_seconds` (rounded to fit a minute or hour)."""
+    poll = settings.jobs_poll_seconds
+    timeout = settings.jobs_stale_seconds
+    if poll < 60:
+        return cron(run_processing_jobs, second=set(range(0, 60, poll)), timeout=timeout)
+    return cron(
+        run_processing_jobs,
+        second={0},
+        minute=set(range(0, 60, max(poll // 60, 1))),
+        timeout=timeout,
+    )
+
+
 class WorkerSettings:
-    functions: ClassVar[list[Any]] = [ping, ensure_analytics_partitions]
+    functions: ClassVar[list[Any]] = [ping, ensure_analytics_partitions, run_processing_jobs]
     cron_jobs: ClassVar[list[Any]] = [
-        cron(ensure_analytics_partitions, hour={3}, minute={17}, run_at_startup=True)
+        cron(ensure_analytics_partitions, hour={3}, minute={17}, run_at_startup=True),
+        _poll_cron(get_settings()),
     ]
     on_startup = startup
     on_shutdown = shutdown

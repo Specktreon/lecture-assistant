@@ -78,6 +78,14 @@ class Settings(BaseSettings):
     asr_replay_script: Path | None = None
     whisper_model: str = "large-v3-turbo"
     whisper_device: Literal["auto", "cuda", "cpu"] = "auto"
+    # The post-lecture pass can afford the full model; default to the live one.
+    whisper_batch_model: str = "large-v3-turbo"
+    # Worker: how often to look for due jobs, and when a running job counts as abandoned.
+    jobs_poll_seconds: int = Field(default=10, ge=1, le=300)
+    jobs_stale_seconds: int = Field(default=3 * 3600, ge=60)
+    jobs_max_attempts: int = Field(default=3, ge=1, le=10)
+    # Signed audio links for click-to-play in the review screen (ADR 0023).
+    audio_link_seconds: int = Field(default=3600, ge=60, le=24 * 3600)
     live_stream_maxlen: int = Field(default=20_000, ge=1, le=1_000_000)
     live_stream_ttl_seconds: int = Field(default=86_400, ge=60)
     live_publish_timeout_seconds: float = Field(default=0.25, ge=0.01, le=5)

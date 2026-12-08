@@ -69,6 +69,18 @@ async def test_request_log_has_no_query_string_or_client_ip(
     assert response.status_code == 200
 
 
+async def test_request_log_shows_route_templates_not_path_secrets(
+    client: httpx.AsyncClient, caplog: pytest.LogCaptureFixture
+) -> None:
+    with caplog.at_level(logging.INFO, logger="lecture_assistant.request"):
+        await client.get("/api/v1/audio/secret-audio-token")
+        await client.get("/no/such/secret-path")
+
+    payloads = [_format(r) for r in caplog.records if r.getMessage() == "request.completed"]
+    assert [p["path"] for p in payloads] == ["/api/v1/audio/{token}", "/no/such/secret-path"]
+    assert "secret-audio-token" not in json.dumps(payloads)
+
+
 @pytest.mark.parametrize("outcome", ["[accepted]", "403", "401"])
 def test_uvicorn_websocket_access_logs_never_expose_tickets_or_ips(
     outcome: str, capsys: pytest.CaptureFixture[str]

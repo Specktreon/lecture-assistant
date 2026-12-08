@@ -144,5 +144,20 @@ The local 10-second smoke run delivered two finalized lines to each of 300 viewe
 with no failures/duplicates and about 39 ms p95 delivery latency. Longer device/model
 tests are still required for lecture-day capacity and end-to-end speech latency.
 
-Final transcript correction/publication, translation and AI study materials follow in
-later milestones. Milestones E and F cover recording and original-language live delivery.
+### Final transcript and review (Milestone G)
+
+When a recording stops, the ingest enqueues a `final_transcript` job in the same
+transaction (ADR 0020). The `worker` polls `processing_jobs` every `JOBS_POLL_SECONDS`,
+joins the archived audio into one WAV per recording session and transcribes it again
+with word timings (`WHISPER_BATCH_MODEL` with `ASR_PROVIDER=whisper`, otherwise the
+replay script). To run due jobs immediately without the worker:
+
+```
+uv --directory apps/api run python -m lecture_assistant.jobs
+```
+
+Teachers open **Transcript** on a lecture to play any line, correct it, see uncertain
+words underlined, and publish it. Students see the transcript only once published.
+Playback uses signed links that expire after `AUDIO_LINK_SECONDS` (ADR 0023).
+
+Translation and AI study materials follow in later milestones.
