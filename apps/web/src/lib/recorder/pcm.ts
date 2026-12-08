@@ -10,34 +10,64 @@ export const FRAME_BYTES = FRAME_SAMPLES * 2;
  * interpolation) and cuts them into frames of little-endian PCM16.
  */
 export class FrameAssembler {
-  private readonly step: number;
-  private position = 0; // fractional read position into `pending`
+  private inputOffset = 0;
+  private outputCount = 0;
   private pending: number[] = [];
   private frame = new Int16Array(FRAME_SAMPLES);
   private filled = 0;
 
-  constructor(inputRate: number) {
-    this.step = inputRate / SAMPLE_RATE;
+  constructor(private readonly inputRate: number) {
+    if (!Number.isFinite(inputRate) || inputRate <= 0) {
+      throw new RangeError("Invalid microphone sample rate");
+    }
   }
 
   push(samples: Float32Array): Uint8Array[] {
     for (const sample of samples) this.pending.push(sample);
     const frames: Uint8Array[] = [];
-    while (this.position + 1 < this.pending.length) {
-      const index = Math.floor(this.position);
-      const fraction = this.position - index;
-      const value = this.pending[index] * (1 - fraction) + this.pending[index + 1] * fraction;
+    let position = (this.outputCount * this.inputRate) / SAMPLE_RATE - this.inputOffset;
+    while (position < this.pending.length) {
+      const index = Math.floor(position);
+      const fraction = position - index;
+      if (fraction > 0 && index + 1 >= this.pending.length) break;
+      const value =
+        this.pending[index]! * (1 - fraction) + (this.pending[index + 1] ?? 0) * fraction;
       this.frame[this.filled++] = toInt16(value);
       if (this.filled === FRAME_SAMPLES) {
-        frames.push(new Uint8Array(this.frame.buffer.slice(0)));
+        frames.push(this.encode());
         this.filled = 0;
       }
-      this.position += this.step;
+      this.outputCount++;
+      position = (this.outputCount * this.inputRate) / SAMPLE_RATE - this.inputOffset;
     }
-    const consumed = Math.floor(this.position);
+    // Keep an overshoot as a position in the next block rather than skipping input.
+    const consumed = Math.min(Math.floor(position), this.pending.length);
     this.pending = this.pending.slice(consumed);
-    this.position -= consumed;
+    this.inputOffset += consumed;
     return frames;
+  }
+
+  /** Finish a capture interval, padding its last protocol frame with silence. */
+  flush(): Uint8Array[] {
+    const frames = this.pending.length
+      ? this.push(Float32Array.of(this.pending[this.pending.length - 1]!))
+      : [];
+    if (this.filled > 0) {
+      this.frame.fill(0, this.filled);
+      frames.push(this.encode());
+    }
+    this.filled = 0;
+    this.inputOffset = 0;
+    this.outputCount = 0;
+    this.pending = [];
+    return frames;
+  }
+
+  private encode(): Uint8Array {
+    const bytes = new Uint8Array(FRAME_BYTES);
+    const view = new DataView(bytes.buffer);
+    for (let i = 0; i < FRAME_SAMPLES; i++) view.setInt16(i * 2, this.frame[i]!, true);
+    return bytes;
   }
 }
 

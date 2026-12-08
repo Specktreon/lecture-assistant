@@ -60,3 +60,9 @@ class LiveState(BaseModel):
 
     session: RecordingSessionOut | None
     segments: list[SegmentOut] = Field(max_length=500)
+
+
+class LiveSnapshot(LiveState):
+    """Authoritative live tail plus the recorder connection's most recent status."""
+
+    source_status: Literal["live", "paused", "reconnecting_source", "ended"] | None = None

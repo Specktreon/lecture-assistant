@@ -45,6 +45,65 @@ Admins create courses and assign teachers at `/admin/courses`. Teachers schedule
 and share the course join code (or `/join/{code}`) with students, who join from
 `/courses`. A lecture link (`/l/{token}`) opens the lecture for course members only.
 
+## Record a lecture
+
+Course staff open a lecture and choose **Record**, or pick a lecture from `/recorder`.
+Confirm that everyone present has been informed, grant microphone access, and start.
+The recorder shows elapsed captured audio, microphone level, connection state and the
+unreviewed transcript. Pause closes the microphone; Resume starts a fresh capture.
+Keep the recorder in the foreground: screen wake lock is best effort, and phones can
+interrupt capture when locked or backgrounded.
+
+Unacknowledged audio is kept in IndexedDB and resent after a network interruption.
+After reloading, choose **Continue recording** to recover the open session. Normal Stop
+waits for buffered audio and the ingest's **Recording safe** confirmation. **Stop without
+waiting** is a fallback: audio still buffered on the phone may not have reached the server.
+
+The default `ASR_PROVIDER=replay` generates scripted demo text, not recognition of
+microphone speech. For real free local recognition, install the optional Whisper extra:
+
+```bash
+uv --directory apps/api sync --extra whisper
+# In .env: ASR_PROVIDER=whisper, WHISPER_DEVICE=auto, WHISPER_MODEL=large-v3-turbo
+```
+
+For Docker, explicitly build the heavier image before starting the stack:
+
+```bash
+INSTALL_WHISPER=true docker compose -f infra/docker-compose.yml build
+docker compose -f infra/docker-compose.yml up -d
+```
+
+`INSTALL_WHISPER` is a shell build variable; putting it only in `.env` does not enable
+the Compose build argument. Whisper downloads model weights on first use and runs on
+CPU unless CUDA is available inside the process/container. A teacher's phone must use
+HTTPS for microphone access, with `INGEST_PUBLIC_URL` pointing to a reachable `wss://`
+address. Localhost works for development on the same computer.
+
+`INGEST_SPOOL_DIR` and `AUDIO_STORE_DIR` default to `.data/spool` and `.data/audio`.
+Docker stores both in the persistent `recording-data` volume shared by the backend
+processes. `make stop` preserves it; `docker compose down -v` deliberately removes it.
+Back up this data together with Postgres. See ADRs [0016](docs/adr/0016-recording-sessions-and-ingest-protocol.md),
+[0017](docs/adr/0017-local-audio-storage.md) and [0018](docs/adr/0018-local-whisper-and-replay-asr.md).
+
+## Follow a lecture live
+
+Enrolled students open a lecture and choose **Watch live**. The live page shows the
+original spoken language, finalized lines and a changing partial line, with a clear
+**Live — unreviewed** label. Font size and line spacing are adjustable. Scrolling up
+pauses automatic following; **Jump to live** returns to the newest speech.
+
+The page reconnects and fills missing transcript lines after a network interruption.
+It distinguishes the viewer's connection from an interrupted recording source and
+shows when the teacher pauses or ends recording. Removing enrollment, disabling an
+account or archiving the course ends existing live access at the next periodic access
+check (about 15 seconds); new requests are checked immediately.
+
+API and ingest must share `REDIS_URL`. Live events use bounded Redis Streams; durable
+finals remain in Postgres and snapshots repair missed/expired events. Settings in
+`.env.example` control the 20,000-event limit, 24-hour expiry and bounded ingest
+publication timeout. See [ADR 0019](docs/adr/0019-student-live-delivery.md).
+
 ## Check
 
 ```bash
@@ -52,11 +111,38 @@ make lint typecheck test
 ```
 
 API tests need a Postgres 17 database: set `TEST_DATABASE_URL` (CI uses a service
-container; without it, database tests are skipped locally).
+container; without it, database tests are skipped locally). Set `TEST_REDIS_URL` to a
+disposable Valkey/Redis database to include the real stream replay and fan-out tests;
+CI supplies both services.
 
-End-to-end journeys (sign-up, invitation, access control, courses and lectures) need the local Supabase stack and
-Redis running and a seeded admin:
+End-to-end journeys (sign-up, invitation, access control, courses, recording and live viewing)
+need the local Supabase stack and Redis running and a seeded admin:
 
 ```bash
 E2E_ADMIN_EMAIL=admin@example.com E2E_ADMIN_PASSWORD=... pnpm --filter @lecture-assistant/web e2e
 ```
+
+Playwright starts API, ingest and web processes. Its ingest uses `ReplayASR` with a
+committed text script and Chromium uses a generated synthetic microphone WAV. No real
+microphone or Whisper model is needed. Stop existing API/ingest processes before this
+run so Playwright can configure the replay engine. Override `E2E_API_URL` and
+`E2E_INGEST_URL` together when the default ports are unavailable.
+
+To exercise 300 real HTTP viewers, use a disposable enrolled student's or course
+staff's access token in the environment:
+
+```bash
+LIVE_LOAD_TOKEN=... uv --directory apps/api run python scripts/load_live.py \
+  --lecture-id <lecture-uuid> --clients 300 --seconds 30
+```
+
+Wait for `ready_viewers`, then start recording. The tool ramps connections, measures
+after all viewers have received a snapshot, and exits nonzero if any connection fails
+or a viewer receives no finalized line. It prints counts and delivery latency without
+printing credentials or transcript text. Redis-to-viewer latency excludes ASR time.
+The local 10-second smoke run delivered two finalized lines to each of 300 viewers,
+with no failures/duplicates and about 39 ms p95 delivery latency. Longer device/model
+tests are still required for lecture-day capacity and end-to-end speech latency.
+
+Final transcript correction/publication, translation and AI study materials follow in
+later milestones. Milestones E and F cover recording and original-language live delivery.

@@ -114,7 +114,9 @@
     "courseArchived": "Ce cours est archivé. Restaurez-le avant de le modifier.",
     "lectureArchived": "Cette séance est archivée. Restaurez-la avant de la modifier.",
     "notATeacher": "Cet utilisateur n’a pas le rôle enseignant.",
-    "invalidSchedule": "La séance doit se terminer après son début."
+    "invalidSchedule": "La séance doit se terminer après son début.",
+    "recordingInProgress": "Cette séance comporte déjà un enregistrement en cours. Rechargez la page pour le continuer.",
+    "recordingEnded": "Cet enregistrement est terminé. Rechargez la page pour afficher son état actuel."
   },
   "roles": {
     "student": "Étudiant·e",
@@ -333,6 +335,96 @@
       "titleRequired": "Saisissez un titre.",
       "startRequired": "Saisissez la date et l’heure de début.",
       "endBeforeStart": "La fin doit être après le début."
+    },
+    "record": "Enregistrer",
+    "watchLive": "Suivre en direct"
+  },
+  "recorder": {
+    "demo": "Transcription de démonstration : des phrases d’exemple apparaissent pendant l’enregistrement audio.",
+    "title": "Enregistrer le cours",
+    "loading": "Chargement de l’enregistreur…",
+    "back": "Retour à la séance",
+    "selectTitle": "Enregistreur",
+    "selectHint": "Choisissez une séance dans un cours que vous gérez.",
+    "noCourses": "Aucun cours disponible pour l’enregistrement.",
+    "noLectures": "Planifiez une séance dans ce cours pour commencer un enregistrement.",
+    "foreground": "Gardez cette page visible et l’écran allumé pendant l’enregistrement. Branchez votre téléphone pour les longues séances. Mettez en pause avant les discussions en classe.",
+    "consent": "Je confirme que toutes les personnes présentes ont été informées de cet enregistrement.",
+    "start": "Commencer l’enregistrement",
+    "continue": "Continuer l’enregistrement",
+    "recover": "Un enregistrement en cours a été trouvé. Continuez pour vous reconnecter et envoyer l’audio sauvegardé sur cet appareil.",
+    "controls": "Commandes d’enregistrement",
+    "timer": "Durée de l’enregistrement",
+    "level": "Niveau du microphone",
+    "pause": "Pause",
+    "resume": "Reprendre",
+    "paused": "En pause",
+    "stop": "Arrêter l’enregistrement",
+    "forceStop": "Arrêter sans attendre",
+    "draining": "Envoi de l’audio en attente. Gardez cette page ouverte jusqu’à la confirmation de sauvegarde. Arrêter sans attendre peut laisser une partie de l’audio non envoyée.",
+    "safe": "Enregistrement sauvegardé",
+    "forced": "Enregistrement terminé sans attendre. Une partie de l’audio en attente n’a peut-être pas été envoyée.",
+    "microphoneError": "Impossible d’ouvrir le microphone. Autorisez son accès et utilisez HTTPS ou localhost, puis réessayez.",
+    "transcript": "Transcription en cours",
+    "unreviewed": "En direct — non relu. La reconnaissance vocale peut comporter des erreurs.",
+    "emptyTranscript": "Le texte reconnu apparaîtra ici.",
+    "partial": "Parole en cours de reconnaissance",
+    "connection": {
+      "idle": "Prêt",
+      "connecting": "Connexion…",
+      "open": "Connecté",
+      "reconnecting": "Reconnexion — l’audio est sauvegardé sur cet appareil",
+      "stopping": "Sauvegarde de l’enregistrement…",
+      "stopped": "Enregistrement terminé",
+      "failed": "Connexion fermée. Un autre enregistreur a peut-être pris le relais."
+    },
+    "warnings": {
+      "background": "L’enregistrement peut s’interrompre lorsque cette page est masquée. Gardez-la au premier plan.",
+      "muted": "Le microphone a été interrompu. Vérifiez votre appareil et gardez cette page visible.",
+      "microphoneEnded": "Le microphone s’est arrêté. Reprenez pour le reconnecter, ou terminez l’enregistrement.",
+      "captureGap": "Une interruption du microphone a été détectée et signalée dans l’enregistrement.",
+      "wakeUnavailable": "Le maintien de l’écran allumé est indisponible. Gardez l’écran allumé manuellement.",
+      "bufferFailed": "L’audio n’a pas pu être sauvegardé sur cet appareil. La capture est suspendue ; arrêtez l’enregistrement et vérifiez l’espace disponible.",
+      "asrUnavailable": "La reconnaissance en direct est temporairement indisponible. L’audio capturé continue d’être sauvegardé."
+    }
+  },
+  "live": {
+    "title": "Transcription en direct",
+    "loading": "Chargement de la séance en direct…",
+    "back": "Retour à la séance",
+    "unreviewed": "En direct — non relu",
+    "spokenLanguage": "Langue parlée : {language}. Transcription originale.",
+    "demo": "Transcription de démonstration : ces phrases sont des exemples, pas des paroles reconnues.",
+    "gap": "Une interruption audio a été détectée. Certaines paroles peuvent manquer.",
+    "fontSize": "Taille du texte",
+    "lineSpacing": "Interligne",
+    "font": {
+      "normal": "Normal",
+      "large": "Grand",
+      "largest": "Très grand"
+    },
+    "spacing": {
+      "compact": "Compact",
+      "roomy": "Aéré",
+      "wide": "Large"
+    },
+    "timeline": "Les horodatages indiquent le temps écoulé dans chaque enregistrement et repartent à zéro à chaque nouvel enregistrement.",
+    "recordingTime": "Temps d’enregistrement {time}",
+    "empty": "Les paroles apparaîtront ici au début de l’enregistrement.",
+    "partial": "Parole en cours de reconnaissance",
+    "jump": "Revenir au direct",
+    "source": {
+      "waiting": "En attente du début de l’enregistrement par l’enseignant.",
+      "live": "La séance est en direct.",
+      "paused": "L’enseignant a mis l’enregistrement en pause.",
+      "ended": "L’enregistrement est terminé.",
+      "reconnecting_source": "La source de l’enregistrement se reconnecte. L’audio peut être retardé."
+    },
+    "connection": {
+      "connecting": "Connexion à la séance en direct…",
+      "connected": "Connecté à la séance en direct.",
+      "reconnecting": "Votre connexion a été interrompue. Reconnexion…",
+      "failed": "L’accès à cette séance en direct n’est plus disponible."
     }
   }
 }

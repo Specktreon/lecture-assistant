@@ -29,6 +29,7 @@ from lecture_assistant.lectures.models import Lecture
 from lecture_assistant.live.models import RecordingSession
 from lecture_assistant.policy import Action
 from tests.conftest import MakeUser
+from tests.sse_support import stream_status
 
 
 class Access(StrEnum):
@@ -83,6 +84,7 @@ ACCESS: dict[tuple[str, str], Access] = {
     ("DELETE", "/api/v1/lectures/{lecture_id}"): Access.COURSE_STAFF,
     ("POST", "/api/v1/lectures/{lecture_id}/recording-sessions"): Access.COURSE_STAFF,
     ("GET", "/api/v1/lectures/{lecture_id}/live/state"): Access.COURSE_MEMBER,
+    ("GET", "/api/v1/lectures/{lecture_id}/live"): Access.COURSE_MEMBER,
     ("POST", "/api/v1/recording-sessions/{session_id}/ticket"): Access.COURSE_STAFF,
     ("POST", "/api/v1/recording-sessions/{session_id}/pause"): Access.COURSE_STAFF,
     ("POST", "/api/v1/recording-sessions/{session_id}/resume"): Access.COURSE_STAFF,
@@ -334,7 +336,11 @@ async def test_course_matrix(
                 token=lecture.invite_token,
                 user_id=target,
             )
-            response = await client.request(method, url, headers=headers[principal], json={})
+            response = (
+                await stream_status(app, url, headers[principal])
+                if path.endswith("/live")
+                else await client.request(method, url, headers=headers[principal], json={})
+            )
             if not is_ok(response, course_expected(access, principal)):
                 failures.append((method, path, principal, response.status_code))
     assert failures == []

@@ -4,7 +4,12 @@ import logging
 import httpx
 import pytest
 
-from lecture_assistant.core.logging import JsonFormatter, job_id_var, lecture_id_var
+from lecture_assistant.core.logging import (
+    JsonFormatter,
+    configure_logging,
+    job_id_var,
+    lecture_id_var,
+)
 
 
 def _format(record: logging.LogRecord) -> dict[str, object]:
@@ -62,3 +67,41 @@ async def test_request_log_has_no_query_string_or_client_ip(
     assert "secret-ticket" not in line
     assert "127.0.0.1" not in line
     assert response.status_code == 200
+
+
+@pytest.mark.parametrize("outcome", ["[accepted]", "403", "401"])
+def test_uvicorn_websocket_access_logs_never_expose_tickets_or_ips(
+    outcome: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = logging.getLogger()
+    previous_handlers, previous_level = root.handlers[:], root.level
+    try:
+        configure_logging("ingest")
+        # Repeated app factories must not accumulate filters or drop diagnostics.
+        configure_logging("ingest")
+        logger = logging.getLogger("uvicorn.error")
+        address = "192.0.2.41:51432"
+        path = "/ws/v1/record/session?ticket=private-recorder-ticket"
+        logger.info(
+            '%s - "WebSocket %s" %s',
+            address,
+            path,
+            outcome,
+            extra={"color_message": f'\x1b[32m{address} - "WebSocket {path}" {outcome}\x1b[0m'},
+        )
+        # Some Uvicorn formatting paths keep the full access record in this extra.
+        logger.info("WebSocket request", extra={"color_message": f'{address} - "WebSocket {path}"'})
+        logger.info("Started server process [%d]", 123)
+        logger.error("ASGI WebSocket handshake failed")
+    finally:
+        root.handlers[:] = previous_handlers
+        root.setLevel(previous_level)
+
+    output = capsys.readouterr().out
+    assert "private-recorder-ticket" not in output
+    assert "192.0.2.41" not in output
+    payloads = [json.loads(line) for line in output.splitlines()]
+    assert [(payload["level"], payload["msg"]) for payload in payloads] == [
+        ("info", "Started server process [123]"),
+        ("error", "ASGI WebSocket handshake failed"),
+    ]

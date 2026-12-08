@@ -29,6 +29,13 @@ that refine it live in `docs/adr/`. If a request conflicts with the blueprint, s
   Alembic, arq. One codebase, three processes: `api` (REST + SSE), `ingest` (recorder WebSocket +
   ASR), `worker` (arq jobs). Modular monolith.
 - Data: Supabase (Postgres 17, Auth, Storage); Valkey/Redis for streams, pub/sub and the queue.
+- Recording: separate ingest on port 8001, numbered PCM16 frames over WebSocket,
+  IndexedDB resend buffer and persistent local audio storage (ADRs 0016–0017).
+  `ASR_PROVIDER=replay` for tests/demo; optional local faster-whisper for real recognition
+  (`uv --directory apps/api sync --extra whisper`, ADR 0018). No paid ASR is required.
+- Student live delivery: bearer-authenticated SSE from the API, backed by bounded
+  per-lecture Redis Streams (ADR 0019). Browser reads through the generated client with
+  `parseAs: "stream"`; the small SSE reader lives in `apps/web/src/lib/live/`.
 - Tooling: pnpm workspaces, uv, ruff, mypy strict, pytest, ESLint 9, Prettier, Vitest, Playwright
   (from Milestone C), pre-commit, GitHub Actions.
 
@@ -64,6 +71,22 @@ docs/blueprint.md docs/adr/
 
 Single checks: `uv --directory apps/api run pytest tests/test_health.py`,
 `pnpm --filter @lecture-assistant/web exec vitest run src/lib`.
+
+Recorder settings are listed in `.env.example`: `INGEST_PUBLIC_URL`,
+`RECORDER_TICKET_SECONDS`, `INGEST_SPOOL_DIR`, `AUDIO_STORE_DIR`, `ASR_PROVIDER`,
+`ASR_REPLAY_SCRIPT`, `WHISPER_MODEL` and `WHISPER_DEVICE`. Docker persists `.data` in
+the shared `recording-data` volume. Set the shell build variable `INSTALL_WHISPER=true`
+when building a Whisper-enabled image; the default image uses replay only.
+Playwright starts ingest with a replay script and a synthetic Chromium microphone;
+`E2E_INGEST_URL` defaults to `ws://localhost:8001`.
+
+Live fan-out settings: `LIVE_STREAM_MAXLEN`, `LIVE_STREAM_TTL_SECONDS` and
+`LIVE_PUBLISH_TIMEOUT_SECONDS`. API/ingest share `REDIS_URL`. Redis publication must
+never block recording indefinitely. Postgres snapshots and paged catch-up repair missed
+events; partials stay transient. SSE releases its request DB connection before streaming
+and rechecks access/token expiry periodically. `TEST_REDIS_URL` enables real broker
+integration tests. `scripts/load_live.py` exercises actual concurrent HTTP viewers;
+credentials come only from `LIVE_LOAD_TOKEN`, never CLI arguments or output.
 
 ## Non-negotiable rules
 

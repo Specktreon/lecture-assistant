@@ -5,6 +5,7 @@ This file is for a new developer and their Claude, taking over the project. Read
 where the work stands and how to carry on.
 
 Written on 2026-12-05, at commit "WIP Milestone E" on `main`.
+Updated on 2026-12-08 with the Milestone E recorder and Milestone F student live delivery.
 
 ## 1. What the project is
 
@@ -14,7 +15,7 @@ student. After the lecture it becomes a corrected transcript, notes, a summary a
 flashcards that the teacher reviews and publishes. Roles: student, teacher, admin.
 
 - `docs/blueprint.md`: the source of truth for architecture and scope (phases P0–P6).
-- `docs/adr/`: decisions that refine the blueprint (0001–0015 so far).
+- `docs/adr/`: decisions that refine the blueprint (0001–0019 so far).
 - `CLAUDE.md`: stack, layout, commands, non-negotiable rules. Claude loads it automatically.
 - `Project-Overview.pdf`: a 4-page visual summary of the milestones and the architecture.
 - `KICKOFF_PROMPT.md`: the original brief and the working method (milestones A–C written out).
@@ -56,8 +57,7 @@ Notes from the original Windows machine, in case you hit the same problems:
   `NEXT_PUBLIC_API_BASE_URL=http://localhost:8400`, `E2E_API_URL=http://localhost:8400` and
   `INGEST_PUBLIC_URL=ws://localhost:8401`. On macOS/Linux the defaults (8000/8001) are fine.
 - No `make` on Windows: run the commands from the `Makefile` by hand.
-- Start the stack without Make: `docker start la-valkey` (or `docker compose -f
-infra/docker-compose.yml up -d valkey`), then
+- Start the stack without Make: `docker compose -f infra/docker-compose.yml up -d redis`, then
   `supabase start --workdir infra`, then `alembic upgrade head` in `apps/api`
   (`uv run alembic upgrade head`; on Windows add `--with tzdata`), then run the API
   (`uv run uvicorn lecture_assistant.entrypoints.api:create_app --factory --port 8400`),
@@ -83,20 +83,21 @@ infra/docker-compose.yml up -d valkey`), then
 
 ## 6. Where the work stands
 
-| Milestone                                              | Blueprint | State           |
-| ------------------------------------------------------ | --------- | --------------- |
-| A Repository foundation                                | —         | done            |
-| B Risk spikes (`spikes/`)                              | P0        | done            |
-| C Foundation: auth, roles, admin, analytics, web shell | P1        | done            |
-| D Courses, enrollments, lectures (`3c7ae5b`)           | P2        | done, CI green  |
-| **E Recording to transcript**                          | P3 part 1 | **in progress** |
-| F Live delivery to students                            | P3 part 2 | next            |
+| Milestone                                              | Blueprint | State                            |
+| ------------------------------------------------------ | --------- | -------------------------------- |
+| A Repository foundation                                | —         | done                             |
+| B Risk spikes (`spikes/`)                              | P0        | done                             |
+| C Foundation: auth, roles, admin, analytics, web shell | P1        | done                             |
+| D Courses, enrollments, lectures (`3c7ae5b`)           | P2        | done, CI green                   |
+| **E Recording to transcript**                          | P3 part 1 | **done, CI green**               |
+| **F Live delivery to students**                        | P3 part 2 | **implemented; CI verification** |
+| G Final transcript and teacher review                  | P4        | next                             |
 
 The owner approved splitting blueprint P3 into E and F, and chose **local faster-whisper**
 as the live speech engine (free, runs on the teacher's own GPU). CI uses the scripted
 `ReplayASR`, so no model or key is needed in tests.
 
-### Milestone E: done (backend complete, 303 API tests pass)
+### Milestone E: implemented
 
 - Migration 0003: `recording_sessions`, `audio_chunks`, `transcripts`, `transcript_segments`.
 - API (`apps/api/src/lecture_assistant/live/router.py`):
@@ -129,7 +130,7 @@ as the live speech engine (free, runs on the teacher's own GPU). CI uses the scr
     ASR failure).
   - `test_recorder_ws.py`: the WebSocket end to end.
   - `test_audio_units.py`: spool, storage, replay and Whisper units.
-- Web, started: `apps/web/src/lib/recorder/`.
+- Web: `apps/web/src/lib/recorder/` and `components/recorder/`.
   - `pcm.ts` resamples to 16 kHz and cuts 100 ms frames. It also has the level meter and
     capture-gap detection.
   - `frame-store.ts` is the unacknowledged-frame buffer, with a memory version and an
@@ -138,62 +139,102 @@ as the live speech engine (free, runs on the teacher's own GPU). CI uses the scr
     resend after hello_ack, stop.
   - `apps/web/public/recorder-worklet.js` is an AudioWorklet that posts float blocks to
     the page.
-  - **None of the web recorder code has tests yet**, and it has not run in a browser.
+  - The worklet preserves buffer length before transfer; PCM resampling preserves phase
+    at arbitrary chunk boundaries and flushes the final partial frame.
+  - Recorder writes, reconnect replay and stop are serialized. IndexedDB writes wait
+    for transaction completion. Permanent ticket errors stop capture/reconnection.
+  - Unit, component and browser recording tests now cover the recorder.
 
-### Milestone E: remaining steps
+### Milestone E: completed work since the original handoff
 
-1. **Recorder page** `/lectures/[lectureId]/record`, for course staff only:
-   - a consent checkbox, then Start (`startRecording`);
-   - microphone capture: `getUserMedia`, then the AudioContext and the worklet, then
-     `FrameAssembler`, then `RecorderConnection.push(seq, frame)`;
-   - a level meter, a connection status (connecting, open, reconnecting, stopping) and
-     a wake lock (`navigator.wakeLock`);
-   - a warning when the page goes to the background, and capture gaps reported through
-     `captureDeficit`;
-   - pause and resume (API call, and stop sending frames) and stop (`connection.stop`,
-     with a "stop without waiting" fallback that calls the API stop);
-   - partial and final lines shown as the transcript so far;
-   - resuming an open recording after a reload: renew the ticket, then resend from
-     IndexedDB;
-   - add a "Record" button on the lecture page (`components/courses/lecture-page.tsx`)
-     when `viewer.can_manage` is true and the lecture is not archived;
-   - EN/FR strings in `apps/web/messages/{en,fr}.json` (a test enforces the same keys
-     in both);
-   - add the error codes `recording-in-progress` and `recording-ended` to
-     `src/lib/errors.ts` and the messages;
-   - export the new API types from `packages/api-client/src/index.ts`, for example
-     `RecorderTicket`, `RecordingSessionOut` and `LiveState`.
-2. **Vitest** for `pcm.ts`, `frame-store.ts` (memory store; IndexedDB through a fake or
-   jsdom) and `connection.ts`, using a fake `SocketLike` (the interface is injectable).
-3. **E2E** (Playwright): start the ingest in `playwright.config.ts` next to the API, with
-   `ASR_REPLAY_SCRIPT` pointing to a small JSON script. Launch Chromium/Edge with
-   `--use-fake-ui-for-media-stream --use-fake-device-for-media-stream
---use-file-for-fake-audio-capture=<wav>`. The test records a few seconds, checks that
-   the scripted sentences appear, then stops. The CI workflow
-   (`.github/workflows/`) must also start the ingest.
-4. **ADRs**:
-   - 0016: recording sessions and the ingest protocol (tickets, frames, acks, resend,
-     spool, restart, stop flow, gaps);
-   - 0017: audio storage (local folder behind the `AudioStore` interface, 30 s WAV
-     chunks; object storage later);
-   - 0018: the ASR engine (local faster-whisper, energy VAD with an adaptive floor,
-     pause-based finals, ReplayASR in CI).
-   - Also update README and CLAUDE.md (the ingest port, the `whisper` extra, the new
-     env vars).
-5. Run lint, typecheck and all tests. Run `make gen-client` (or its two commands) if the
-   API changed; CI checks client drift. Commit, push, check CI, then stop with a
-   Milestone E summary for the owner.
+- Staff recorder routes `/recorder` and `/lectures/[lectureId]/record`, with a lecture
+  Record button, consent, microphone capture, timer, level meter, connection state,
+  wake lock, interruption warnings, live transcript and explicit demo-text notice.
+- Pause closes the microphone immediately, including when its API call fails. Resume
+  starts a fresh audio graph. Background/refetch/network errors preserve the recorder.
+- Safe stop waits for buffered audio and archival confirmation; the API fallback
+  explicitly warns about unsent audio. Reload recovery uses server and IndexedDB cursors.
+- EN/FR recording messages/errors and recording API type exports are present.
+- Playwright starts replay ingest, generates a synthetic microphone WAV, and exercises
+  recording/pause/resume/stop, reload recovery and offline buffering/replay.
+- Docker has an app-owned persistent `recording-data` volume. The optional
+  `INSTALL_WHISPER=true` shell build argument installs the heavier real ASR adapter.
+- Backend regressions cover concurrent starts/controls, overlapping transcript writers,
+  stop during final persistence, malformed control bounds and ticket-renewal auditing.
+  WebSocket access-shaped logs are suppressed so tickets and client IPs are not logged.
+- ADRs 0016–0018, README and CLAUDE.md describe the protocol, storage and local ASR.
 
-### Milestone F (next, after approval)
+Local validation on 2026-12-08: API lint/format/mypy and all 325 API tests passed
+against disposable Postgres 17, including the public-role migration checks. Web lint,
+format, typecheck, all 181 JavaScript tests (170 web, 10 recorder spike, 1 API client),
+OpenAPI regeneration without schema drift and the production build passed. All three
+recording Playwright journeys passed against the real API/ingest/database and existing
+fake auth/rate limiter. Full Supabase auth journeys and Docker builds are verified by
+remote CI; this machine does not have Docker/Supabase installed.
 
-Live delivery to students: SSE over Redis Streams (the ingest publishes final and partial
-lines; the API streams them) and a live view page for students. Catch-up after a
-reconnect comes from `live/state?after_seq=`. Add load tests. Milestone F should write its
-own small SSE reader instead of adding `@microsoft/fetch-event-source`. Translation per
-student language follows the blueprint.
+Remote CI passed for source revision `ce39f7b` on 2026-12-08, including the full
+Supabase browser journeys and Docker storage checks:
+https://github.com/kingkorter/lecture-assistant/actions/runs/48048125145.
+A real iPhone interruption/soak test and actual Whisper hardware/accuracy evaluation
+remain required before using this recorder for a real lecture.
+
+### Known follow-ups outside Milestone E
+
+- Clear account-specific query caches on cross-tab account changes (the original audit
+  identified stale profile/course/admin data after shared tokens change).
+- Hide or disable sidebar links for later screens until their routes exist.
+
+### Milestone F: implemented
+
+- `live/events.py`: bounded Redis Streams with a deterministic memory adapter; replay,
+  trimming, expiry, blocking reads and a session-aware source-status projection.
+- Ingest publishes committed finals, transient partials, status and gaps without
+  depending on Redis for recording/archival. Bounded publication and periodic source
+  refresh recover after Redis restarts.
+- `GET /lectures/{id}/live`: bearer-authenticated SSE, `Last-Event-ID`, recent snapshots,
+  replay and 15-second database reconciliation. It releases DB connections before
+  streaming, rechecks uncached permissions/logout state and closes on token expiry.
+- Students open **Watch live** on a lecture. `/lectures/[lectureId]/live` shows original
+  speech, partial/final text, separate source/viewer connection status, unreviewed and
+  demo notices, font/spacing controls, Jump to live and throttled final-only ARIA output.
+- The small generated-client SSE reader needs no new dependency. It preserves cursors
+  only after complete events, paginates missing finals without jumping past gaps,
+  aborts on account changes and hides text after permanent access denial. Same-account
+  token refresh preserves the reader, history, scroll position and reading preferences.
+- Live joined/left and visible-time heartbeat events contain no transcript text. The
+  analytics SDK now acknowledges queued event IDs rather than removing by stale batch
+  length, fixing overlapping beacon/request flush loss.
+- `scripts/load_live.py`: actual HTTP fan-out smoke tool. Supply a disposable account's
+  token through `LIVE_LOAD_TOKEN`, wait for readiness, then record. No text/token output.
+- ADR 0019, README and CLAUDE.md document the protocol, operations and validation.
+
+Local validation on 2026-12-08: all 370 API tests passed with Postgres 17 and Valkey,
+including authorization/expiry, snapshot races, lost publications, trim/replay,
+300-reader fan-out and ten-lecture isolation. All 210 JavaScript tests passed (199 web,
+10 recorder spike, 1 API client), together with lint, formatting, strict type checks,
+client generation and production build. Three recorder and two enrolled-student live
+Playwright journeys passed with real API/ingest/Postgres/Valkey and existing fake auth.
+The live tests cover student network recovery/deduplication and enrollment revocation.
+A 390 px mobile layout was inspected.
+
+A separate 10-second real HTTP run established 300 viewers, delivered both finals to
+every viewer (600 total), and saw zero failed connections or duplicate final events.
+Redis-to-viewer delivery was approximately 23 ms p50 / 39 ms p95 on this machine;
+these figures exclude ASR and are a short local smoke test, not a pilot capacity result.
+
+Remote CI is being verified before closing Milestone F. No dependencies or paid
+services were added. Translation and teacher-reviewed post-lecture material remain
+future milestones.
+
+### Milestone G (next, after approval)
+
+Blueprint P4: batch re-transcription with word timestamps, transcript version integrity,
+teacher audio playback/correction and transcript publication. Keep the live version for
+history. Use the existing AI adapter pattern and free local options, following the
+milestone working method. Translation follows P5 and AI study materials follow P6.
 
 ## 7. A good first message to Claude
 
-> Read HANDOFF.md, CLAUDE.md and docs/blueprint.md. Help me set up this machine (section
-> 4), then run the API tests to check the setup. Then continue Milestone E from
-> "remaining steps", following the working method in section 5.
+> Read HANDOFF.md, CLAUDE.md and docs/blueprint.md. Check the latest Milestone F
+> validation/CI, then follow the working method in section 5. Milestone G starts only
+> after the owner approves the completed student live milestone.

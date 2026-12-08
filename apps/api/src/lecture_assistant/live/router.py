@@ -120,6 +120,14 @@ async def renew_ticket(
     """A new single-use ticket, e.g. to reconnect after the network dropped."""
     scope.require_open()
     ticket = issue_ticket(scope.session, settings.recorder_ticket_seconds)
+    record_audit(
+        db,
+        actor_id=scope.principal.id,
+        action="recording.ticket_renewed",
+        target_type="lecture",
+        target_id=scope.session.lecture_id,
+        after={"session_id": str(scope.session.id)},
+    )
     await db.commit()
     await db.refresh(scope.session)
     return _ticket(scope.session, settings, ticket)

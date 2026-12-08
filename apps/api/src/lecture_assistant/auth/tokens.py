@@ -28,6 +28,8 @@ class TokenClaims:
     full_name: str
     session_id: str | None
     auth_methods: tuple[str, ...]
+    # Verified JWT expiry, used to end long-lived streams without waiting for a request.
+    expires_at: float | None = None
 
 
 def http_jwks_loader(url: str, client: httpx.AsyncClient) -> JwksLoader:
@@ -118,4 +120,5 @@ def _to_claims(claims: dict[str, Any]) -> TokenClaims:
         full_name=full_name.strip() if isinstance(full_name, str) else "",
         session_id=session_id if isinstance(session_id, str) else None,
         auth_methods=methods,
+        expires_at=float(claims["exp"]) if "exp" in claims else None,
     )

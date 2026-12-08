@@ -64,6 +64,23 @@ class JsonFormatter(logging.Formatter):
         return json.dumps(payload, default=str, ensure_ascii=False)
 
 
+class UvicornWebSocketAccessFilter(logging.Filter):
+    """Uvicorn emits WebSocket access records on its error logger as well.
+
+    Disabling uvicorn.access does not cover these INFO records. Suppress the whole
+    record, including color_message extras, rather than retaining a ticket or IP
+    in another field. Operational messages and actual errors remain available.
+    """
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if record.name != "uvicorn.error" or record.levelno > logging.INFO:
+            return True
+        messages = (record.getMessage(), getattr(record, "color_message", ""))
+        return not any(
+            isinstance(message, str) and ' - "WebSocket ' in message for message in messages
+        )
+
+
 def configure_logging(service: str, level: str = "INFO") -> None:
     """Route all logging (ours, uvicorn, arq) through one JSON handler on stdout."""
     handler = logging.StreamHandler(sys.stdout)
@@ -81,6 +98,9 @@ def configure_logging(service: str, level: str = "INFO") -> None:
     # uvicorn's access log records client IPs and query strings (which may carry
     # tickets). Our request middleware logs a safe summary instead.
     logging.getLogger("uvicorn.access").disabled = True
+    websocket_logger = logging.getLogger("uvicorn.error")
+    if not any(isinstance(item, UvicornWebSocketAccessFilter) for item in websocket_logger.filters):
+        websocket_logger.addFilter(UvicornWebSocketAccessFilter())
     # httpx logs full request URLs at INFO; Supabase Auth URLs carry redirect links with
     # invitation tokens.
     logging.getLogger("httpx").setLevel(logging.WARNING)

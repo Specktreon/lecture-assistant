@@ -18,7 +18,7 @@ export class MemoryFrameStore implements FrameStore {
   private frames = new Map<number, Uint8Array>();
 
   async put(seq: number, frame: Uint8Array) {
-    this.frames.set(seq, frame);
+    this.frames.set(seq, frame.slice());
   }
 
   async ack(seq: number) {
@@ -29,7 +29,8 @@ export class MemoryFrameStore implements FrameStore {
     return [...this.frames.entries()]
       .filter(([seq]) => seq >= fromSeq)
       .sort((a, b) => a[0] - b[0])
-      .slice(0, limit);
+      .slice(0, limit)
+      .map(([seq, frame]): [number, Uint8Array] => [seq, frame.slice()]);
   }
 
   async maxSeq() {
@@ -57,6 +58,16 @@ function request<T>(req: IDBRequest<T>): Promise<T> {
   });
 }
 
+function committed(transaction: IDBTransaction): Promise<void> {
+  return new Promise((resolve, reject) => {
+    transaction.oncomplete = () => resolve();
+    transaction.onabort = () =>
+      reject(transaction.error ?? new Error("Audio buffer transaction aborted"));
+    transaction.onerror = () =>
+      reject(transaction.error ?? new Error("Audio buffer transaction failed"));
+  });
+}
+
 /** IndexedDB store, one per recording session (key: [sessionId, seq]). */
 export class IdbFrameStore implements FrameStore {
   private db: Promise<IDBDatabase>;
@@ -81,12 +92,18 @@ export class IdbFrameStore implements FrameStore {
     return (await this.db).transaction(STORE, mode).objectStore(STORE);
   }
 
+  private async write<T>(operation: (store: IDBObjectStore) => IDBRequest<T>) {
+    const transaction = (await this.db).transaction(STORE, "readwrite");
+    const done = committed(transaction);
+    await Promise.all([request(operation(transaction.objectStore(STORE))), done]);
+  }
+
   async put(seq: number, frame: Uint8Array) {
-    await request((await this.store("readwrite")).put(frame, [this.sessionId, seq]));
+    await this.write((store) => store.put(frame, [this.sessionId, seq]));
   }
 
   async ack(seq: number) {
-    await request((await this.store("readwrite")).delete(this.range(0, seq)));
+    if (seq >= 0) await this.write((store) => store.delete(this.range(0, seq)));
   }
 
   async list(fromSeq: number, limit: number) {
@@ -115,6 +132,6 @@ export class IdbFrameStore implements FrameStore {
   }
 
   async clear() {
-    await request((await this.store("readwrite")).delete(this.range(0, Number.MAX_SAFE_INTEGER)));
+    await this.write((store) => store.delete(this.range(0, Number.MAX_SAFE_INTEGER)));
   }
 }
