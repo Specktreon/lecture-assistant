@@ -33,6 +33,9 @@ that refine it live in `docs/adr/`. If a request conflicts with the blueprint, s
   IndexedDB resend buffer and persistent local audio storage (ADRs 0016–0017).
   `ASR_PROVIDER=replay` for tests/demo; optional local faster-whisper for real recognition
   (`uv --directory apps/api sync --extra whisper`, ADR 0018). No paid ASR is required.
+- Student live delivery: bearer-authenticated SSE from the API, backed by bounded
+  per-lecture Redis Streams (ADR 0019). Browser reads through the generated client with
+  `parseAs: "stream"`; the small SSE reader lives in `apps/web/src/lib/live/`.
 - Tooling: pnpm workspaces, uv, ruff, mypy strict, pytest, ESLint 9, Prettier, Vitest, Playwright
   (from Milestone C), pre-commit, GitHub Actions.
 
@@ -76,6 +79,14 @@ the shared `recording-data` volume. Set the shell build variable `INSTALL_WHISPE
 when building a Whisper-enabled image; the default image uses replay only.
 Playwright starts ingest with a replay script and a synthetic Chromium microphone;
 `E2E_INGEST_URL` defaults to `ws://localhost:8001`.
+
+Live fan-out settings: `LIVE_STREAM_MAXLEN`, `LIVE_STREAM_TTL_SECONDS` and
+`LIVE_PUBLISH_TIMEOUT_SECONDS`. API/ingest share `REDIS_URL`. Redis publication must
+never block recording indefinitely. Postgres snapshots and paged catch-up repair missed
+events; partials stay transient. SSE releases its request DB connection before streaming
+and rechecks access/token expiry periodically. `TEST_REDIS_URL` enables real broker
+integration tests. `scripts/load_live.py` exercises actual concurrent HTTP viewers;
+credentials come only from `LIVE_LOAD_TOKEN`, never CLI arguments or output.
 
 ## Non-negotiable rules
 

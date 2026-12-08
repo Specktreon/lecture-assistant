@@ -5,7 +5,7 @@ This file is for a new developer and their Claude, taking over the project. Read
 where the work stands and how to carry on.
 
 Written on 2026-12-05, at commit "WIP Milestone E" on `main`.
-Updated on 2026-12-08 with the Milestone E recorder implementation and regression fixes.
+Updated on 2026-12-08 with the Milestone E recorder and Milestone F student live delivery.
 
 ## 1. What the project is
 
@@ -15,7 +15,7 @@ student. After the lecture it becomes a corrected transcript, notes, a summary a
 flashcards that the teacher reviews and publishes. Roles: student, teacher, admin.
 
 - `docs/blueprint.md`: the source of truth for architecture and scope (phases P0–P6).
-- `docs/adr/`: decisions that refine the blueprint (0001–0018 so far).
+- `docs/adr/`: decisions that refine the blueprint (0001–0019 so far).
 - `CLAUDE.md`: stack, layout, commands, non-negotiable rules. Claude loads it automatically.
 - `Project-Overview.pdf`: a 4-page visual summary of the milestones and the architecture.
 - `KICKOFF_PROMPT.md`: the original brief and the working method (milestones A–C written out).
@@ -83,14 +83,15 @@ Notes from the original Windows machine, in case you hit the same problems:
 
 ## 6. Where the work stands
 
-| Milestone                                              | Blueprint | State              |
-| ------------------------------------------------------ | --------- | ------------------ |
-| A Repository foundation                                | —         | done               |
-| B Risk spikes (`spikes/`)                              | P0        | done               |
-| C Foundation: auth, roles, admin, analytics, web shell | P1        | done               |
-| D Courses, enrollments, lectures (`3c7ae5b`)           | P2        | done, CI green     |
-| **E Recording to transcript**                          | P3 part 1 | **done, CI green** |
-| F Live delivery to students                            | P3 part 2 | next               |
+| Milestone                                              | Blueprint | State                            |
+| ------------------------------------------------------ | --------- | -------------------------------- |
+| A Repository foundation                                | —         | done                             |
+| B Risk spikes (`spikes/`)                              | P0        | done                             |
+| C Foundation: auth, roles, admin, analytics, web shell | P1        | done                             |
+| D Courses, enrollments, lectures (`3c7ae5b`)           | P2        | done, CI green                   |
+| **E Recording to transcript**                          | P3 part 1 | **done, CI green**               |
+| **F Live delivery to students**                        | P3 part 2 | **implemented; CI verification** |
+| G Final transcript and teacher review                  | P4        | next                             |
 
 The owner approved splitting blueprint P3 into E and F, and chose **local faster-whisper**
 as the live speech engine (free, runs on the teacher's own GPU). CI uses the scripted
@@ -181,19 +182,58 @@ remain required before using this recorder for a real lecture.
 
 - Clear account-specific query caches on cross-tab account changes (the original audit
   identified stale profile/course/admin data after shared tokens change).
-- Fix analytics queue ownership when beacon and normal flushes overlap.
 - Hide or disable sidebar links for later screens until their routes exist.
 
-### Milestone F (next, after approval)
+### Milestone F: implemented
 
-Live delivery to students: SSE over Redis Streams (the ingest publishes final and partial
-lines; the API streams them) and a live view page for students. Catch-up after a
-reconnect comes from `live/state?after_seq=`. Add load tests. Milestone F should write its
-own small SSE reader instead of adding `@microsoft/fetch-event-source`. Translation per
-student language follows the blueprint.
+- `live/events.py`: bounded Redis Streams with a deterministic memory adapter; replay,
+  trimming, expiry, blocking reads and a session-aware source-status projection.
+- Ingest publishes committed finals, transient partials, status and gaps without
+  depending on Redis for recording/archival. Bounded publication and periodic source
+  refresh recover after Redis restarts.
+- `GET /lectures/{id}/live`: bearer-authenticated SSE, `Last-Event-ID`, recent snapshots,
+  replay and 15-second database reconciliation. It releases DB connections before
+  streaming, rechecks uncached permissions/logout state and closes on token expiry.
+- Students open **Watch live** on a lecture. `/lectures/[lectureId]/live` shows original
+  speech, partial/final text, separate source/viewer connection status, unreviewed and
+  demo notices, font/spacing controls, Jump to live and throttled final-only ARIA output.
+- The small generated-client SSE reader needs no new dependency. It preserves cursors
+  only after complete events, paginates missing finals without jumping past gaps,
+  aborts on account changes and hides text after permanent access denial.
+- Live joined/left and visible-time heartbeat events contain no transcript text. The
+  analytics SDK now acknowledges queued event IDs rather than removing by stale batch
+  length, fixing overlapping beacon/request flush loss.
+- `scripts/load_live.py`: actual HTTP fan-out smoke tool. Supply a disposable account's
+  token through `LIVE_LOAD_TOKEN`, wait for readiness, then record. No text/token output.
+- ADR 0019, README and CLAUDE.md document the protocol, operations and validation.
+
+Local validation on 2026-12-08: all 370 API tests passed with Postgres 17 and Valkey,
+including authorization/expiry, snapshot races, lost publications, trim/replay,
+300-reader fan-out and ten-lecture isolation. All 207 JavaScript tests passed (196 web,
+10 recorder spike, 1 API client), together with lint, formatting, strict type checks,
+client generation and production build. Three recorder and two enrolled-student live
+Playwright journeys passed with real API/ingest/Postgres/Valkey and existing fake auth.
+The live tests cover student network recovery/deduplication and enrollment revocation.
+A 390 px mobile layout was inspected.
+
+A separate 10-second real HTTP run established 300 viewers, delivered both finals to
+every viewer (600 total), and saw zero failed connections or duplicate final events.
+Redis-to-viewer delivery was approximately 23 ms p50 / 39 ms p95 on this machine;
+these figures exclude ASR and are a short local smoke test, not a pilot capacity result.
+
+Remote CI is being verified before closing Milestone F. No dependencies or paid
+services were added. Translation and teacher-reviewed post-lecture material remain
+future milestones.
+
+### Milestone G (next, after approval)
+
+Blueprint P4: batch re-transcription with word timestamps, transcript version integrity,
+teacher audio playback/correction and transcript publication. Keep the live version for
+history. Use the existing AI adapter pattern and free local options, following the
+milestone working method. Translation follows P5 and AI study materials follow P6.
 
 ## 7. A good first message to Claude
 
-> Read HANDOFF.md, CLAUDE.md and docs/blueprint.md. Check the latest Milestone E
-> validation/CI, then follow the working method in section 5. Milestone F starts only
-> after the owner approves the completed recorder milestone.
+> Read HANDOFF.md, CLAUDE.md and docs/blueprint.md. Check the latest Milestone F
+> validation/CI, then follow the working method in section 5. Milestone G starts only
+> after the owner approves the completed student live milestone.

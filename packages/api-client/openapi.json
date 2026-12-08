@@ -2157,6 +2157,71 @@
           }
         }
       }
+    },
+    "/api/v1/lectures/{lecture_id}/live": {
+      "get": {
+        "tags": [
+          "live"
+        ],
+        "summary": "Stream Live Lecture",
+        "description": "Read with a bearer-authenticated fetch; reconnect with the last Redis event ID.",
+        "operationId": "streamLiveLecture",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lecture_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Lecture Id"
+            }
+          },
+          {
+            "name": "Last-Event-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Last-Event-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3166,6 +3231,52 @@
           "can_manage"
         ],
         "title": "LectureViewer"
+      },
+      "LiveSnapshot": {
+        "properties": {
+          "session": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RecordingSessionOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/SegmentOut"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Segments"
+          },
+          "source_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "live",
+                  "paused",
+                  "reconnecting_source",
+                  "ended"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "session",
+          "segments"
+        ],
+        "title": "LiveSnapshot",
+        "description": "Authoritative live tail plus the recorder connection's most recent status."
       },
       "LiveState": {
         "properties": {

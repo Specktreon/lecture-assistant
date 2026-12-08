@@ -74,6 +74,11 @@ export function LecturePage({ lectureId }: { lectureId: string }) {
         <dd>{language?.native_name ?? l.source_language}</dd>
       </dl>
       {l.description && <p className="whitespace-pre-line">{l.description}</p>}
+      {!archived && (
+        <Button asChild className="self-start">
+          <Link href={`/lectures/${l.id}/live`}>{t("watchLive")}</Link>
+        </Button>
+      )}
       {manage && (
         <section aria-labelledby="manage-heading" className="flex flex-col gap-4">
           <h2 id="manage-heading" className="text-lg font-semibold">

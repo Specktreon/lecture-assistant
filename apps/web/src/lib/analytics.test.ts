@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { createApiClient } from "@lecture-assistant/api-client";
 
 import { fakeApi } from "@/test/fake-api";
 
@@ -56,6 +57,50 @@ describe("analytics SDK", () => {
     const sent = JSON.parse(await blob.text()) as { access_token: string; events: unknown[] };
     expect(sent.access_token).toBe("tok");
     expect(sent.events).toHaveLength(1);
+    expect(analytics.pending()).toBe(0);
+  });
+
+  it("preserves new events when beacon and an in-flight request acknowledge the same batch", async () => {
+    const api = fakeApi({ "POST /api/v1/events": () => ({ body: { accepted: 1, dropped: 0 } }) });
+    let release!: () => void;
+    let started!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const entered = new Promise<void>((resolve) => {
+      started = resolve;
+    });
+    let first = true;
+    const client = createApiClient("http://api.test", {
+      fetch: async (request) => {
+        if (first) {
+          first = false;
+          started();
+          await gate;
+        }
+        return api.fetch(request);
+      },
+    });
+    const beacon = vi.fn(() => true);
+    const analytics = createAnalytics({
+      client,
+      beaconUrl: "http://api.test/api/v1/events/beacon",
+      getToken: () => "tok",
+      sendBeacon: beacon,
+    });
+    analytics.track("live.joined");
+    const flushing = analytics.flush();
+    await entered;
+    analytics.flushWithBeacon();
+    analytics.track("live.heartbeat", { visible_s: 30 });
+    release();
+    await flushing;
+    expect(
+      api.calls.map(
+        (call) => (call.body as { events: { event_name: string }[] }).events[0]?.event_name,
+      ),
+    ).toEqual(["live.joined", "live.heartbeat"]);
+    expect(beacon).toHaveBeenCalledOnce();
     expect(analytics.pending()).toBe(0);
   });
 });

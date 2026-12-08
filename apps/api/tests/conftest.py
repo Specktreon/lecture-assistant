@@ -26,6 +26,7 @@ from lecture_assistant.auth.models import Role, User, UserRole, UserStatus
 from lecture_assistant.core.config import Environment, Settings
 from lecture_assistant.core.ratelimit import MemoryRateLimiter
 from lecture_assistant.entrypoints.api import create_app
+from lecture_assistant.live.events import MemoryEventBroker
 from tests.fakes import FakeAuthProvider, KeyPair, StaticJwks, make_verifier
 
 API_DIR = Path(__file__).resolve().parents[1]
@@ -77,6 +78,7 @@ async def app(settings: Settings, keys: KeyPair, auth: FakeAuthProvider) -> Asyn
         auth_provider=auth,
         token_verifier=make_verifier(StaticJwks(keys)),
         rate_limiter=MemoryRateLimiter(),
+        event_broker=MemoryEventBroker(),
     )
     yield application
     await application.state.engine.dispose()

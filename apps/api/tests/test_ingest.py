@@ -2,6 +2,7 @@
 an ingest restart, and a failing ASR. No audio may be lost and no sentence duplicated."""
 
 import asyncio
+import os
 import random
 import struct
 import uuid
@@ -11,11 +12,13 @@ from typing import Any
 import httpx
 import pytest
 from fastapi import FastAPI
+from redis.asyncio import Redis
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from lecture_assistant.ai.asr import FRAME_BYTES, AsrEvent, AsrStream
 from lecture_assistant.ai.replay import ReplayASR
+from lecture_assistant.live.events import MemoryEventBroker, RedisEventBroker
 from lecture_assistant.live.ingest import IngestDeps, IngestSession
 from lecture_assistant.live.models import AudioChunk, RecordingSession
 from lecture_assistant.live.recorder_ws import IngestRegistry
@@ -445,6 +448,161 @@ async def test_stop_waits_for_the_last_final_to_be_saved(
         release.set()
         await stopping
         await runtime.close()
+
+
+async def test_live_events_follow_commits_and_source_pause_stop_transitions(
+    client: httpx.AsyncClient, db: AsyncSession, make_user: MakeUser, deps: IngestDeps
+) -> None:
+    class ObservingBroker(MemoryEventBroker):
+        committed: list[bool]
+
+        def __init__(self) -> None:
+            super().__init__()
+            self.committed = []
+
+        async def append(self, lecture_id: uuid.UUID, event: str, data: dict[str, Any]) -> str:
+            if event == "segment.final":
+                async with deps.sessionmaker() as observing:
+                    saved = await observing.scalar(
+                        select(TranscriptSegment.text).where(
+                            TranscriptSegment.seq == data["seq"],
+                            TranscriptSegment.recording_session_id == uuid.UUID(data["session_id"]),
+                        )
+                    )
+                    self.committed.append(saved == data["text"])
+            return await super().append(lecture_id, event, data)
+
+    broker = ObservingBroker()
+    deps.events = broker
+    w, runtime = await open_runtime(client, make_user, deps)
+    await runtime.source_connected(True)
+    await feed(runtime, list(range(15)))
+    await recognised(runtime)
+    await runtime.source_connected(False)
+    await runtime.source_connected(True)
+    runtime.record_capture_gap(200, 300)
+    await runtime.tick()
+    await client.post(
+        f"/api/v1/recording-sessions/{runtime.session_id}/pause", headers=w.teacher.headers
+    )
+    await runtime.tick()
+    await runtime.finish(14, via_recorder=True)
+
+    events = await broker.read(runtime.lecture_id, "0-0", block_ms=0)
+    assert broker.committed
+    assert all(broker.committed)
+    assert {event.data["session_id"] for event in events} == {str(runtime.session_id)}
+    assert [event.data["status"] for event in events if event.event == "status"] == [
+        "live",
+        "reconnecting_source",
+        "live",
+        "paused",
+        "ended",
+    ]
+    finals = [event for event in events if event.event == "segment.final"]
+    assert [event.data["seq"] for event in finals] == [0, 1]
+    assert [event.data["text"] for event in finals] == [
+        segment.text for segment in await segments(db)
+    ]
+    assert any(event.event == "segment.partial" for event in events)
+    assert len([event for event in events if event.event == "gap"]) == 1
+    # A retried committed interval doesn't append a second final event.
+    await runtime._handle([AsrEvent(True, SCRIPT[0].text, 0, 900)])
+    assert (
+        len(
+            [
+                event
+                for event in await broker.read(runtime.lecture_id, "0-0", block_ms=0)
+                if event.event == "segment.final"
+            ]
+        )
+        == 2
+    )
+
+
+async def test_hung_event_log_does_not_stop_recognition_or_archiving(
+    client: httpx.AsyncClient,
+    db: AsyncSession,
+    make_user: MakeUser,
+    deps: IngestDeps,
+    *,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    class HungBroker(MemoryEventBroker):
+        calls = 0
+
+        async def append(self, lecture_id: uuid.UUID, event: str, data: dict[str, Any]) -> str:
+            self.calls += 1
+            await asyncio.Event().wait()
+            raise RuntimeError("unreachable private transcript")
+
+    broker = HungBroker()
+    deps.events = broker
+    deps.publish_timeout_seconds = 0.01
+    _w, runtime = await open_runtime(client, make_user, deps)
+    async with asyncio.timeout(5):
+        await feed(runtime, list(range(320)))
+        await recognised(runtime)
+        stopped = await runtime.finish(319, via_recorder=True)
+    assert stopped["duration_ms"] == 32_000
+    assert await archived_pcm(db, deps, runtime.session_id) == expected_pcm(319)
+    assert len(await segments(db)) == len(SCRIPT)
+    assert broker.calls == 1  # cooldown bounds cost even across many finals and stop
+    assert "private transcript" not in caplog.text
+
+
+async def test_source_projection_recovers_after_event_log_restart(
+    client: httpx.AsyncClient, db: AsyncSession, make_user: MakeUser, deps: IngestDeps
+) -> None:
+    broker = MemoryEventBroker()
+    deps.events = broker
+    _w, runtime = await open_runtime(client, make_user, deps)
+    try:
+        await runtime.source_connected(False)
+        initial = await broker.source_status(runtime.lecture_id)
+        assert initial is not None
+        assert initial["status"] == "reconnecting_source"
+        # A Redis restart loses the stream and projection; the runtime survives.
+        replacement = MemoryEventBroker()
+        deps.events = replacement
+        runtime._published_status_at -= 16
+        await runtime.tick()
+        restored = await replacement.source_status(runtime.lecture_id)
+        assert restored == initial
+        # Repeated one-second ticks do not append an identical status every time.
+        bounds = await replacement.bounds(runtime.lecture_id)
+        await runtime.tick()
+        assert await replacement.bounds(runtime.lecture_id) == bounds
+    finally:
+        await runtime.close()
+
+
+async def test_source_projection_recovers_when_redis_keys_are_lost(
+    client: httpx.AsyncClient, db: AsyncSession, make_user: MakeUser, deps: IngestDeps
+) -> None:
+    url = os.environ.get("TEST_REDIS_URL")
+    if not url:
+        pytest.skip("set TEST_REDIS_URL for Redis restart recovery")
+    redis = Redis.from_url(url)
+    prefix = f"test-restart:{uuid.uuid4()}"
+    broker = RedisEventBroker(redis, prefix=prefix)
+    deps.events = broker
+    _w, runtime = await open_runtime(client, make_user, deps)
+    key = f"{prefix}:{runtime.lecture_id}"
+    try:
+        await runtime.source_connected(False)
+        initial = await broker.source_status(runtime.lecture_id)
+        assert initial is not None
+        assert initial["status"] == "reconnecting_source"
+        await redis.delete(key, f"{key}:source")
+        assert await broker.source_status(runtime.lecture_id) is None
+        runtime._published_status_at -= 16
+        await runtime.tick()
+        assert await broker.source_status(runtime.lecture_id) == initial
+    finally:
+        await runtime.close()
+        await redis.delete(key, f"{key}:source")
+        await redis.aclose()
 
 
 def test_level_frames_differ() -> None:

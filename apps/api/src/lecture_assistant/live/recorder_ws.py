@@ -113,6 +113,7 @@ class IngestRegistry:
                 if runtime.status == RecordingStatus.ENDED.value:
                     await runtime.finish(None, via_recorder=False)
                 else:
+                    await runtime.source_connected(False)
                     self._start(runtime)
             except Exception:
                 logger.exception("ingest.recover_failed")
@@ -201,11 +202,12 @@ async def _attach(websocket: WebSocket, session_id: uuid.UUID) -> IngestSession 
         await websocket.close(code=CLOSE_ENDED)
         return None
     previous = registry.sockets.get(session_id)
+    registry.sockets[session_id] = websocket
     if previous is not None:
         with contextlib.suppress(Exception):
             await previous.close(code=CLOSE_REPLACED)
-    registry.sockets[session_id] = websocket
     runtime.send = _sender(websocket)
+    await runtime.source_connected(True)
     await runtime.send(
         {"type": "hello_ack", "next_seq": runtime.spool.contiguous + 1, "status": runtime.status}
     )
@@ -235,3 +237,5 @@ async def record(websocket: WebSocket, session_id: uuid.UUID) -> None:
         if registry.sockets.get(session_id) is websocket:
             registry.sockets.pop(session_id, None)
             runtime.send = None
+            if not runtime.finished:
+                await runtime.source_connected(False)

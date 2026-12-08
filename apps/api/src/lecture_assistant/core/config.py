@@ -78,6 +78,9 @@ class Settings(BaseSettings):
     asr_replay_script: Path | None = None
     whisper_model: str = "large-v3-turbo"
     whisper_device: Literal["auto", "cuda", "cpu"] = "auto"
+    live_stream_maxlen: int = Field(default=20_000, ge=1, le=1_000_000)
+    live_stream_ttl_seconds: int = Field(default=86_400, ge=60)
+    live_publish_timeout_seconds: float = Field(default=0.25, ge=0.01, le=5)
 
     @property
     def auth_issuer(self) -> str:

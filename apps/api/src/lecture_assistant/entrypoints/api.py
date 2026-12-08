@@ -18,7 +18,9 @@ from lecture_assistant.core.config import Settings, get_settings
 from lecture_assistant.core.ratelimit import RateLimiter, RedisRateLimiter
 from lecture_assistant.courses.router import router as courses_router
 from lecture_assistant.lectures.router import router as lectures_router
+from lecture_assistant.live.events import EventBroker, RedisEventBroker
 from lecture_assistant.live.router import router as live_router
+from lecture_assistant.live.sse import router as live_sse_router
 
 
 def create_app(
@@ -27,6 +29,7 @@ def create_app(
     auth_provider: AuthProvider | None = None,
     token_verifier: TokenVerifier | None = None,
     rate_limiter: RateLimiter | None = None,
+    event_broker: EventBroker | None = None,
 ) -> FastAPI:
     """Build the api process. Tests inject fakes for Supabase Auth and Redis."""
     settings = settings or get_settings()
@@ -51,10 +54,22 @@ def create_app(
         app.state.closers.append(redis.aclose)
         rate_limiter = RedisRateLimiter(redis)
 
+    if event_broker is None:
+        events_redis = Redis.from_url(
+            settings.redis_url, socket_connect_timeout=1, socket_timeout=3
+        )
+        app.state.closers.append(events_redis.aclose)
+        event_broker = RedisEventBroker(
+            events_redis,
+            maxlen=settings.live_stream_maxlen,
+            ttl_seconds=settings.live_stream_ttl_seconds,
+        )
+
     app.state.auth_provider = auth_provider
     app.state.token_verifier = token_verifier
     app.state.rate_limiter = rate_limiter
     app.state.role_cache = RoleCache(settings.roles_cache_seconds)
+    app.state.event_broker = event_broker
 
     app.include_router(auth_router)
     app.include_router(admin_router)
@@ -62,4 +77,5 @@ def create_app(
     app.include_router(courses_router)
     app.include_router(lectures_router)
     app.include_router(live_router)
+    app.include_router(live_sse_router)
     return app

@@ -27,6 +27,11 @@ export function createAnalytics(options: AnalyticsOptions) {
   let queue: EventIn[] = [];
   let inFlight: Promise<void> | null = null;
 
+  function forget(batch: EventIn[]) {
+    const sent = new Set(batch.map((event) => event.event_id));
+    queue = queue.filter((event) => !sent.has(event.event_id));
+  }
+
   function track(
     name: string,
     properties: EventProps = {},
@@ -49,7 +54,9 @@ export function createAnalytics(options: AnalyticsOptions) {
       const batch = queue.slice(0, MAX_BATCH);
       const { response } = await client.POST("/api/v1/events", { body: { events: batch } });
       if (!response.ok && response.status !== 422) return; // keep them for the next try
-      queue = queue.slice(batch.length);
+      // A beacon may have drained this batch while the request was in flight.
+      // Remove only acknowledged IDs, preserving events queued in the meantime.
+      forget(batch);
     }
   }
 
@@ -69,7 +76,7 @@ export function createAnalytics(options: AnalyticsOptions) {
       const batch = queue.slice(0, MAX_BATCH);
       const body = JSON.stringify({ access_token: token, events: batch });
       if (!beacon(beaconUrl, new Blob([body], { type: "text/plain" }))) return;
-      queue = queue.slice(batch.length);
+      forget(batch);
     }
   }
 

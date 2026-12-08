@@ -17,6 +17,7 @@ from starlette.websockets import WebSocketDisconnect
 
 from lecture_assistant.core.config import Settings
 from lecture_assistant.entrypoints.ingest import create_app as create_ingest_app
+from lecture_assistant.live.events import MemoryEventBroker
 from lecture_assistant.live.models import AudioChunk, RecordingSession
 from lecture_assistant.live.spool import MAX_SEQ
 from lecture_assistant.transcripts.models import TranscriptSegment
@@ -44,7 +45,7 @@ def ingest_settings(tmp_path: Path, settings: Settings) -> Settings:
 
 @pytest.fixture
 def ingest(ingest_settings: Settings, db: AsyncSession) -> Iterator[TestClient]:
-    app: FastAPI = create_ingest_app(ingest_settings)
+    app: FastAPI = create_ingest_app(ingest_settings, event_broker=MemoryEventBroker())
     app.state.ingest.tick_seconds = 0.05
     with TestClient(app) as test_client:
         yield test_client

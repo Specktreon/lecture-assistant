@@ -12,6 +12,7 @@ import logging
 import uuid
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -22,6 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from lecture_assistant.ai.asr import FRAME_MS, AsrEvent, AsrStream, StreamingASR
 from lecture_assistant.analytics.service import now_utc
 from lecture_assistant.audit.service import record_audit
+from lecture_assistant.live.events import EventBroker
 from lecture_assistant.live.models import (
     OPEN_STATUSES,
     AudioChunk,
@@ -38,6 +40,7 @@ logger = logging.getLogger(__name__)
 Send = Callable[[dict[str, Any]], Awaitable[None]]
 ASR_BATCH_FRAMES = 10  # feed at most 1 s at a time so partials stay timely
 MAX_ASR_BACKOFF = 10.0
+SOURCE_STATUS_REFRESH_SECONDS = 15.0
 
 
 @dataclass
@@ -47,6 +50,8 @@ class IngestDeps:
     asr: StreamingASR
     spool_dir: Path
     drain_seconds: float = 60.0  # at stop, how long recognition may take to catch up
+    events: EventBroker | None = None
+    publish_timeout_seconds: float = 0.25
 
 
 @dataclass
@@ -56,6 +61,7 @@ class IngestSession:
     transcript_id: uuid.UUID
     language: str
     started_by: uuid.UUID | None
+    started_at: datetime
     status: str
     deps: IngestDeps
     spool: Spool
@@ -77,6 +83,14 @@ class IngestSession:
     # At stop, recognise up to here even across lost frames (they read as silence).
     _drain_until: int = -1
     _finish_task: "asyncio.Task[dict[str, Any]] | None" = None
+    _event_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
+    _status_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
+    _publish_retry_at: float = 0
+    _published_status: str | None = None
+    _published_status_at: float = 0
+    _source_connected: bool = False
+    _asr_reconnecting: bool = False
+    _published_capture_gaps: int = 0
 
     # --- Loading ---------------------------------------------------------------------
 
@@ -115,6 +129,7 @@ class IngestSession:
                 transcript_id=transcript.id,
                 language=row.language,
                 started_by=row.started_by,
+                started_at=row.started_at,
                 status=row.status,
                 deps=deps,
                 spool=await asyncio.to_thread(Spool.open, deps.spool_dir / str(session_id)),
@@ -125,6 +140,7 @@ class IngestSession:
             )
         runtime.asr_cursor = runtime.last_final_end_ms // FRAME_MS
         runtime._persisted_last_seq = runtime.spool.contiguous
+        runtime._published_capture_gaps = len(runtime.capture_gaps)
         runtime._asr_task = asyncio.create_task(runtime._asr_loop())
         runtime._wake.set()
         return runtime
@@ -212,6 +228,8 @@ class IngestSession:
                 raise
             except Exception:
                 logger.exception("asr.failed", extra={"recording_session_id": str(self.session_id)})
+                self._asr_reconnecting = True
+                await self.publish_status()
                 await self._notify({"type": "warning", "code": "asr_reconnecting"})
                 async with self._stream_lock:
                     if self._stream is not None:
@@ -234,6 +252,9 @@ class IngestSession:
                 end = min(self._recognisable(), chunk_end, start + ASR_BATCH_FRAMES - 1)
                 pcm, _missing = await asyncio.to_thread(self.spool.read, start, end)
                 events = await self._stream.feed(pcm)
+                if self._asr_reconnecting:
+                    self._asr_reconnecting = False
+                    await self.publish_status()
                 # The cursor promises that these frames' finals are committed.
                 # Stop/pause must not flush or cancel a feed while its database
                 # transaction is still in flight.
@@ -256,6 +277,14 @@ class IngestSession:
             if not event.text.strip():
                 continue
             if not event.final:
+                await self.publish(
+                    "segment.partial",
+                    {
+                        "pid": f"{self.session_id}:{event.start_ms}",
+                        "text": event.text,
+                        "start_ms": event.start_ms,
+                    },
+                )
                 await self._notify(
                     {"type": "partial", "text": event.text, "start_ms": event.start_ms}
                 )
@@ -304,6 +333,17 @@ class IngestSession:
                 await db.commit()
             self.next_segment_seq = max(self.next_segment_seq, seq + 1)
             self.last_final_end_ms = max(self.last_final_end_ms, event.end_ms)
+            if existing is None:
+                await self.publish(
+                    "segment.final",
+                    {
+                        "recording_session_id": str(self.session_id),
+                        "seq": seq,
+                        "text": text,
+                        "start_ms": event.start_ms,
+                        "end_ms": event.end_ms,
+                    },
+                )
             await self._notify(
                 {
                     "type": "final",
@@ -319,6 +359,60 @@ class IngestSession:
             return
         with contextlib.suppress(Exception):  # the phone may have just disconnected
             await self.send(message)
+
+    async def publish(self, event: str, data: dict[str, Any]) -> bool:
+        """Best effort fan-out. A Redis outage never holds up the audio archive.
+
+        A short timeout and cooldown bound failure cost even for a long list of
+        gaps. Durable finals/gaps remain recoverable in the API's DB snapshots.
+        """
+        if self.deps.events is None:
+            return False
+        async with self._event_lock:
+            loop = asyncio.get_running_loop()
+            if loop.time() < self._publish_retry_at:
+                return False
+            try:
+                async with asyncio.timeout(self.deps.publish_timeout_seconds):
+                    await self.deps.events.append(
+                        self.lecture_id, event, {"session_id": str(self.session_id), **data}
+                    )
+            except Exception:
+                self._publish_retry_at = loop.time() + 5
+                # Never include exception strings: providers may echo transcript text.
+                logger.warning(
+                    "live.publish_unavailable", extra={"recording_session_id": str(self.session_id)}
+                )
+                return False
+            else:
+                return True
+
+    async def publish_status(self) -> None:
+        async with self._status_lock:
+            status = self.status
+            if status == RecordingStatus.LIVE.value and (
+                not self._source_connected or self._asr_reconnecting
+            ):
+                status = "reconnecting_source"
+            now = asyncio.get_running_loop().time()
+            if (
+                status == self._published_status
+                and now - self._published_status_at < SOURCE_STATUS_REFRESH_SECONDS
+            ):
+                return
+            if await self.publish(
+                "status",
+                {
+                    "status": status,
+                    "session_started_us": int(self.started_at.timestamp() * 1_000_000),
+                },
+            ):
+                self._published_status = status
+                self._published_status_at = now
+
+    async def source_connected(self, connected: bool) -> None:
+        self._source_connected = connected
+        await self.publish_status()
 
     # --- Status ----------------------------------------------------------------------
 
@@ -341,6 +435,14 @@ class IngestSession:
             if status == RecordingStatus.PAUSED.value and previous == RecordingStatus.LIVE.value:
                 await self.flush_asr()
             await self._notify({"type": "status", "status": status})
+        if status != RecordingStatus.ENDED.value:
+            await self.publish_status()
+        # Capture gap metadata is committed above before it is sent to students.
+        while self._published_capture_gaps < len(self.capture_gaps):
+            gap = self.capture_gaps[self._published_capture_gaps]
+            if not await self.publish("gap", gap):
+                break
+            self._published_capture_gaps += 1
         return status
 
     async def finish(self, last_seq: int | None, *, via_recorder: bool) -> dict[str, Any]:
@@ -376,10 +478,11 @@ class IngestSession:
             for index in range(chunk_of(last) + 1):
                 if index not in self.sealed:
                     await self._seal(index, min((index + 1) * CHUNK_FRAMES - 1, last))
-        gaps = [
+        network_gaps = [
             {"from_ms": a * FRAME_MS, "to_ms": (b + 1) * FRAME_MS, "kind": "network"}
             for a, b in self.spool.missing_ranges(last)
-        ] + self.capture_gaps
+        ]
+        gaps = network_gaps + self.capture_gaps
         duration_ms = (last + 1) * FRAME_MS
         async with self.deps.sessionmaker() as db:
             row = await db.get(RecordingSession, self.session_id)
@@ -408,6 +511,11 @@ class IngestSession:
                     )
                 await db.commit()
         await asyncio.to_thread(self.spool.destroy)
+        self.status = RecordingStatus.ENDED.value
+        for gap in network_gaps + self.capture_gaps[self._published_capture_gaps :]:
+            if not await self.publish("gap", gap):
+                break
+        await self.publish_status()
         return {"type": "stopped", "duration_ms": duration_ms, "gaps": gaps}
 
     async def close(self) -> None:

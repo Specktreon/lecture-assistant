@@ -336,7 +336,8 @@
       "startRequired": "Enter the start date and time.",
       "endBeforeStart": "The end must be after the start."
     },
-    "record": "Record"
+    "record": "Record",
+    "watchLive": "Watch live"
   },
   "recorder": {
     "demo": "Demo transcript: sample sentences appear while audio is recorded.",
@@ -385,6 +386,45 @@
       "wakeUnavailable": "Screen wake lock is unavailable. Keep the screen awake manually.",
       "bufferFailed": "Audio could not be saved on this device. Recording capture has paused; stop the recording and check available storage.",
       "asrUnavailable": "Live recognition is temporarily unavailable. Captured audio continues to be saved."
+    }
+  },
+  "live": {
+    "title": "Live transcript",
+    "loading": "Loading live lecture…",
+    "back": "Back to lecture",
+    "unreviewed": "Live — unreviewed",
+    "spokenLanguage": "Spoken language: {language}. Original transcript.",
+    "demo": "Demo transcript: these are sample sentences, not recognized speech.",
+    "gap": "An audio interruption was detected. Some speech may be missing.",
+    "fontSize": "Font size",
+    "lineSpacing": "Line spacing",
+    "font": {
+      "normal": "Normal",
+      "large": "Large",
+      "largest": "Largest"
+    },
+    "spacing": {
+      "compact": "Compact",
+      "roomy": "Roomy",
+      "wide": "Wide"
+    },
+    "timeline": "Timestamps show time within each recording and restart when a new recording begins.",
+    "recordingTime": "Recording time {time}",
+    "empty": "Speech will appear here when recording starts.",
+    "partial": "Speech being recognized",
+    "jump": "Jump to live",
+    "source": {
+      "waiting": "Waiting for the teacher to start recording.",
+      "live": "The lecture is live.",
+      "paused": "The teacher paused recording.",
+      "ended": "The recording has ended.",
+      "reconnecting_source": "The recording source is reconnecting. Audio may be delayed."
+    },
+    "connection": {
+      "connecting": "Connecting to the live lecture…",
+      "connected": "Connected to the live lecture.",
+      "reconnecting": "Your connection was interrupted. Reconnecting…",
+      "failed": "Access to this live lecture is no longer available."
     }
   }
 }

@@ -86,6 +86,24 @@ processes. `make stop` preserves it; `docker compose down -v` deliberately remov
 Back up this data together with Postgres. See ADRs [0016](docs/adr/0016-recording-sessions-and-ingest-protocol.md),
 [0017](docs/adr/0017-local-audio-storage.md) and [0018](docs/adr/0018-local-whisper-and-replay-asr.md).
 
+## Follow a lecture live
+
+Enrolled students open a lecture and choose **Watch live**. The live page shows the
+original spoken language, finalized lines and a changing partial line, with a clear
+**Live — unreviewed** label. Font size and line spacing are adjustable. Scrolling up
+pauses automatic following; **Jump to live** returns to the newest speech.
+
+The page reconnects and fills missing transcript lines after a network interruption.
+It distinguishes the viewer's connection from an interrupted recording source and
+shows when the teacher pauses or ends recording. Removing enrollment, disabling an
+account or archiving the course ends existing live access within the periodic access
+check interval (15 seconds); new requests are checked immediately.
+
+API and ingest must share `REDIS_URL`. Live events use bounded Redis Streams; durable
+finals remain in Postgres and snapshots repair missed/expired events. Settings in
+`.env.example` control the 20,000-event limit, 24-hour expiry and bounded ingest
+publication timeout. See [ADR 0019](docs/adr/0019-student-live-delivery.md).
+
 ## Check
 
 ```bash
@@ -93,9 +111,11 @@ make lint typecheck test
 ```
 
 API tests need a Postgres 17 database: set `TEST_DATABASE_URL` (CI uses a service
-container; without it, database tests are skipped locally).
+container; without it, database tests are skipped locally). Set `TEST_REDIS_URL` to a
+disposable Valkey/Redis database to include the real stream replay and fan-out tests;
+CI supplies both services.
 
-End-to-end journeys (sign-up, invitation, access control, courses, lectures and recording)
+End-to-end journeys (sign-up, invitation, access control, courses, recording and live viewing)
 need the local Supabase stack and Redis running and a seeded admin:
 
 ```bash
@@ -108,5 +128,21 @@ microphone or Whisper model is needed. Stop existing API/ingest processes before
 run so Playwright can configure the replay engine. Override `E2E_API_URL` and
 `E2E_INGEST_URL` together when the default ports are unavailable.
 
-Student live delivery (SSE), final transcript correction/publication, translation and
-AI study materials follow in later milestones; Milestone E covers teacher recording.
+To exercise 300 real HTTP viewers, use a disposable enrolled student's or course
+staff's access token in the environment:
+
+```bash
+LIVE_LOAD_TOKEN=... uv --directory apps/api run python scripts/load_live.py \
+  --lecture-id <lecture-uuid> --clients 300 --seconds 30
+```
+
+Wait for `ready_viewers`, then start recording. The tool ramps connections, measures
+after all viewers have received a snapshot, and exits nonzero if any connection fails
+or a viewer receives no finalized line. It prints counts and delivery latency without
+printing credentials or transcript text. Redis-to-viewer latency excludes ASR time.
+The local 10-second smoke run delivered two finalized lines to each of 300 viewers,
+with no failures/duplicates and about 39 ms p95 delivery latency. Longer device/model
+tests are still required for lecture-day capacity and end-to-end speech latency.
+
+Final transcript correction/publication, translation and AI study materials follow in
+later milestones. Milestones E and F cover recording and original-language live delivery.
