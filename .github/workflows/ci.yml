@@ -183,6 +183,47 @@ jobs:
             exit 1
           fi
 
+  docker:
+    name: Docker (unprivileged persistent recording storage)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Validate Compose and build the replay image
+        run: |
+          docker compose -f infra/docker-compose.yml config --quiet
+          docker build --tag lecture-assistant:ci apps/api
+      - name: Write recordings as the app user
+        run: |
+          docker volume create recording-data-ci
+          docker run --rm -i -v recording-data-ci:/app/.data lecture-assistant:ci python - <<'PY'
+          import asyncio
+          from pathlib import Path
+          from lecture_assistant.ai.asr import FRAME_BYTES
+          from lecture_assistant.live.spool import Spool
+          from lecture_assistant.live.storage import LocalAudioStore, wav_bytes
+
+          spool = Spool.open(Path('.data/spool/smoke'))
+          spool.write(0, bytes(FRAME_BYTES))
+          spool.close()
+          asyncio.run(LocalAudioStore(Path('.data/audio')).put('smoke.wav', wav_bytes(bytes(FRAME_BYTES))))
+          PY
+      - name: Recover recordings in a replacement container
+        run: |
+          docker run --rm -i -v recording-data-ci:/app/.data lecture-assistant:ci python - <<'PY'
+          import asyncio
+          from pathlib import Path
+          from lecture_assistant.ai.asr import FRAME_BYTES
+          from lecture_assistant.live.spool import Spool
+          from lecture_assistant.live.storage import LocalAudioStore, wav_bytes
+
+          spool = Spool.open(Path('.data/spool/smoke'))
+          assert spool.contiguous == 0
+          assert spool.read(0, 0) == (bytes(FRAME_BYTES), 0)
+          spool.close()
+          stored = asyncio.run(LocalAudioStore(Path('.data/audio')).get('smoke.wav'))
+          assert stored == wav_bytes(bytes(FRAME_BYTES))
+          PY
+
   secrets:
     name: Secret scan
     runs-on: ubuntu-latest
