@@ -27,6 +27,7 @@ function staffView(overrides: Partial<TranscriptView> = {}): TranscriptView {
     can_edit: true,
     has_more: false,
     audio_deleted: false,
+    translating: false,
     segments: [
       {
         seq: 0,
@@ -304,6 +305,62 @@ describe("TranscriptPage", () => {
     expect(api.calls.some((call) => call.path.includes("lang=en"))).toBe(true);
     await user.click(screen.getByLabelText("Hide the original"));
     expect(screen.queryByText("Deuxième phrase.")).toBeNull();
+  });
+
+  async function readInEnglish(translating: boolean) {
+    const user = userEvent.setup();
+    const student = staffView({
+      can_edit: false,
+      published_at: "2026-12-08T12:00:00Z",
+      processing: null,
+      recordings: [],
+    });
+    setup({
+      "GET /api/v1/languages": () => ({
+        body: {
+          items: [
+            {
+              code: "fr",
+              name: "French",
+              native_name: "Français",
+              rtl: false,
+              enabled_for_live: true,
+            },
+            {
+              code: "en",
+              name: "English",
+              native_name: "English",
+              rtl: false,
+              enabled_for_live: true,
+            },
+          ],
+        },
+      }),
+      [`GET ${BASE}`]: (call) => ({
+        body: call.path.includes("lang=en")
+          ? {
+              ...student,
+              translating,
+              translations: [{ seq_from: 0, seq_to: 0, lang: "en", text: "Hello all." }],
+            }
+          : student,
+      }),
+    });
+    await user.selectOptions(await screen.findByLabelText("Read in"), "en");
+  }
+
+  it("says when the chosen language is still being translated", async () => {
+    await readInEnglish(true);
+
+    expect(await screen.findByText(/still being translated into English/)).toBeInTheDocument();
+  });
+
+  it("says how many lines have no translation once translation is over", async () => {
+    await readInEnglish(false);
+
+    expect(
+      await screen.findByText("1 line has no English translation. The original is shown instead."),
+    ).toBeInTheDocument();
   });
 
   it("says how long the audio is kept and deletes it on request", async () => {

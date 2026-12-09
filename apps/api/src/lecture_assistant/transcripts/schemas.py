@@ -84,6 +84,9 @@ class TranscriptView(BaseModel):
     # Some audio of this lecture was deleted (by retention or a teacher).
     audio_deleted: bool = False
     translations: list[TranslationOut] = Field(default_factory=list)
+    # With `lang`: the transcript is still being translated (a job is waiting or
+    # running), so lines without a translation may get one soon.
+    translating: bool = False
 
 
 class CorrectSegmentRequest(BaseModel):

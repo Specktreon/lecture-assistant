@@ -113,6 +113,7 @@ const transcript = (): TranscriptView => ({
   can_edit: false,
   has_more: false,
   audio_deleted: false,
+  translating: false,
   segments: [
     { seq: 0, start_ms: 61_000, end_ms: 62_000, text: "a", recording_session_id: null },
     { seq: 1, start_ms: 125_000, end_ms: 126_000, text: "b", recording_session_id: null },

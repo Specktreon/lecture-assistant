@@ -480,7 +480,9 @@
     "audioDeleteConfirm": "Supprimer définitivement l’audio ? La séance ne pourra plus être transcrite à nouveau.",
     "audioDeleteYes": "Supprimer l’enregistrement",
     "audioDeleteNo": "Le garder",
-    "audioDeleted": "L’enregistrement de cette séance a été supprimé. La transcription reste."
+    "audioDeleted": "L’enregistrement de cette séance a été supprimé. La transcription reste.",
+    "translating": "La transcription est en cours de traduction en {language}. Les lignes apparaissent dès qu’elles sont prêtes ; la page se met à jour toute seule.",
+    "untranslated": "{count, plural, one {# ligne n’a} other {# lignes n’ont}} pas de traduction en {language}. L’original s’affiche à la place."
   },
   "materials": {
     "title": "Supports d’étude",

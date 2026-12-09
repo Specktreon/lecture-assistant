@@ -2489,6 +2489,11 @@ export interface components {
       audio_deleted: boolean;
       /** Translations */
       translations?: components["schemas"]["TranslationOut"][];
+      /**
+       * Translating
+       * @default false
+       */
+      translating: boolean;
     };
     /**
      * TranslationOut

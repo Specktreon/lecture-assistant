@@ -57,8 +57,18 @@ export function useTranscript(lectureId: string, lang?: string) {
       }
       return view!;
     },
-    refetchInterval: (query) => (isProcessing(query.state.data) ? POLL_MS : false),
+    // Also polls while the chosen language is still being translated.
+    refetchInterval: (query) =>
+      isProcessing(query.state.data) || (lang && query.state.data?.translating) ? POLL_MS : false,
   });
+}
+
+/** How many lines have no translation in the view's language (none asked: 0). */
+export function untranslatedLines(view: TranscriptView): number {
+  const units = view.translations ?? [];
+  return view.segments.filter(
+    (line) => !units.some((unit) => unit.seq_from <= line.seq && line.seq <= unit.seq_to),
+  ).length;
 }
 
 export function isProcessing(view: TranscriptView | undefined): boolean {

@@ -29,6 +29,7 @@ import {
   isProcessing,
   isUncertain,
   transcriptKey,
+  untranslatedLines,
   useTranscript,
 } from "@/lib/transcripts";
 
@@ -106,6 +107,9 @@ export function TranscriptPage({ lectureId }: { lectureId: string }) {
           onHideOriginal={target ? setHideOriginal : undefined}
         />
       )}
+      {target && transcript.data.segments.length > 0 && (
+        <TranslationStatus view={transcript.data} language={target.native_name} />
+      )}
       <TranscriptBody
         lectureId={lectureId}
         view={transcript.data}
@@ -113,6 +117,17 @@ export function TranscriptPage({ lectureId }: { lectureId: string }) {
       />
     </div>
   );
+}
+
+/** Says why some lines show no translation, instead of a silent mix of languages. */
+function TranslationStatus({ view, language }: { view: TranscriptView; language: string }) {
+  const t = useTranslations("transcript");
+  const missing = untranslatedLines(view);
+  if (view.translating) {
+    return <Alert>{t("translating", { language })}</Alert>;
+  }
+  if (missing === 0) return null;
+  return <Alert>{t("untranslated", { count: missing, language })}</Alert>;
 }
 
 interface Reading {

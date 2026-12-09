@@ -15,7 +15,12 @@ from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from lecture_assistant.ai.translate import PROMPT_VERSION, Translator, same_language
+from lecture_assistant.ai.translate import (
+    PROMPT_VERSION,
+    TranslationError,
+    Translator,
+    same_language,
+)
 from lecture_assistant.core.models import Language
 from lecture_assistant.jobs.service import JobDeferred
 from lecture_assistant.lectures.models import Lecture
@@ -99,6 +104,10 @@ async def drop_units_over(db: AsyncSession, transcript_id: uuid.UUID, seq: int) 
     )
 
 
+class TranslationIncompleteError(Exception):
+    """Some sentences could not be translated; the job retries only those."""
+
+
 @dataclass(frozen=True)
 class TranslateResult:
     transcript_id: uuid.UUID | None
@@ -117,7 +126,9 @@ async def translate_transcript(
 
     Idempotent: units that no longer match a sentence (after a correction changed the
     punctuation) are removed, existing ones are kept. Raises `JobDeferred` while the
-    lecture is being recorded (the live pass translates then)."""
+    lecture is being recorded (the live pass translates then). A sentence the model
+    fails to translate is skipped, so one bad answer never blocks the rest of the
+    lecture; `TranslationIncompleteError` at the end makes the job retry the gaps."""
     async with sessionmaker() as db:
         if await db.scalar(
             select(RecordingSession.id).where(
@@ -163,16 +174,24 @@ async def translate_transcript(
         transcript_id = transcript.id
 
     translated = 0
+    failed = 0
     for language in targets:
         for index, sentence in enumerate(sentences):
             if (language, sentence.seq_from) in done:
                 continue
-            text = await translator.translate(
-                sentence.text,
-                source=source,
-                target=language,
-                context=context_for(sentences, index),
-            )
+            try:
+                text = await translator.translate(
+                    sentence.text,
+                    source=source,
+                    target=language,
+                    context=context_for(sentences, index),
+                )
+            except TranslationError as exc:
+                failed += 1
+                logger.warning(
+                    "translation.sentence_failed", extra={"language": language, "error": str(exc)}
+                )
+                continue
             async with sessionmaker() as db:
                 await store_unit(
                     db, transcript_id, language, sentence, text=text, model=translator.model
@@ -181,8 +200,15 @@ async def translate_transcript(
             translated += 1
     logger.info(
         "translation.transcript_done",
-        extra={"translated": translated, "removed": len(stale), "languages": len(targets)},
+        extra={
+            "translated": translated,
+            "failed": failed,
+            "removed": len(stale),
+            "languages": len(targets),
+        },
     )
+    if failed:
+        raise TranslationIncompleteError(f"{failed} sentences")
     return TranslateResult(transcript_id, translated, len(stale))
 
 

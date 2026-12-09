@@ -83,6 +83,7 @@ async def startup(ctx: dict[str, Any]) -> None:
         translator=build_translator(settings),
         sentence_max_ms=settings.sentence_max_ms,
         llm=build_llm(settings),
+        yield_to_live=settings.jobs_yield_to_live,
     )
     logger.info("worker.started")
 

@@ -7116,6 +7116,11 @@
             },
             "type": "array",
             "title": "Translations"
+          },
+          "translating": {
+            "type": "boolean",
+            "title": "Translating",
+            "default": false
           }
         },
         "type": "object",

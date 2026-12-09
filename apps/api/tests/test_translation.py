@@ -3,18 +3,18 @@
 import asyncio
 import os
 import uuid
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Sequence
 from pathlib import Path
 
 import httpx
 import pytest
 from fastapi import FastAPI
 from redis.asyncio import Redis
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from lecture_assistant.ai.replay import ReplayASR, ReplayBatchASR
-from lecture_assistant.ai.translate import FakeTranslator
+from lecture_assistant.ai.translate import FakeTranslator, TranslationError
 from lecture_assistant.jobs import service
 from lecture_assistant.jobs.models import JobKind, ProcessingJob
 from lecture_assistant.jobs.runner import JobDeps, run_due, run_one
@@ -197,6 +197,91 @@ async def test_transcript_reads_in_a_language(
     unknown = await client.get(url, params={"lang": "xx"}, headers=w.student.headers)
     assert unknown.status_code == 422
     assert unknown.json()["type"].endswith("unknown-language")
+
+
+class FlakyTranslator(FakeTranslator):
+    """Fails one sentence in one language until `heal()` (a model's wrong-script answer)."""
+
+    def __init__(self, bad_text: str, bad_language: str) -> None:
+        super().__init__()
+        self.bad = (bad_text, bad_language)
+
+    def heal(self) -> None:
+        self.bad = ("", "")
+
+    async def translate(
+        self, text: str, *, source: str, target: str, context: Sequence[str] = ()
+    ) -> str:
+        if (text, target) == self.bad:
+            self.calls.append((text, source, target, tuple(context)))
+            raise TranslationError("wrong-script")
+        return await super().translate(text, source=source, target=target, context=context)
+
+
+async def test_one_bad_sentence_does_not_block_the_rest(
+    client: httpx.AsyncClient,
+    db: AsyncSession,
+    make_user: MakeUser,
+    ingest_deps: IngestDeps,
+    job_deps: JobDeps,
+) -> None:
+    ingest_deps.translator = None
+    flaky = FlakyTranslator(SCRIPT[1].text, "ar")
+    job_deps.translator = flaky
+    w, lecture_id, _session = await recorded_lecture(client, make_user, ingest_deps)
+
+    await run_due(job_deps)
+
+    final = await current(db, lecture_id)
+    rows = await units(db, final.id)
+    # Every other sentence and every other language is translated.
+    assert len(rows) == len(SCRIPT) * len(TARGETS) - 1
+    assert (1, "ar") not in {(row.seq_from, row.language) for row in rows}
+    job = await db.scalar(
+        select(ProcessingJob)
+        .where(ProcessingJob.kind == JobKind.TRANSLATE_TRANSCRIPT.value)
+        .execution_options(populate_existing=True)
+    )
+    assert job is not None
+    assert (job.status, job.last_error) == ("pending", "TranslationIncompleteError")
+    url = f"/api/v1/lectures/{lecture_id}/transcript"
+    body = (await client.get(url, params={"lang": "ar"}, headers=w.teacher.headers)).json()
+    assert body["translating"] is True
+
+    # The retry asks only for the missing sentence.
+    flaky.heal()
+    calls = len(flaky.calls)
+    await db.execute(
+        update(ProcessingJob).where(ProcessingJob.id == job.id).values(run_after=func.now())
+    )
+    await db.commit()
+    await run_due(job_deps)
+
+    assert len(await units(db, final.id)) == len(SCRIPT) * len(TARGETS)
+    assert [call[:3] for call in flaky.calls[calls:]] == [(SCRIPT[1].text, "fr", "ar")]
+    body = (await client.get(url, params={"lang": "ar"}, headers=w.teacher.headers)).json()
+    assert body["translating"] is False
+
+
+async def test_jobs_wait_while_any_lecture_is_live(
+    client: httpx.AsyncClient,
+    db: AsyncSession,
+    make_user: MakeUser,
+    ingest_deps: IngestDeps,
+    job_deps: JobDeps,
+) -> None:
+    ingest_deps.translator = None
+    await recorded_lecture(client, make_user, ingest_deps)
+    other = await World.build(client, make_user)
+    await recording(client, other)  # another lecture is being recorded right now
+    job_deps.yield_to_live = True
+
+    assert await run_due(job_deps) == 0
+    pending = await db.scalar(select(func.count()).where(ProcessingJob.status == "pending"))
+    assert pending == 1  # the final transcript waits, untouched
+
+    job_deps.yield_to_live = False
+    assert await run_due(job_deps) == 3
 
 
 # --- Live ------------------------------------------------------------------------------

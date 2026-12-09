@@ -480,7 +480,9 @@
     "audioDeleteConfirm": "Delete the audio for good? The lecture can no longer be transcribed again.",
     "audioDeleteYes": "Delete the recording",
     "audioDeleteNo": "Keep it",
-    "audioDeleted": "The recording of this lecture has been deleted. The transcript stays."
+    "audioDeleted": "The recording of this lecture has been deleted. The transcript stays.",
+    "translating": "The transcript is still being translated into {language}. Lines appear as soon as they are ready; this page refreshes by itself.",
+    "untranslated": "{count, plural, one {# line has} other {# lines have}} no {language} translation. The original is shown instead."
   },
   "materials": {
     "title": "Study materials",

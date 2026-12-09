@@ -15,7 +15,7 @@ from lecture_assistant.analytics.service import now_utc, record_server_event
 from lecture_assistant.audit.service import record_audit
 from lecture_assistant.core.deps import DbSession, SettingsDep
 from lecture_assistant.core.errors import ConflictError, NotFoundError
-from lecture_assistant.jobs.models import JobKind
+from lecture_assistant.jobs.models import JobKind, JobStatus
 from lecture_assistant.jobs.service import enqueue, latest_job
 from lecture_assistant.lectures.router import UnknownLanguageError
 from lecture_assistant.lectures.service import LectureScope, lecture_scope
@@ -137,6 +137,11 @@ async def get_transcript(
     page = rows[:limit]
     if lang is not None and transcript is not None and page:
         view.translations = await units_for(db, transcript.id, lang, page[0].seq, page[-1].seq)
+        job = await latest_job(db, lecture.id, JobKind.TRANSLATE_TRANSCRIPT)
+        view.translating = job is not None and job.status in {
+            JobStatus.PENDING.value,
+            JobStatus.RUNNING.value,
+        }
     if staff:
         job = await latest_job(db, lecture.id, JobKind.FINAL_TRANSCRIPT)
         if job is not None:

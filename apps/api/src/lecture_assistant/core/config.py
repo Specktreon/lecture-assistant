@@ -84,6 +84,9 @@ class Settings(BaseSettings):
     jobs_poll_seconds: int = Field(default=10, ge=1, le=300)
     jobs_stale_seconds: int = Field(default=3 * 3600, ge=60)
     jobs_max_attempts: int = Field(default=3, ge=1, le=10)
+    # Hold transcription, translation and material jobs while a lecture is live, so a
+    # single GPU serves live recognition and translation first.
+    jobs_yield_to_live: bool = True
     # Translation (ADR 0024): fake = deterministic, ollama = local LLM (free).
     translator_provider: Literal["fake", "ollama"] = "fake"
     ollama_url: str = "http://localhost:11434"
