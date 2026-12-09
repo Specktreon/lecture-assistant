@@ -779,6 +779,203 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/lectures/{lecture_id}/materials": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Materials
+     * @description Notes, summary and flashcards of a lecture.
+     */
+    get: operations["getMaterials"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/lectures/{lecture_id}/materials/notes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Save Notes
+     * @description Save the teacher's notes as a new version, based on `base_version`.
+     */
+    put: operations["saveNotes"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/lectures/{lecture_id}/materials/summary": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Save Summary */
+    put: operations["saveSummary"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/lectures/{lecture_id}/flashcards": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Create Flashcard
+     * @description A card written by the teacher; approved at once.
+     */
+    post: operations["createFlashcard"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/lectures/{lecture_id}/flashcards/{card_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Update Flashcard
+     * @description Edit a card's text, or approve or reject it.
+     */
+    patch: operations["updateFlashcard"];
+    trace?: never;
+  };
+  "/api/v1/lectures/{lecture_id}/materials/publish": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Publish Materials
+     * @description Publish the latest notes, summary and cards to the course's students. Refused
+     *     while any item flagged by the fact check is unresolved; publishing again replaces
+     *     what students see.
+     */
+    post: operations["publishMaterials"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/lectures/{lecture_id}/materials/unpublish": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Unpublish Materials */
+    post: operations["unpublishMaterials"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/lectures/{lecture_id}/materials/regenerate": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Regenerate Materials
+     * @description Generate new drafts from the current transcript. Earlier versions are kept;
+     *     unpublished cards are replaced. What students see changes only on publish.
+     */
+    post: operations["regenerateMaterials"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/lectures/{lecture_id}/flashcards/study": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Study Deck
+     * @description The published cards with this user's schedule: due and new cards first.
+     */
+    get: operations["getStudyDeck"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/lectures/{lecture_id}/flashcards/{card_id}/reviews": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Review Flashcard
+     * @description Rate a published card; returns when it is due again (ADR 0027).
+     */
+    post: operations["reviewFlashcard"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -865,6 +1062,123 @@ export interface components {
       items: components["schemas"]["AuditEntry"][];
       /** Next Before Id */
       next_before_id: number | null;
+    };
+    /** Block */
+    Block: {
+      /** Id */
+      id: string;
+      /** Text */
+      text: string;
+      /** Sources */
+      sources: number[];
+      /** Verdict */
+      verdict: ("supported" | "partial" | "unsupported") | null;
+      /** Reason */
+      reason: string | null;
+      /**
+       * Uncertain
+       * @default false
+       */
+      uncertain: boolean;
+      /**
+       * Resolved
+       * @default false
+       */
+      resolved: boolean;
+      /**
+       * Kind
+       * @default key_point
+       * @enum {string}
+       */
+      kind: "definition" | "explanation" | "example" | "formula" | "key_point" | "relationship";
+    };
+    /** BlockEdit */
+    BlockEdit: {
+      /** Id */
+      id?: string | null;
+      /**
+       * Kind
+       * @default key_point
+       * @enum {string}
+       */
+      kind: "definition" | "explanation" | "example" | "formula" | "key_point" | "relationship";
+      /** Text */
+      text: string;
+      /**
+       * Resolved
+       * @default false
+       */
+      resolved: boolean;
+    };
+    /** CardCreate */
+    CardCreate: {
+      /** Question */
+      question: string;
+      /** Answer */
+      answer: string;
+    };
+    /** CardEdit */
+    CardEdit: {
+      /** Question */
+      question?: string | null;
+      /** Answer */
+      answer?: string | null;
+      /** Status */
+      status?: ("pending" | "approved" | "rejected") | null;
+    };
+    /** CardOut */
+    CardOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Question */
+      question: string;
+      /** Answer */
+      answer: string;
+      /** Sources */
+      sources: number[];
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "pending" | "approved" | "rejected";
+      /** Verdict */
+      verdict: ("supported" | "partial" | "unsupported") | null;
+      /** Reason */
+      reason: string | null;
+      /**
+       * Ai Generated
+       * @default true
+       */
+      ai_generated: boolean;
+    };
+    /**
+     * Checked
+     * @description Fields shared by note blocks and summary points.
+     */
+    Checked: {
+      /** Id */
+      id: string;
+      /** Text */
+      text: string;
+      /** Sources */
+      sources: number[];
+      /** Verdict */
+      verdict: ("supported" | "partial" | "unsupported") | null;
+      /** Reason */
+      reason: string | null;
+      /**
+       * Uncertain
+       * @default false
+       */
+      uncertain: boolean;
+      /**
+       * Resolved
+       * @default false
+       */
+      resolved: boolean;
     };
     /** ClientInfo */
     ClientInfo: {
@@ -1055,6 +1369,23 @@ export interface components {
        */
       kind: "network" | "capture";
     };
+    /** GenerationStatus */
+    GenerationStatus: {
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "pending" | "running" | "succeeded" | "failed";
+      /** Attempts */
+      attempts: number;
+      /** Error */
+      error: string | null;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+    };
     /** HTTPValidationError */
     HTTPValidationError: {
       /** Detail */
@@ -1220,6 +1551,43 @@ export interface components {
       /** Password */
       password: string;
     };
+    /** MaterialsPublication */
+    MaterialsPublication: {
+      /** Published At */
+      published_at: string | null;
+    };
+    /**
+     * MaterialsView
+     * @description A lecture's notes, summary and flashcards.
+     *
+     *     Staff see the latest drafts with the fact check's flags; students see the version
+     *     published by the teacher, and only approved cards.
+     */
+    MaterialsView: {
+      /** Language */
+      language: string;
+      /** Published At */
+      published_at: string | null;
+      /** Can Edit */
+      can_edit: boolean;
+      notes: components["schemas"]["NotesOut"] | null;
+      summary: components["schemas"]["SummaryOut"] | null;
+      /** Cards */
+      cards: components["schemas"]["CardOut"][];
+      /**
+       * Flagged
+       * @default 0
+       */
+      flagged: number;
+      /**
+       * Pending Cards
+       * @default 0
+       */
+      pending_cards: number;
+      generation: components["schemas"]["GenerationStatus"] | null;
+      /** Model */
+      model: string | null;
+    };
     /** MeResponse */
     MeResponse: {
       /**
@@ -1255,6 +1623,46 @@ export interface components {
        * Format: date-time
        */
       scheduled_start: string;
+    };
+    /** NotesContent */
+    NotesContent: {
+      /** Sections */
+      sections: components["schemas"]["Section"][];
+    };
+    /** NotesEdit */
+    NotesEdit: {
+      /** Base Version */
+      base_version: number;
+      /** Sections */
+      sections: components["schemas"]["SectionEdit"][];
+    };
+    /** NotesOut */
+    NotesOut: {
+      /** Version */
+      version: number;
+      /**
+       * Author Type
+       * @enum {string}
+       */
+      author_type: "ai" | "teacher";
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      content: components["schemas"]["NotesContent"];
+    };
+    /** PointEdit */
+    PointEdit: {
+      /** Id */
+      id?: string | null;
+      /** Text */
+      text: string;
+      /**
+       * Resolved
+       * @default false
+       */
+      resolved: boolean;
     };
     /** ProcessingStatus */
     ProcessingStatus: {
@@ -1361,6 +1769,34 @@ export interface components {
       /** Password */
       password: string;
     };
+    /** ReviewOut */
+    ReviewOut: {
+      /**
+       * Card Id
+       * Format: uuid
+       */
+      card_id: string;
+      /**
+       * Rating
+       * @enum {string}
+       */
+      rating: "again" | "hard" | "good" | "easy";
+      /**
+       * Due At
+       * Format: date-time
+       */
+      due_at: string;
+      /** Interval Days */
+      interval_days: number;
+    };
+    /** ReviewRequest */
+    ReviewRequest: {
+      /**
+       * Rating
+       * @enum {string}
+       */
+      rating: "again" | "hard" | "good" | "easy";
+    };
     /**
      * Role
      * @enum {string}
@@ -1370,6 +1806,24 @@ export interface components {
     Roster: {
       /** Items */
       items: components["schemas"]["StudentOut"][];
+    };
+    /** Section */
+    Section: {
+      /** Id */
+      id: string;
+      /** Title */
+      title: string;
+      /** Blocks */
+      blocks: components["schemas"]["Block"][];
+    };
+    /** SectionEdit */
+    SectionEdit: {
+      /** Id */
+      id?: string | null;
+      /** Title */
+      title: string;
+      /** Blocks */
+      blocks: components["schemas"]["BlockEdit"][];
     };
     /** SegmentOut */
     SegmentOut: {
@@ -1420,6 +1874,62 @@ export interface components {
        * Format: date-time
        */
       enrolled_at: string;
+    };
+    /** StudyCard */
+    StudyCard: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Question */
+      question: string;
+      /** Answer */
+      answer: string;
+      /** Sources */
+      sources: number[];
+      /** Due At */
+      due_at: string | null;
+      /**
+       * Reps
+       * @default 0
+       */
+      reps: number;
+    };
+    /** StudyDeck */
+    StudyDeck: {
+      /** Cards */
+      cards: components["schemas"]["StudyCard"][];
+      /** Due */
+      due: number;
+    };
+    /** SummaryContent */
+    SummaryContent: {
+      /** Points */
+      points: components["schemas"]["Checked"][];
+    };
+    /** SummaryEdit */
+    SummaryEdit: {
+      /** Base Version */
+      base_version: number;
+      /** Points */
+      points: components["schemas"]["PointEdit"][];
+    };
+    /** SummaryOut */
+    SummaryOut: {
+      /** Version */
+      version: number;
+      /**
+       * Author Type
+       * @enum {string}
+       */
+      author_type: "ai" | "teacher";
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      content: components["schemas"]["SummaryContent"];
     };
     /** TeacherOut */
     TeacherOut: {
@@ -3153,6 +3663,338 @@ export interface operations {
         };
         content: {
           "audio/wav": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  getMaterials: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        lecture_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MaterialsView"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  saveNotes: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        lecture_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NotesEdit"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["NotesOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  saveSummary: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        lecture_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SummaryEdit"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SummaryOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  createFlashcard: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        lecture_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CardCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CardOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  updateFlashcard: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        card_id: string;
+        lecture_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CardEdit"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CardOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  publishMaterials: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        lecture_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MaterialsPublication"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  unpublishMaterials: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        lecture_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MaterialsPublication"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  regenerateMaterials: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        lecture_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GenerationStatus"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  getStudyDeck: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        lecture_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StudyDeck"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  reviewFlashcard: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        card_id: string;
+        lecture_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ReviewRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ReviewOut"];
         };
       };
       /** @description Validation Error */

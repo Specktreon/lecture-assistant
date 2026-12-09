@@ -119,7 +119,11 @@
     "recordingEnded": "This recording has ended. Reload to see its current state.",
     "transcriptChanged": "The transcript changed since you opened it. It has been reloaded: try again.",
     "transcriptEmpty": "There is no transcript to publish yet.",
-    "nothingToProcess": "There is no finished recording to transcribe."
+    "nothingToProcess": "There is no finished recording to transcribe.",
+    "materialsChanged": "The materials changed since you opened them. They have been reloaded: try again.",
+    "materialsEmpty": "There are no notes to publish yet.",
+    "materialsFlagged": "Some items flagged by the fact check still need a decision.",
+    "nothingToGenerate": "There is no finished transcript to generate materials from."
   },
   "roles": {
     "student": "Student",
@@ -341,7 +345,8 @@
     },
     "record": "Record",
     "watchLive": "Watch live",
-    "transcript": "Transcript"
+    "transcript": "Transcript",
+    "materials": "Notes and flashcards"
   },
   "recorder": {
     "demo": "Demo transcript: sample sentences appear while audio is recorded.",
@@ -459,5 +464,93 @@
     "saved": "Correction saved.",
     "uncertainHelp": "Underlined words may be wrong. Play the line to check them.",
     "uncertainWord": "uncertain"
+  },
+  "materials": {
+    "title": "Study materials",
+    "loading": "Loading the study materials…",
+    "notPublished": "Your teacher has not published the study materials of this lecture yet.",
+    "empty": "No study materials yet. They are drafted from the final transcript.",
+    "generating": "The AI is drafting notes, a summary and flashcards from the transcript. This page updates by itself.",
+    "failed": "The study materials could not be generated. Try generating them again.",
+    "review": "Review",
+    "aiDraft": "AI drafts, checked against the transcript. Review them before publishing.",
+    "draft": "Not published: students cannot see these materials yet.",
+    "published": "Published on {date}. Students see the version published then.",
+    "flaggedCount": "{count, plural, one {# item needs} other {# items need}} your decision before publishing: rewrite or keep each highlighted item.",
+    "publish": "Publish",
+    "republish": "Publish changes",
+    "unpublish": "Unpublish",
+    "regenerate": "Generate again",
+    "tabs": {
+      "notes": "Notes",
+      "summary": "Summary",
+      "cards": "Flashcards"
+    },
+    "noNotes": "No notes yet.",
+    "noSummary": "No summary yet.",
+    "noCards": "No flashcards yet.",
+    "source": "Transcript at {label}",
+    "kind": {
+      "key_point": "Key point",
+      "definition": "Definition",
+      "explanation": "Explanation",
+      "example": "Example",
+      "formula": "Formula",
+      "relationship": "Relationship"
+    },
+    "verdict": {
+      "partial": "Fact check: only partly found in the transcript.",
+      "unsupported": "Fact check: not found in the transcript.",
+      "uncertain": "The AI was unsure about this passage."
+    },
+    "editNotes": "Edit notes",
+    "editSummary": "Edit summary",
+    "sectionTitle": "Section title",
+    "newSection": "New section",
+    "addSection": "Add a section",
+    "addBlock": "Add a block",
+    "removeBlock": "Remove",
+    "blockKind": "Type",
+    "blockText": "Text",
+    "keep": "Keep as is: I checked it",
+    "addPoint": "Add a point",
+    "point": "Point {number}",
+    "save": "Save",
+    "cancel": "Cancel",
+    "study": "Study the flashcards",
+    "cardsHelp": "Approve or reject each card. Cards the fact check doubted need a decision; the others are published as they are.",
+    "cardStatus": {
+      "pending": "Not reviewed yet",
+      "approved": "Approved",
+      "rejected": "Rejected: students will not see it"
+    },
+    "approve": "Approve",
+    "reject": "Reject",
+    "editCard": "Edit",
+    "question": "Question",
+    "answer": "Answer",
+    "newCard": "Add a flashcard",
+    "addCard": "Add"
+  },
+  "study": {
+    "title": "Flashcards",
+    "loading": "Loading the flashcards…",
+    "back": "Back to the materials",
+    "notPublished": "Your teacher has not published the flashcards of this lecture yet.",
+    "empty": "This lecture has no flashcards.",
+    "progress": "Card {current} of {total}",
+    "show": "Show the answer",
+    "rate": "How well did you know it?",
+    "rating": {
+      "again": "Again",
+      "hard": "Hard",
+      "good": "Good",
+      "easy": "Easy"
+    },
+    "finished": "Well done: {count, plural, one {# card} other {# cards}} reviewed.",
+    "nothingDue": "No cards are due right now.",
+    "nextDue": "Next card due {date}.",
+    "practiseAll": "Practise all cards",
+    "reload": "Check again"
   }
 }

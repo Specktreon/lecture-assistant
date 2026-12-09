@@ -95,6 +95,13 @@ asked for with `?lang=` (Redis set refreshed every heartbeat, `LIVE_LANGUAGE_TTL
 A `translate_transcript` job fills in the final/corrected version; a correction
 re-translates only its sentence.
 
+Study materials (ADRs 0026–0027): `LLM_PROVIDER=fake` (default, tests/CI/E2E) or
+`ollama` (`LLM_MODEL`, `LLM_TIMEOUT_SECONDS`, `LLM_CONTEXT_TOKENS`; reuses `OLLAMA_URL`).
+A `generate_materials` job drafts notes, summary and flashcards citing transcript line
+numbers (`seq`), then fact-checks them. Teachers edit (new immutable versions with
+`base_version`), decide flagged items and publish; students read only published
+versions and study cards with an SM-2 schedule.
+
 Live fan-out settings: `LIVE_STREAM_MAXLEN`, `LIVE_STREAM_TTL_SECONDS` and
 `LIVE_PUBLISH_TIMEOUT_SECONDS`. API/ingest share `REDIS_URL`. Redis publication must
 never block recording indefinitely. Postgres snapshots and paged catch-up repair missed

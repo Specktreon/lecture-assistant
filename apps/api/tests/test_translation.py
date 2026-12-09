@@ -96,7 +96,7 @@ async def test_final_transcript_is_translated_into_every_readable_language(
     ingest_deps.translator = None  # no live pass here
     _w, lecture_id, _session = await recorded_lecture(client, make_user, ingest_deps)
 
-    assert await run_due(job_deps) == 2
+    assert await run_due(job_deps) == 3
 
     final = await current(db, lecture_id)
     rows = await units(db, final.id)

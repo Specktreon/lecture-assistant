@@ -52,3 +52,8 @@ class Lecture(TimestampMixin, Base):
     transcript_published_by: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
     )
+    # Notes, summary and flashcards: published together by a teacher (ADR 0026).
+    materials_published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    materials_published_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
+    )

@@ -95,6 +95,17 @@ ACCESS: dict[tuple[str, str], Access] = {
     ("POST", "/api/v1/lectures/{lecture_id}/transcript/publish"): Access.COURSE_STAFF,
     ("POST", "/api/v1/lectures/{lecture_id}/transcript/unpublish"): Access.COURSE_STAFF,
     ("POST", "/api/v1/lectures/{lecture_id}/transcript/reprocess"): Access.COURSE_STAFF,
+    # Students get 404 until the materials are published (allowed, so not 401/403).
+    ("GET", "/api/v1/lectures/{lecture_id}/materials"): Access.COURSE_MEMBER,
+    ("PUT", "/api/v1/lectures/{lecture_id}/materials/notes"): Access.COURSE_STAFF,
+    ("PUT", "/api/v1/lectures/{lecture_id}/materials/summary"): Access.COURSE_STAFF,
+    ("POST", "/api/v1/lectures/{lecture_id}/materials/publish"): Access.COURSE_STAFF,
+    ("POST", "/api/v1/lectures/{lecture_id}/materials/unpublish"): Access.COURSE_STAFF,
+    ("POST", "/api/v1/lectures/{lecture_id}/materials/regenerate"): Access.COURSE_STAFF,
+    ("POST", "/api/v1/lectures/{lecture_id}/flashcards"): Access.COURSE_STAFF,
+    ("PATCH", "/api/v1/lectures/{lecture_id}/flashcards/{card_id}"): Access.COURSE_STAFF,
+    ("GET", "/api/v1/lectures/{lecture_id}/flashcards/study"): Access.COURSE_MEMBER,
+    ("POST", "/api/v1/lectures/{lecture_id}/flashcards/{card_id}/reviews"): Access.COURSE_MEMBER,
     # The signed path is the authorization (issued to course staff only).
     ("GET", "/api/v1/audio/{token}"): Access.PUBLIC,
     # Any user may try a link; only course members get the lecture (course matrix).
@@ -195,6 +206,7 @@ def _url(path: str, **ids: object) -> str:
         "token": "not-a-token",
         "role": "teacher",
         "seq": 0,
+        "card_id": uuid.uuid4(),
     }
     values.update(ids)
     for name, value in values.items():

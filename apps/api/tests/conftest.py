@@ -34,6 +34,7 @@ API_DIR = Path(__file__).resolve().parents[1]
 TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL")
 
 TABLES = (
+    "flashcard_reviews, flashcards, material_versions, materials, generation_runs, "
     "audit_log, analytics_events, user_sessions, user_roles, invitations, system_settings, "
     "processing_jobs, recordings, translation_units, transcript_segments, transcripts, "
     "audio_chunks, "

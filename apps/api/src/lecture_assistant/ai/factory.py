@@ -2,6 +2,7 @@
 
 from lecture_assistant.ai.asr import StreamingASR
 from lecture_assistant.ai.batch import BatchASR
+from lecture_assistant.ai.llm import FakeLLM, LLMClient, OllamaLLM
 from lecture_assistant.ai.replay import ReplayASR, ReplayBatchASR, load_script
 from lecture_assistant.ai.translate import FakeTranslator, OllamaTranslator, Translator
 from lecture_assistant.core.config import Settings
@@ -35,3 +36,15 @@ def build_translator(settings: Settings) -> Translator:
             timeout_seconds=settings.translate_timeout_seconds,
         )
     return FakeTranslator()
+
+
+def build_llm(settings: Settings) -> LLMClient:
+    """Local Ollama LLM for study materials, or the deterministic fake (ADR 0026)."""
+    if settings.llm_provider == "ollama":
+        return OllamaLLM(
+            settings.ollama_url,
+            settings.llm_model,
+            timeout_seconds=settings.llm_timeout_seconds,
+            context_tokens=settings.llm_context_tokens,
+        )
+    return FakeLLM()

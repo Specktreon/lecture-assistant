@@ -82,6 +82,9 @@ export function LecturePage({ lectureId }: { lectureId: string }) {
           <Button asChild variant="outline">
             <Link href={`/lectures/${l.id}/transcript`}>{t("transcript")}</Link>
           </Button>
+          <Button asChild variant="outline">
+            <Link href={`/lectures/${l.id}/materials`}>{t("materials")}</Link>
+          </Button>
         </div>
       )}
       {manage && (

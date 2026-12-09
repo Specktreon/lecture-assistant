@@ -41,6 +41,19 @@ export type RecordingAudio = Schemas["RecordingAudio"];
 export type WordOut = Schemas["WordOut"];
 export type CorrectedSegment = Schemas["CorrectedSegment"];
 export type TranslationOut = Schemas["TranslationOut"];
+export type MaterialsView = Schemas["MaterialsView"];
+export type NotesOut = Schemas["NotesOut"];
+export type SummaryOut = Schemas["SummaryOut"];
+export type NotesEdit = Schemas["NotesEdit"];
+export type SummaryEdit = Schemas["SummaryEdit"];
+export type Section = Schemas["Section"];
+export type Block = Schemas["Block"];
+export type Checked = Schemas["Checked"];
+export type CardOut = Schemas["CardOut"];
+export type GenerationStatus = Schemas["GenerationStatus"];
+export type StudyDeck = Schemas["StudyDeck"];
+export type StudyCard = Schemas["StudyCard"];
+export type ReviewOut = Schemas["ReviewOut"];
 
 export function createApiClient(baseUrl: string, options: Omit<ClientOptions, "baseUrl"> = {}) {
   return createClient<paths>({ ...options, baseUrl });

@@ -50,6 +50,11 @@ class Action(StrEnum):
     TRANSCRIPT_READ = "lecture:transcript:read"
     TRANSCRIPT_EDIT = "lecture:transcript:edit"
     TRANSCRIPT_PUBLISH = "lecture:transcript:publish"
+    # Study materials (Milestone I). Take a `CourseAccess`.
+    MATERIALS_READ = "lecture:materials:read"
+    MATERIALS_EDIT = "lecture:materials:edit"
+    MATERIALS_PUBLISH = "lecture:materials:publish"
+    FLASHCARDS_STUDY = "lecture:flashcards:study"
 
 
 @dataclass(frozen=True)
@@ -156,6 +161,11 @@ RULES: dict[Action, Rule] = {
     Action.TRANSCRIPT_READ: course_visible,
     Action.TRANSCRIPT_EDIT: _course_staff,
     Action.TRANSCRIPT_PUBLISH: _course_staff,
+    # Students may ask; the router answers 404 until the materials are published.
+    Action.MATERIALS_READ: course_visible,
+    Action.MATERIALS_EDIT: _course_staff,
+    Action.MATERIALS_PUBLISH: _course_staff,
+    Action.FLASHCARDS_STUDY: course_visible,
 }
 
 

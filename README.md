@@ -176,5 +176,16 @@ install [Ollama](https://ollama.com), then:
 ollama pull qwen2.5:7b
 ```
 
-and set `TRANSLATOR_PROVIDER=ollama` (ADR 0024). AI study materials follow in a later
-milestone.
+and set `TRANSLATOR_PROVIDER=ollama` (ADR 0024).
+
+### Study materials (Milestone I)
+
+After the final transcript, a job drafts notes, a summary and flashcards. Every note
+cites the transcript lines it comes from, and a fact check flags what the transcript
+does not support. Teachers open **Notes and flashcards** on a lecture to edit the
+notes, decide on flagged items and cards, and publish. Students read the published
+notes, jump from a citation to the transcript line, and study the flashcards with
+spaced repetition (ADRs 0026–0027).
+
+The default model is a deterministic fake. For real notes, free and local, use the same
+Ollama model and set `LLM_PROVIDER=ollama`.

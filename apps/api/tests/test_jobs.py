@@ -98,11 +98,12 @@ async def test_stopping_a_recording_builds_the_final_transcript(
         for s in await db.scalars(select(TranscriptSegment).order_by(TranscriptSegment.seq))
     ]
 
-    assert await run_due(job_deps) == 2  # the final transcript, then its translations
+    assert await run_due(job_deps) == 3  # the final transcript, then its translations and materials
 
-    job, translate = await jobs(db)
+    job, translate, generate = await jobs(db)
     assert (job.status, job.attempts, job.last_error) == ("succeeded", 1, None)
     assert (translate.kind, translate.status) == ("translate_transcript", "succeeded")
+    assert (generate.kind, generate.status) == ("generate_materials", "succeeded")
     rec = await db.scalar(select(Recording).where(Recording.recording_session_id == session_id))
     assert rec is not None
     assert (rec.duration_ms, rec.size_bytes) == (32_000, WAV_HEADER_BYTES + 320 * FRAME_BYTES)
@@ -146,7 +147,7 @@ async def test_stopping_a_recording_builds_the_final_transcript(
     # Reprocessing makes version 2 and reuses the assembled audio.
     await service.enqueue(db, lecture_id, JobKind.FINAL_TRANSCRIPT)
     await db.commit()
-    assert await run_due(job_deps) == 2
+    assert await run_due(job_deps) == 3
     _live, old, new = await versions(db, lecture_id)
     assert (old.is_current, new.version, new.is_current) == (False, 2, True)
     assert len(list(await db.scalars(select(Recording)))) == 1
@@ -219,7 +220,7 @@ async def test_stale_running_job_is_reclaimed(
 
     job = await run_one(job_deps)
     assert job is not None
-    row, _translate = await jobs(db)
+    row, _translate, _generate = await jobs(db)
     assert (row.status, row.attempts) == ("succeeded", 2)
 
 

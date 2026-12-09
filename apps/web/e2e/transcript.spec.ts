@@ -21,6 +21,8 @@ function runJobs() {
       env: {
         ...process.env,
         ASR_PROVIDER: "replay",
+        TRANSLATOR_PROVIDER: "fake",
+        LLM_PROVIDER: "fake",
         ASR_REPLAY_SCRIPT: process.env.E2E_RECORDING_SCRIPT,
         AUDIO_STORE_DIR: process.env.E2E_AUDIO_STORE_DIR,
       },
@@ -127,6 +129,48 @@ test("teachers review, correct and publish the final transcript; students read i
     await expect(student.page.getByText("A vector space always has a basis.")).toBeVisible();
     await expect(student.page.getByRole("button", { name: /^Edit/ })).toHaveCount(0);
     await expect(student.page.getByLabel("Lecture recording")).toHaveCount(0);
+  } finally {
+    await student.context.close();
+  }
+});
+
+test("teachers publish AI study materials; students read them and study the flashcards", async ({
+  page: teacher,
+  browser,
+}) => {
+  test.skip(!ADMIN_PASSWORD, "E2E_ADMIN_PASSWORD is not set (seed the admin first)");
+  test.setTimeout(120_000);
+  const { course, lectureId } = await recordLecture(teacher);
+  const student = await enrolledStudent(browser, course.join_code);
+  try {
+    runJobs(); // final transcript, translations, then the materials (fake model)
+
+    await teacher.goto(`/lectures/${lectureId}`);
+    await teacher.getByRole("link", { name: "Notes and flashcards", exact: true }).click();
+    await expect(teacher).toHaveURL(/\/materials$/, { timeout: 30_000 });
+    await expect(
+      teacher.getByRole("heading", { name: "Part 1: Welcome to our recorded lecture." }),
+    ).toBeVisible({ timeout: 30_000 });
+    await expect(
+      teacher.getByText("AI drafts, checked against the transcript.", { exact: false }),
+    ).toBeVisible();
+    await teacher.getByRole("button", { name: "Publish", exact: true }).click();
+    await expect(teacher.getByRole("button", { name: "Unpublish", exact: true })).toBeVisible();
+
+    await student.page.goto(`/lectures/${lectureId}/materials`);
+    await expect(
+      student.page.getByRole("heading", { name: "Part 1: Welcome to our recorded lecture." }),
+    ).toBeVisible({ timeout: 30_000 });
+    await expect(student.page.getByText("A vector space has a basis.").first()).toBeVisible();
+    await student.page.getByRole("tab", { name: "Flashcards" }).click();
+    await student.page.getByRole("link", { name: "Study the flashcards" }).click();
+    await expect(student.page.getByText("Card 1 of 2")).toBeVisible({ timeout: 30_000 });
+    await student.page.getByRole("button", { name: "Show the answer" }).click();
+    await student.page.getByRole("button", { name: "Good", exact: true }).click();
+    await expect(student.page.getByText("Card 2 of 2")).toBeVisible();
+    await student.page.getByRole("button", { name: "Show the answer" }).click();
+    await student.page.getByRole("button", { name: "Easy", exact: true }).click();
+    await expect(student.page.getByText(/Well done: 2 cards reviewed/)).toBeVisible();
   } finally {
     await student.context.close();
   }

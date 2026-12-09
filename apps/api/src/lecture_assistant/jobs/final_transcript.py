@@ -184,5 +184,7 @@ async def run_final_transcript(
         if made_current:
             # Same transaction: the new current version always gets its translations.
             await enqueue(db, lecture_id, JobKind.TRANSLATE_TRANSCRIPT)
+            # And draft study materials, unless a teacher already worked on them.
+            await enqueue(db, lecture_id, JobKind.GENERATE_MATERIALS)
         await db.commit()
         return FinalTranscriptResult(transcript.id, seq, len(work), made_current)

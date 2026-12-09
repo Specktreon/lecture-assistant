@@ -8,6 +8,7 @@ jobs; a job whose worker died is reclaimed after `jobs_stale_seconds`.
 import logging
 import uuid
 from datetime import datetime, timedelta
+from typing import Any
 
 from sqlalchemy import and_, exists, or_, select, text
 from sqlalchemy.dialects.postgresql import insert
@@ -28,22 +29,36 @@ class JobDeferred(Exception):  # noqa: N818 - a signal, not an error
 
 
 async def enqueue(
-    db: AsyncSession, lecture_id: uuid.UUID, kind: JobKind, *, delay_seconds: float = 0
+    db: AsyncSession,
+    lecture_id: uuid.UUID,
+    kind: JobKind,
+    *,
+    delay_seconds: float = 0,
+    payload: dict[str, Any] | None = None,
 ) -> None:
     """Add a pending job unless one is already pending for this lecture and kind.
+    With `payload`, a pending job gets those keys too.
 
     Does not commit: the caller's transaction decides."""
-    await db.execute(
-        insert(ProcessingJob)
-        .values(
-            lecture_id=lecture_id,
-            kind=kind.value,
-            run_after=now_utc() + timedelta(seconds=delay_seconds),
-        )
-        .on_conflict_do_nothing(
-            index_elements=["lecture_id", "kind"], index_where=text("status = 'pending'")
-        )
+    statement = insert(ProcessingJob).values(
+        lecture_id=lecture_id,
+        kind=kind.value,
+        run_after=now_utc() + timedelta(seconds=delay_seconds),
+        payload=payload or {},
     )
+    columns, pending = ["lecture_id", "kind"], text("status = 'pending'")
+    if payload:
+        await db.execute(
+            statement.on_conflict_do_update(
+                index_elements=columns,
+                index_where=pending,
+                set_={"payload": ProcessingJob.payload.op("||")(statement.excluded.payload)},
+            )
+        )
+    else:
+        await db.execute(
+            statement.on_conflict_do_nothing(index_elements=columns, index_where=pending)
+        )
 
 
 async def claim(db: AsyncSession, *, stale_seconds: int) -> ProcessingJob | None:

@@ -119,7 +119,11 @@
     "recordingEnded": "Cet enregistrement est terminé. Rechargez la page pour afficher son état actuel.",
     "transcriptChanged": "La transcription a changé depuis son ouverture. Elle a été rechargée : réessayez.",
     "transcriptEmpty": "Il n'y a pas encore de transcription à publier.",
-    "nothingToProcess": "Il n'y a aucun enregistrement terminé à transcrire."
+    "nothingToProcess": "Il n'y a aucun enregistrement terminé à transcrire.",
+    "materialsChanged": "Les supports ont changé depuis leur ouverture. Ils ont été rechargés : réessayez.",
+    "materialsEmpty": "Il n’y a pas encore de notes à publier.",
+    "materialsFlagged": "Certains éléments signalés par la vérification attendent encore une décision.",
+    "nothingToGenerate": "Aucune transcription finale à partir de laquelle générer les supports."
   },
   "roles": {
     "student": "Étudiant·e",
@@ -341,7 +345,8 @@
     },
     "record": "Enregistrer",
     "watchLive": "Suivre en direct",
-    "transcript": "Transcription"
+    "transcript": "Transcription",
+    "materials": "Notes et fiches"
   },
   "recorder": {
     "demo": "Transcription de démonstration : des phrases d’exemple apparaissent pendant l’enregistrement audio.",
@@ -459,5 +464,93 @@
     "saved": "Correction enregistrée.",
     "uncertainHelp": "Les mots soulignés peuvent être erronés. Écoutez la ligne pour les vérifier.",
     "uncertainWord": "incertain"
+  },
+  "materials": {
+    "title": "Supports d’étude",
+    "loading": "Chargement des supports d’étude…",
+    "notPublished": "Votre enseignant n’a pas encore publié les supports d’étude de ce cours.",
+    "empty": "Pas encore de supports d’étude. Ils sont rédigés à partir de la transcription finale.",
+    "generating": "L’IA rédige des notes, un résumé et des fiches à partir de la transcription. Cette page se met à jour toute seule.",
+    "failed": "Les supports d’étude n’ont pas pu être générés. Relancez la génération.",
+    "review": "Relecture",
+    "aiDraft": "Brouillons de l’IA, vérifiés par rapport à la transcription. Relisez-les avant de publier.",
+    "draft": "Non publié : les étudiants ne voient pas encore ces supports.",
+    "published": "Publié le {date}. Les étudiants voient la version publiée à ce moment-là.",
+    "flaggedCount": "{count, plural, one {# élément attend} other {# éléments attendent}} votre décision avant publication : réécrivez ou conservez chaque élément surligné.",
+    "publish": "Publier",
+    "republish": "Publier les modifications",
+    "unpublish": "Dépublier",
+    "regenerate": "Générer à nouveau",
+    "tabs": {
+      "notes": "Notes",
+      "summary": "Résumé",
+      "cards": "Fiches"
+    },
+    "noNotes": "Pas encore de notes.",
+    "noSummary": "Pas encore de résumé.",
+    "noCards": "Pas encore de fiches.",
+    "source": "Transcription à {label}",
+    "kind": {
+      "key_point": "Point clé",
+      "definition": "Définition",
+      "explanation": "Explication",
+      "example": "Exemple",
+      "formula": "Formule",
+      "relationship": "Relation"
+    },
+    "verdict": {
+      "partial": "Vérification : seulement en partie dans la transcription.",
+      "unsupported": "Vérification : absent de la transcription.",
+      "uncertain": "L’IA n’était pas sûre de ce passage."
+    },
+    "editNotes": "Modifier les notes",
+    "editSummary": "Modifier le résumé",
+    "sectionTitle": "Titre de la section",
+    "newSection": "Nouvelle section",
+    "addSection": "Ajouter une section",
+    "addBlock": "Ajouter un bloc",
+    "removeBlock": "Supprimer",
+    "blockKind": "Type",
+    "blockText": "Texte",
+    "keep": "Conserver tel quel : je l’ai vérifié",
+    "addPoint": "Ajouter un point",
+    "point": "Point {number}",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "study": "Réviser les fiches",
+    "cardsHelp": "Approuvez ou rejetez chaque fiche. Les fiches mises en doute par la vérification demandent une décision ; les autres sont publiées telles quelles.",
+    "cardStatus": {
+      "pending": "Pas encore relue",
+      "approved": "Approuvée",
+      "rejected": "Rejetée : les étudiants ne la verront pas"
+    },
+    "approve": "Approuver",
+    "reject": "Rejeter",
+    "editCard": "Modifier",
+    "question": "Question",
+    "answer": "Réponse",
+    "newCard": "Ajouter une fiche",
+    "addCard": "Ajouter"
+  },
+  "study": {
+    "title": "Fiches",
+    "loading": "Chargement des fiches…",
+    "back": "Retour aux supports",
+    "notPublished": "Votre enseignant n’a pas encore publié les fiches de ce cours.",
+    "empty": "Ce cours n’a pas de fiches.",
+    "progress": "Fiche {current} sur {total}",
+    "show": "Afficher la réponse",
+    "rate": "Le saviez-vous ?",
+    "rating": {
+      "again": "À revoir",
+      "hard": "Difficile",
+      "good": "Bien",
+      "easy": "Facile"
+    },
+    "finished": "Bravo : {count, plural, one {# fiche révisée} other {# fiches révisées}}.",
+    "nothingDue": "Aucune fiche à réviser pour l’instant.",
+    "nextDue": "Prochaine fiche le {date}.",
+    "practiseAll": "S’entraîner sur toutes les fiches",
+    "reload": "Vérifier à nouveau"
   }
 }

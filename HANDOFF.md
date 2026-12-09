@@ -6,7 +6,8 @@ where the work stands and how to carry on.
 
 Written on 2026-12-05, at commit "WIP Milestone E" on `main`.
 Updated on 2026-12-08 with the Milestone E recorder, Milestone F student live delivery,
-Milestone G final transcript review and Milestone H translation.
+Milestone G final transcript review, Milestone H translation and Milestone I study
+materials.
 
 ## 1. What the project is
 
@@ -92,8 +93,10 @@ Notes from the original Windows machine, in case you hit the same problems:
 | D Courses, enrollments, lectures (`3c7ae5b`)           | P2        | done, CI green                   |
 | **E Recording to transcript**                          | P3 part 1 | **done, CI green**               |
 | **F Live delivery to students**                        | P3 part 2 | **done, CI green**               |
-| **G Final transcript and teacher review**              | P4        | **implemented; CI verification** |
-| H Translation                                          | P5        | next                             |
+| **G Final transcript and teacher review**              | P4        | **done, CI green**               |
+| **H Translation**                                      | P5        | **done, CI green**               |
+| **I AI study materials**                               | P6        | **implemented; CI verification** |
+| J Analytics                                            | P7        | next                             |
 
 The owner approved splitting blueprint P3 into E and F, and chose **local faster-whisper**
 as the live speech engine (free, runs on the teacher's own GPU). CI uses the scripted
@@ -278,13 +281,30 @@ future milestones.
 - Tests: sentences (6), translator (9), translation integration (10), Vitest (live,
   events, interlinear, transcript), and the live E2E journey reads in Arabic.
 
-### Milestone I (next, after approval)
+### Milestone I: implemented
 
-Blueprint P6: AI study materials (notes with transcript citations, summary,
-flashcards) behind the `LLMClient` interface, reviewed and published by the teacher.
+- `LLMClient` (`ai/llm.py`, ADR 0026): a deterministic fake (default) and a free local
+  Ollama JSON client (`LLM_PROVIDER=ollama`, default model `qwen2.5:7b`).
+- Migration 0006: `generation_runs`, `materials`, `material_versions`, `flashcards`,
+  `flashcard_reviews`, lecture publication columns and the `generate_materials` job.
+- Generation (`materials/generate.py`): outline per 200-line window, notes and cards
+  per section citing transcript line numbers, summary from the notes, a fact check per
+  section. Uncited items are dropped; doubted items are flagged.
+- Review: block editor (no TipTap, no new dependency), summary editor, card table
+  (approve, reject, edit, add), publish refused while anything is flagged,
+  "Generate again". Everything is audited.
+- Students: published notes and summary with time chips linking to the transcript
+  line, and a flashcard study page with an SM-2 schedule (ADR 0027).
+- Tests: materials API and job (16), authorization matrix (10 new endpoints), Vitest
+  (materials and study pages), and an E2E journey (record, run jobs, publish, student
+  reads and studies).
+
+### Milestone J (next, after approval)
+
+Blueprint P7: analytics rollups, admin analytics pages and the my-activity page.
 
 ## 7. A good first message to Claude
 
-> Read HANDOFF.md, CLAUDE.md and docs/blueprint.md. Check the latest Milestone H
-> validation/CI, then follow the working method in section 5. Milestone I starts only
-> after the owner approves the completed translation milestone.
+> Read HANDOFF.md, CLAUDE.md and docs/blueprint.md. Check the latest Milestone I
+> validation/CI, then follow the working method in section 5. Milestone J starts only
+> after the owner approves the completed study-materials milestone.

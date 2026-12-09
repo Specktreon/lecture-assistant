@@ -8,6 +8,13 @@ from lecture_assistant.courses.models import Course, CourseEnrollment, CourseTea
 from lecture_assistant.jobs.models import ProcessingJob
 from lecture_assistant.lectures.models import Lecture
 from lecture_assistant.live.models import AudioChunk, Recording, RecordingSession
+from lecture_assistant.materials.models import (
+    Flashcard,
+    FlashcardReview,
+    GenerationRun,
+    Material,
+    MaterialVersion,
+)
 from lecture_assistant.transcripts.models import Transcript, TranscriptSegment, TranslationUnit
 
 __all__ = [
@@ -17,10 +24,15 @@ __all__ = [
     "Course",
     "CourseEnrollment",
     "CourseTeacher",
+    "Flashcard",
+    "FlashcardReview",
+    "GenerationRun",
     "Institution",
     "Invitation",
     "Language",
     "Lecture",
+    "Material",
+    "MaterialVersion",
     "ProcessingJob",
     "Recording",
     "RecordingSession",

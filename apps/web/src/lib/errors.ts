@@ -23,6 +23,10 @@ const KNOWN = new Set([
   "transcript-changed",
   "transcript-empty",
   "nothing-to-process",
+  "materials-changed",
+  "materials-empty",
+  "materials-flagged",
+  "nothing-to-generate",
   "unauthorized",
   "network",
 ]);
@@ -49,6 +53,10 @@ export type ErrorKey =
   | "transcriptChanged"
   | "transcriptEmpty"
   | "nothingToProcess"
+  | "materialsChanged"
+  | "materialsEmpty"
+  | "materialsFlagged"
+  | "nothingToGenerate"
   | "unauthorized"
   | "network"
   | "generic";

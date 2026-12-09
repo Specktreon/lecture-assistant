@@ -8,7 +8,7 @@ import type {
 import { useQueryClient } from "@tanstack/react-query";
 import { useFormatter, useTranslations } from "next-intl";
 import Link from "next/link";
-import { Fragment, useId, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useRef, useState } from "react";
 
 import { useSubmit } from "@/components/auth/use-submit";
 import { NotFoundPanel, useLanguages } from "@/components/courses/shared";
@@ -167,6 +167,15 @@ function TranscriptBody({
   const [announcement, setAnnouncement] = useState("");
   const recordings = new Map((view.recordings ?? []).map((r) => [r.recording_session_id, r]));
   const uncertain = view.can_edit && hasUncertainWords(view.segments);
+  const hasLines = view.segments.length > 0;
+
+  // A citation in the notes links to `#line-<seq>`: show and focus that line once loaded.
+  useEffect(() => {
+    if (!hasLines || !window.location.hash.startsWith("#line-")) return;
+    const target = document.getElementById(window.location.hash.slice(1));
+    target?.scrollIntoView({ block: "center" });
+    target?.focus({ preventScroll: true });
+  }, [hasLines]);
 
   function play(line: TranscriptSegmentOut) {
     const recording = line.recording_session_id
@@ -361,7 +370,12 @@ function Line({
   }
 
   return (
-    <li data-seq={line.seq} className="flex flex-col gap-1">
+    <li
+      id={`line-${line.seq}`}
+      data-seq={line.seq}
+      tabIndex={-1}
+      className="flex scroll-mt-4 flex-col gap-1 rounded-md outline-none target:bg-status-draft-bg focus-visible:outline-2 focus-visible:outline-ring"
+    >
       <div className="flex items-center gap-2">
         {canPlay ? (
           <Button
