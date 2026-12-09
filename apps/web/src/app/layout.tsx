@@ -22,7 +22,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
   return (
     <html lang={locale} className={inter.variable} suppressHydrationWarning>
-      <body>
+      {/* Browser extensions add attributes to <body> before React loads; only this element's
+          own attributes are exempt from the hydration check, not its children. */}
+      <body suppressHydrationWarning>
         <NextIntlClientProvider>
           <Providers nonce={nonce}>{children}</Providers>
         </NextIntlClientProvider>

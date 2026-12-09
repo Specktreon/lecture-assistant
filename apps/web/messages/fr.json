@@ -25,6 +25,9 @@
     "switchToDark": "Passer au thème sombre",
     "switchToLight": "Passer au thème clair"
   },
+  "language": {
+    "switchTo": "Passer l’interface en anglais"
+  },
   "apiStatus": {
     "label": "État de l'API",
     "checking": "Vérification de l'API…",

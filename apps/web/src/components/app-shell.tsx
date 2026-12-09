@@ -1,6 +1,7 @@
 import { useTranslations } from "next-intl";
 
 import { ApiStatus } from "@/components/api-status";
+import { LanguageSwitch } from "@/components/language-switch";
 import { MobileNav } from "@/components/mobile-nav";
 import { Sidebar } from "@/components/sidebar";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -32,6 +33,7 @@ export function AppShell({
         </div>
         <div className="flex shrink-0 items-center gap-2 sm:gap-4">
           <ApiStatus />
+          <LanguageSwitch />
           <ThemeToggle />
           {userMenu}
         </div>

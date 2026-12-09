@@ -6,7 +6,10 @@ import { renderWithProviders } from "@/test/render";
 
 import { AppShell } from "./app-shell";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/",
+  useRouter: () => ({ refresh: vi.fn() }),
+}));
 
 describe("AppShell", () => {
   it("offers a skip link as the first focusable element", async () => {

@@ -25,6 +25,9 @@
     "switchToDark": "Switch to dark theme",
     "switchToLight": "Switch to light theme"
   },
+  "language": {
+    "switchTo": "Switch the interface to French"
+  },
   "apiStatus": {
     "label": "API status",
     "checking": "Checking API…",
