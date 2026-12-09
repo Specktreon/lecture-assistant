@@ -114,6 +114,18 @@ ACCESS: dict[tuple[str, str], Access] = {
     ("PATCH", "/api/v1/lectures/{lecture_id}/flashcards/{card_id}"): Access.COURSE_STAFF,
     ("GET", "/api/v1/lectures/{lecture_id}/flashcards/study"): Access.COURSE_MEMBER,
     ("POST", "/api/v1/lectures/{lecture_id}/flashcards/{card_id}/reviews"): Access.COURSE_MEMBER,
+    # Uploaded recordings and slides (Milestone L).
+    ("POST", "/api/v1/lectures/{lecture_id}/uploads"): Access.COURSE_STAFF,
+    ("PUT", "/api/v1/lectures/{lecture_id}/uploads/{session_id}/chunks/{index}"): (
+        Access.COURSE_STAFF
+    ),
+    ("POST", "/api/v1/lectures/{lecture_id}/uploads/{session_id}/complete"): Access.COURSE_STAFF,
+    ("DELETE", "/api/v1/lectures/{lecture_id}/uploads/{session_id}"): Access.COURSE_STAFF,
+    ("PUT", "/api/v1/lectures/{lecture_id}/slides"): Access.COURSE_STAFF,
+    ("DELETE", "/api/v1/lectures/{lecture_id}/slides"): Access.COURSE_STAFF,
+    # Students get 404 until the materials are published (allowed, so not 401/403).
+    ("GET", "/api/v1/lectures/{lecture_id}/slides"): Access.COURSE_MEMBER,
+    ("GET", "/api/v1/lectures/{lecture_id}/slides/file"): Access.COURSE_MEMBER,
     # The signed path is the authorization (issued to course staff only).
     ("GET", "/api/v1/audio/{token}"): Access.PUBLIC,
     # Any user may try a link; only course members get the lecture (course matrix).

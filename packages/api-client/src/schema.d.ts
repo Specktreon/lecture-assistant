@@ -1102,6 +1102,127 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/lectures/{lecture_id}/uploads": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Start Upload
+     * @description Start uploading a recording, or resume the unfinished upload of this lecture.
+     */
+    post: operations["startUpload"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/lectures/{lecture_id}/uploads/{session_id}/chunks/{index}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Upload Chunk
+     * @description Store piece `index`: up to 30 s of 16 kHz mono little-endian PCM16, no header.
+     *     Every piece but the last is exactly 30 s. Sending a piece again replaces it.
+     */
+    put: operations["uploadChunk"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/lectures/{lecture_id}/uploads/{session_id}/complete": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Complete Upload
+     * @description Finish the upload: pieces 0..chunks-1 must all be there. Queues the final
+     *     transcript, then translation and study materials, as after a live lecture.
+     */
+    post: operations["completeUpload"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/lectures/{lecture_id}/uploads/{session_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Cancel Upload
+     * @description Abandon an unfinished upload and delete what was sent.
+     */
+    delete: operations["cancelUpload"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/lectures/{lecture_id}/slides": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Slides */
+    get: operations["getSlides"];
+    /**
+     * Upload Slides
+     * @description Add or replace the lecture's slides (PDF, up to 50 MB).
+     */
+    put: operations["uploadSlides"];
+    post?: never;
+    /** Delete Slides */
+    delete: operations["deleteSlides"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/lectures/{lecture_id}/slides/file": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Download Slides */
+    get: operations["downloadSlides"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1388,6 +1509,11 @@ export interface components {
       app_version?: string | null;
       /** Ua Family */
       ua_family?: string | null;
+    };
+    /** CompleteUploadRequest */
+    CompleteUploadRequest: {
+      /** Chunks */
+      chunks: number;
     };
     /** CorrectSegmentRequest */
     CorrectSegmentRequest: {
@@ -2181,7 +2307,7 @@ export interface components {
      * RecordingStatus
      * @enum {string}
      */
-    RecordingStatus: "live" | "paused" | "ended";
+    RecordingStatus: "live" | "paused" | "ended" | "uploading";
     /** RefreshRequest */
     RefreshRequest: {
       /** Refresh Token */
@@ -2287,6 +2413,20 @@ export interface components {
       /** Password */
       password: string;
     };
+    /** SlidesOut */
+    SlidesOut: {
+      /** Page Count */
+      page_count: number;
+      /** Pages With Text */
+      pages_with_text: number;
+      /** Size Bytes */
+      size_bytes: number;
+      /**
+       * Uploaded At
+       * Format: date-time
+       */
+      uploaded_at: string;
+    };
     /** StartRecordingRequest */
     StartRecordingRequest: {
       /**
@@ -2295,6 +2435,14 @@ export interface components {
        */
       consent_confirmed: true;
       device_info?: components["schemas"]["DeviceInfo"] | null;
+    };
+    /** StartUploadRequest */
+    StartUploadRequest: {
+      /**
+       * Consent Confirmed
+       * @constant
+       */
+      consent_confirmed: true;
     };
     /** StudentOut */
     StudentOut: {
@@ -2548,6 +2696,26 @@ export interface components {
     /** UpdateUserRequest */
     UpdateUserRequest: {
       status: components["schemas"]["UserStatus"];
+    };
+    /** UploadOut */
+    UploadOut: {
+      /**
+       * Session Id
+       * Format: uuid
+       */
+      session_id: string;
+      /**
+       * Chunk Seconds
+       * @default 30
+       */
+      chunk_seconds: number;
+      /**
+       * Max Chunks
+       * @default 480
+       */
+      max_chunks: number;
+      /** Received */
+      received?: number[];
     };
     /** UserStats */
     UserStats: {
@@ -4715,6 +4883,268 @@ export interface operations {
         };
         content: {
           "application/json": Record<string, never>;
+        };
+      };
+    };
+  };
+  startUpload: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        lecture_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["StartUploadRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["UploadOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  uploadChunk: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        session_id: string;
+        index: number;
+        lecture_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/octet-stream": string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  completeUpload: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        session_id: string;
+        lecture_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CompleteUploadRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["UploadOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  cancelUpload: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        session_id: string;
+        lecture_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  getSlides: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        lecture_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SlidesOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  uploadSlides: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        lecture_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/pdf": string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SlidesOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  deleteSlides: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        lecture_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  downloadSlides: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        lecture_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/pdf": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };

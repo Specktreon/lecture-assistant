@@ -132,15 +132,17 @@ class ReplayBatchASR:
     def __init__(self, script: list[ScriptLine] | None = None) -> None:
         self.script = script
         self.calls: list[tuple[Path, str, int]] = []
+        self.prompts: list[str | None] = []
 
     @property
     def model(self) -> str:
         return "replay-batch"
 
     async def transcribe(
-        self, audio: Path, *, language: str, duration_ms: int
+        self, audio: Path, *, language: str, duration_ms: int, prompt: str | None = None
     ) -> list[BatchSegment]:
         self.calls.append((audio, language, duration_ms))
+        self.prompts.append(prompt)
         if self.script is not None:
             lines = self.script
         else:

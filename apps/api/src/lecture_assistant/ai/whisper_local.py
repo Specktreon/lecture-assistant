@@ -280,7 +280,7 @@ class WhisperBatchASR:
     def model(self) -> str:
         return f"faster-whisper/{self.holder.model_name}"
 
-    def _run(self, audio: Path, language: str) -> list[BatchSegment]:
+    def _run(self, audio: Path, language: str, prompt: str | None) -> list[BatchSegment]:
         with self.holder._lock:
             model = self.holder._load()
             segments, _info = model.transcribe(
@@ -290,13 +290,14 @@ class WhisperBatchASR:
                 vad_filter=True,
                 word_timestamps=True,
                 condition_on_previous_text=False,
+                initial_prompt=prompt,
             )
             parts = list(segments)
         return _batch_segments(parts)
 
     async def transcribe(
-        self, audio: Path, *, language: str, duration_ms: int
+        self, audio: Path, *, language: str, duration_ms: int, prompt: str | None = None
     ) -> list[BatchSegment]:
         del duration_ms
         code = language.split("-", maxsplit=1)[0].lower()
-        return await asyncio.to_thread(self._run, audio, code)
+        return await asyncio.to_thread(self._run, audio, code, prompt)

@@ -27,6 +27,8 @@ class RecordingStatus(StrEnum):
     LIVE = "live"
     PAUSED = "paused"
     ENDED = "ended"
+    # An existing recording being uploaded (ADR 0030); becomes `ended` when complete.
+    UPLOADING = "uploading"
 
 
 OPEN_STATUSES = (RecordingStatus.LIVE.value, RecordingStatus.PAUSED.value)
@@ -37,7 +39,7 @@ class RecordingSession(Base):
 
     __tablename__ = "recording_sessions"
     __table_args__ = (
-        CheckConstraint("status in ('live', 'paused', 'ended')", name="status"),
+        CheckConstraint("status in ('live', 'paused', 'ended', 'uploading')", name="status"),
         Index("ix_recording_sessions_lecture", "lecture_id"),
         # At most one open recording per lecture.
         Index(

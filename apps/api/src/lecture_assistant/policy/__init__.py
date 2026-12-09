@@ -63,6 +63,9 @@ class Action(StrEnum):
     MATERIALS_EDIT = "lecture:materials:edit"
     MATERIALS_PUBLISH = "lecture:materials:publish"
     FLASHCARDS_STUDY = "lecture:flashcards:study"
+    # Uploaded recordings use LECTURE_RECORD; slides (Milestone L). Take a `CourseAccess`.
+    SLIDES_MANAGE = "lecture:slides:manage"
+    SLIDES_READ = "lecture:slides:read"
 
 
 @dataclass(frozen=True)
@@ -182,6 +185,9 @@ RULES: dict[Action, Rule] = {
     Action.MATERIALS_EDIT: _course_staff,
     Action.MATERIALS_PUBLISH: _course_staff,
     Action.FLASHCARDS_STUDY: course_visible,
+    Action.SLIDES_MANAGE: _course_staff,
+    # Students may ask; the router answers 404 until the materials are published.
+    Action.SLIDES_READ: course_visible,
 }
 
 

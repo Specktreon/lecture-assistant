@@ -3,6 +3,11 @@ import type { LiveSnapshot, SegmentOut, TranslationOut } from "@lecture-assistan
 import type { SseEvent } from "./sse";
 
 export type SourceStatus = "waiting" | "live" | "paused" | "ended" | "reconnecting_source";
+
+/** The live page never gets an upload in progress (ADR 0030); treat it as not started. */
+function sourceOf(status: string | undefined): SourceStatus {
+  return status === "live" || status === "paused" || status === "ended" ? status : "waiting";
+}
 export type { LiveSnapshot };
 export type LiveEvent =
   | { type: "snapshot"; data: LiveSnapshot }
@@ -194,7 +199,7 @@ export function transcriptReducer(
           state.source === "reconnecting_source" &&
           event.data.session?.status === "live"
             ? "reconnecting_source"
-            : (event.data.session?.status ?? "waiting")),
+            : sourceOf(event.data.session?.status)),
         partial: changed || event.data.session?.status !== "live" ? null : state.partial,
         hasGap: state.hasGap || Boolean(event.data.session?.gaps.length),
         translations: mergeTranslations(state.translations, event.data.translations ?? []),

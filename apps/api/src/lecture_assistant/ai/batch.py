@@ -38,7 +38,8 @@ class BatchASR(Protocol):
         ...
 
     async def transcribe(
-        self, audio: Path, *, language: str, duration_ms: int
+        self, audio: Path, *, language: str, duration_ms: int, prompt: str | None = None
     ) -> list[BatchSegment]:
-        """Transcribe a 16 kHz mono PCM16 WAV file."""
+        """Transcribe a 16 kHz mono PCM16 WAV file. `prompt` lists words the speaker
+        is likely to use (from the lecture's slides), to spell them right."""
         ...

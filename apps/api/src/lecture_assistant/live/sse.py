@@ -115,7 +115,7 @@ async def snapshot(request: Request, access: StreamAccess) -> tuple[str, LiveSna
         session=state.session, segments=state.segments, translations=state.translations
     )
     if state.session:
-        result.source_status = state.session.status.value
+        result.source_status = state.session.status.value  # type: ignore[assignment] # live_state never returns an upload
         if state.session.status.value == "live":
             attached = (
                 source

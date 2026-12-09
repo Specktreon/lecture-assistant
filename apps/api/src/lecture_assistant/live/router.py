@@ -202,7 +202,11 @@ async def live_state(
     lecture_id = scope.lecture.id
     session = await db.scalar(
         select(RecordingSession)
-        .where(RecordingSession.lecture_id == lecture_id)
+        .where(
+            RecordingSession.lecture_id == lecture_id,
+            # An upload in progress is not a live lecture (ADR 0030).
+            RecordingSession.status != RecordingStatus.UPLOADING.value,
+        )
         .order_by(
             RecordingSession.status.in_(OPEN_STATUSES).desc(),
             RecordingSession.started_at.desc(),

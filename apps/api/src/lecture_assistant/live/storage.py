@@ -24,6 +24,10 @@ class AudioStore(Protocol):
         """A readable local file for `path` (an object store would download it first)."""
         ...
 
+    async def remove_file(self, path: str) -> None:
+        """Delete one stored file. No error if it is already gone."""
+        ...
+
     async def remove_tree(self, prefix: str) -> None:
         """Delete everything stored under `prefix` (retention, ADR 0029). No error if
         nothing is there."""
@@ -65,6 +69,9 @@ class LocalAudioStore:
 
     def local_path(self, path: str) -> Path:
         return self._file(path)
+
+    async def remove_file(self, path: str) -> None:
+        await asyncio.to_thread(self._file(path).unlink, True)
 
     async def remove_tree(self, prefix: str) -> None:
         target = self._file(prefix)

@@ -22,8 +22,10 @@ from lecture_assistant.live.models import (
     AudioChunk,
     Recording,
     RecordingSession,
+    RecordingStatus,
 )
 from lecture_assistant.live.storage import WAV_HEADER_BYTES, AudioStore, assemble_wav
+from lecture_assistant.slides.service import slides_for, vocabulary_prompt
 from lecture_assistant.transcripts.models import Transcript, TranscriptKind, TranscriptSegment
 
 logger = logging.getLogger(__name__)
@@ -102,13 +104,19 @@ async def run_final_transcript(
         )
         if open_session is not None:
             raise JobDeferred
+        # An upload still in progress is left out; completing it queues a new run.
         sessions = list(
             await db.scalars(
                 select(RecordingSession)
-                .where(RecordingSession.lecture_id == lecture_id)
+                .where(
+                    RecordingSession.lecture_id == lecture_id,
+                    RecordingSession.status == RecordingStatus.ENDED.value,
+                )
                 .order_by(RecordingSession.started_at, RecordingSession.id)
             )
         )
+        slides = await slides_for(db, lecture_id)
+        prompt = vocabulary_prompt(slides.pages) if slides is not None else None
         work: list[tuple[RecordingSession, Recording]] = []
         for session in sessions:
             recording = await assemble_recording(db, store, session)
@@ -122,6 +130,7 @@ async def run_final_transcript(
             store.local_path(recording.storage_path),
             language=session.language,
             duration_ms=recording.duration_ms,
+            prompt=prompt,
         )
         results.append((session, segments))
 

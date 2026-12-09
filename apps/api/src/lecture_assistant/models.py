@@ -15,6 +15,7 @@ from lecture_assistant.materials.models import (
     Material,
     MaterialVersion,
 )
+from lecture_assistant.slides.models import LectureSlides
 from lecture_assistant.transcripts.models import Transcript, TranscriptSegment, TranslationUnit
 
 __all__ = [
@@ -32,6 +33,7 @@ __all__ = [
     "Invitation",
     "Language",
     "Lecture",
+    "LectureSlides",
     "Material",
     "MaterialVersion",
     "ProcessingJob",

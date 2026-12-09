@@ -17,7 +17,7 @@ class BrokenBatchASR:
     model = "broken"
 
     async def transcribe(
-        self, audio: Path, *, language: str, duration_ms: int
+        self, audio: Path, *, language: str, duration_ms: int, prompt: str | None = None
     ) -> list[BatchSegment]:
         raise RuntimeError("model crashed")
 
