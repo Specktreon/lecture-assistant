@@ -16,6 +16,7 @@ import math
 import os
 import sys
 import threading
+import wave
 from array import array
 from collections import deque
 from dataclasses import dataclass, field
@@ -251,6 +252,22 @@ def _batch_segments(parts: list[Any]) -> list[BatchSegment]:
     return out
 
 
+def _load_audio(audio: Path) -> Any:
+    """The recording as float samples, read without PyAV.
+
+    Master files are 16 kHz mono PCM16 WAV (ADR 0017), which the standard library reads.
+    Passing a path would make faster-whisper decode it with PyAV, whose newer releases
+    no longer match faster-whisper's call. Anything else still goes through the path.
+    """
+    import numpy as np  # noqa: PLC0415 - installed with faster-whisper
+
+    with wave.open(str(audio), "rb") as wav:
+        if (wav.getnchannels(), wav.getsampwidth(), wav.getframerate()) != (1, 2, SAMPLE_RATE):
+            return str(audio)
+        pcm = wav.readframes(wav.getnframes())
+    return np.frombuffer(pcm, dtype="<i2").astype(np.float32) / 32768.0
+
+
 class WhisperBatchASR:
     """The whole recording in one careful pass: wide beam, voice detection, word times."""
 
@@ -267,7 +284,7 @@ class WhisperBatchASR:
         with self.holder._lock:
             model = self.holder._load()
             segments, _info = model.transcribe(
-                str(audio),
+                _load_audio(audio),
                 language=language,
                 beam_size=5,
                 vad_filter=True,
