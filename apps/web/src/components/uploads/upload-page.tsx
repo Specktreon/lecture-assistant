@@ -113,7 +113,7 @@ export function UploadPage({
               accept="audio/*,video/*,.m4a,.mp3,.wav,.ogg,.webm,.aac,.flac"
               disabled={busy}
               onChange={(event) => setFile(event.target.files?.[0] ?? null)}
-              className="text-sm file:mr-3 file:rounded-md file:border file:bg-background file:px-3 file:py-1.5"
+              className="w-full max-w-full min-w-0 text-sm file:mr-3 file:rounded-md file:border file:bg-background file:px-3 file:py-1.5"
             />
             <p className="text-sm text-muted-foreground">{t("fileHint")}</p>
           </div>

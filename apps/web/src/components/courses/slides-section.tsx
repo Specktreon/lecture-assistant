@@ -141,7 +141,7 @@ export function SlidesSection({ lectureId, manage }: { lectureId: string; manage
             void upload();
           }}
         >
-          <div className="flex flex-col gap-1.5">
+          <div className="flex w-full max-w-full min-w-0 flex-col gap-1.5 sm:w-auto">
             <label htmlFor={inputId} className="text-sm font-medium">
               {current ? t("replace") : t("file")}
             </label>
@@ -151,7 +151,7 @@ export function SlidesSection({ lectureId, manage }: { lectureId: string; manage
               accept="application/pdf,.pdf"
               disabled={pending}
               onChange={(event) => setFile(event.target.files?.[0] ?? null)}
-              className="text-sm file:mr-3 file:rounded-md file:border file:bg-background file:px-3 file:py-1.5"
+              className="w-full max-w-full min-w-0 text-sm file:mr-3 file:rounded-md file:border file:bg-background file:px-3 file:py-1.5"
             />
           </div>
           <Button type="submit" disabled={!file || pending}>
