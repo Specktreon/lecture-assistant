@@ -31,6 +31,10 @@ const KNOWN = new Set([
   "last-admin",
   "audio-deleted",
   "audio-in-use",
+  "invalid-slides",
+  "too-large",
+  "upload-incomplete",
+  "invalid-chunk",
   "unauthorized",
   "network",
 ]);
@@ -65,6 +69,10 @@ export type ErrorKey =
   | "lastAdmin"
   | "audioDeleted"
   | "audioInUse"
+  | "invalidSlides"
+  | "tooLarge"
+  | "uploadIncomplete"
+  | "invalidChunk"
   | "unauthorized"
   | "network"
   | "generic";

@@ -133,7 +133,11 @@
     "wrongPassword": "The password is incorrect.",
     "lastAdmin": "You are the last admin. Make someone else admin before deleting your account.",
     "audioDeleted": "The audio of this lecture was deleted, so it cannot be transcribed again.",
-    "audioInUse": "The audio is still being recorded or transcribed. Try again when processing has finished."
+    "audioInUse": "The audio is still being recorded or transcribed. Try again when processing has finished.",
+    "invalidSlides": "This file is not a readable PDF.",
+    "tooLarge": "The file is too large.",
+    "uploadIncomplete": "Some parts of the recording did not arrive. Upload it again to send what is missing.",
+    "invalidChunk": "Part of the recording could not be read. Try the upload again."
   },
   "roles": {
     "student": "Student",
@@ -357,7 +361,8 @@
     "record": "Record",
     "watchLive": "Watch live",
     "transcript": "Transcript",
-    "materials": "Notes and flashcards"
+    "materials": "Notes and flashcards",
+    "uploadRecording": "Upload a recording"
   },
   "recorder": {
     "demo": "Demo transcript: sample sentences appear while audio is recorded.",
@@ -733,5 +738,35 @@
     "fewer": "Fewer than {count} students",
     "tooFew": "Student figures appear once at least {count} students are enrolled ({enrolled} now), so that no one can be singled out.",
     "privacy": "Figures from fewer than {count} students are hidden. Live viewers are daily counts added up."
+  },
+  "upload": {
+    "title": "Upload a recording",
+    "explain": "Already recorded this lecture, for example on your phone? Upload the file: it gets the same transcript, translations, notes and flashcards as a live recording. The file is converted in your browser, so this page must stay open until the upload finishes.",
+    "loading": "Loading the lecture…",
+    "file": "Audio or video file",
+    "fileHint": "MP3, M4A, WAV, OGG, WebM or a video; up to 4 hours.",
+    "consent": "I confirm that everyone recorded was informed about this recording.",
+    "start": "Upload",
+    "resume": "Resume the upload",
+    "decoding": "Reading the file…",
+    "progress": "Uploaded {sent} of {total} parts",
+    "progressLabel": "Upload progress",
+    "done": "Upload complete. The transcript is being prepared; it appears on the transcript page in a few minutes.",
+    "openTranscript": "Open the transcript",
+    "decodeError": "This browser cannot read this file. Try an MP3, M4A or WAV file.",
+    "tooLarge": "The file is larger than 1 GB. Export the audio only, for example as MP3."
+  },
+  "slides": {
+    "title": "Slides",
+    "explain": "Add the lecture slides as a PDF. The AI uses their text to spell technical terms and to organise the notes; every note still cites the transcript. Students can download the slides once the notes are published.",
+    "none": "No slides yet.",
+    "summary": "{pages, plural, one {# page} other {# pages}}, {withText} with text, added {date}.",
+    "noText": "No text could be read from these slides (scanned images?). Students can still download them, but they will not help the AI.",
+    "download": "Download the slides",
+    "delete": "Delete the slides",
+    "file": "PDF file",
+    "replace": "Replace with another PDF",
+    "upload": "Upload the slides",
+    "tooLarge": "The PDF is larger than 50 MB."
   }
 }

@@ -13,6 +13,7 @@ import { useAuth } from "@/lib/auth/session";
 import { isNotFound, useLecture, useLectureByToken } from "@/lib/courses";
 import { useTrackOnce } from "@/lib/track";
 
+import { SlidesSection } from "./slides-section";
 import { absoluteUrl, CopyButton, LectureChip, NotFoundPanel, useLanguages } from "./shared";
 
 export function LecturePage({ lectureId }: { lectureId: string }) {
@@ -93,6 +94,7 @@ export function LecturePage({ lectureId }: { lectureId: string }) {
           </Button>
         </div>
       )}
+      {!archived && <SlidesSection lectureId={l.id} manage={manage} />}
       {manage && (
         <section aria-labelledby="manage-heading" className="flex flex-col gap-4">
           <h2 id="manage-heading" className="text-lg font-semibold">
@@ -113,6 +115,11 @@ export function LecturePage({ lectureId }: { lectureId: string }) {
             {!archived && (
               <Button asChild>
                 <Link href={`/lectures/${l.id}/record`}>{t("record")}</Link>
+              </Button>
+            )}
+            {!archived && (
+              <Button asChild variant="outline">
+                <Link href={`/lectures/${l.id}/upload`}>{t("uploadRecording")}</Link>
               </Button>
             )}
             {!archived && (

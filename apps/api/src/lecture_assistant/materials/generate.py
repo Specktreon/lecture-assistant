@@ -39,12 +39,13 @@ from lecture_assistant.materials.schemas import (
     Section,
     SummaryContent,
 )
+from lecture_assistant.slides.service import relevant_pages, slide_context, slides_for
 from lecture_assistant.transcripts.models import TranscriptSegment
 from lecture_assistant.transcripts.service import current_transcript, lock_lecture
 
 logger = logging.getLogger(__name__)
 
-PROMPT_VERSION = "m2"
+PROMPT_VERSION = "m3"  # m3: slides as context (ADR 0030)
 OUTLINE_WINDOW = 200  # lines per outline request, so any lecture fits the context
 MAX_SECTION_LINES = 60
 MAX_CARDS_PER_SECTION = 3
@@ -108,8 +109,14 @@ OUTLINE_SYSTEM = (
     "You organise part of a university lecture transcript into sections. "
     + LINES_HELP
     + " Split the given lines into consecutive sections by topic, usually 5 to 30 lines "
-    "each. Give each section a short, specific title in {language}. Answer with JSON: "
+    "each. Give each section a short, specific title in {language}; when the lecture's "
+    "slide titles are given and one matches a section, prefer it. Answer with JSON: "
     "`sections`, each with `title`, `seq_from` and `seq_to` (line numbers)."
+)
+SLIDES_HELP = (
+    " Slides shown in the lecture may follow the lines, marked `[Slide 4]`. Use them only "
+    "to understand terms, spelling and structure: write what the lecturer says, and cite "
+    "transcript line numbers only, never slides."
 )
 SECTION_SYSTEM = (
     "You write study notes for students from one section of a university lecture, in "
@@ -119,7 +126,7 @@ SECTION_SYSTEM = (
     "short, precise blocks. Each block has a `kind` (definition, explanation, example, "
     "formula, key_point or relationship), its `text`, and `sources`: the line numbers it "
     "comes from (12 for S0012). Write formulas in LaTeX. Where the lecture is unclear, "
-    "still write the block and set `uncertain` to true. Answer with JSON: `blocks`."
+    "still write the block and set `uncertain` to true. Answer with JSON: `blocks`." + SLIDES_HELP
 )
 CARDS_SYSTEM = (
     "You write flashcards in {language} for students revising one section of a "
@@ -127,7 +134,7 @@ CARDS_SYSTEM = (
     + LINES_HELP
     + " Write at most {limit} cards on the most important ideas, using only what the "
     "lecturer says. Each card has a short `question`, a precise `answer`, and `sources`: "
-    "the line numbers it comes from. Answer with JSON: `cards`."
+    "the line numbers it comes from. Answer with JSON: `cards`." + SLIDES_HELP
 )
 SUMMARY_SYSTEM = (
     "You summarise a university lecture in {language} from its study notes, grouped "
@@ -341,9 +348,11 @@ def apply_verdicts(answer: Any, items: dict[str, Checked | dict[str, Any]]) -> N
 
 
 class Generator:
-    def __init__(self, llm: LLMClient, language: str) -> None:
+    def __init__(self, llm: LLMClient, language: str, slides: Sequence[str] | None = None) -> None:
         self.llm = llm
         self.language = language_name(language)
+        # The text of each slide page, if the teacher uploaded slides (ADR 0030).
+        self.slides = list(slides or [])
         self.usage = Usage()
         self.counter = 0
 
@@ -374,7 +383,7 @@ class Generator:
             answer = await self.ask(
                 "outline",
                 OUTLINE_SYSTEM.format(language=self.language),
-                numbered(window),
+                numbered(window) + self.slide_titles(),
                 OUTLINE_SCHEMA,
             )
             sections += sections_from(answer, window)
@@ -383,6 +392,9 @@ class Generator:
     async def section(self, title: str, lines: list[Line]) -> Draft:
         allowed = {line.seq for line in lines}
         user = f"Section: {title}\n\n{numbered(lines)}" if title else numbered(lines)
+        pages = relevant_pages(self.slides, " ".join(line.text for line in lines))
+        if pages:
+            user += "\n\nSlides:\n" + slide_context(self.slides, pages)
         blocks = blocks_from(
             await self.ask(
                 "section", SECTION_SYSTEM.format(language=self.language), user, SECTION_SCHEMA
@@ -400,6 +412,16 @@ class Generator:
             allowed,
         )
         return Draft(title=title, lines=lines, blocks=blocks, cards=cards)
+
+    def slide_titles(self) -> str:
+        titles = [
+            f"[Slide {number}] {' '.join(page.split()[:10])}"
+            for number, page in enumerate(self.slides, start=1)
+            if page
+        ]
+        if not titles:
+            return ""
+        return "\n\nSlide titles:\n" + "\n".join(titles)[:1500]
 
     async def verify(
         self, items: dict[str, Checked | dict[str, Any]], lines: dict[int, Line]
@@ -570,6 +592,8 @@ async def generate_materials(
         if transcript is None or not lines:
             return GenerateResult(None, skipped=True)
         language = lecture.source_language
+        slides = await slides_for(db, lecture_id)
+        slide_pages = list(slides.pages) if slides is not None else []
         run = GenerationRun(
             lecture_id=lecture_id,
             transcript_id=transcript.id,
@@ -581,7 +605,7 @@ async def generate_materials(
         run_id, transcript_id = run.id, transcript.id
 
     started = time.monotonic()
-    generator = Generator(llm, language)
+    generator = Generator(llm, language, slide_pages)
     try:
         notes, summary, drafts = await generator.run(lines)
     except Exception as exc:

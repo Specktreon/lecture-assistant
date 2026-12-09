@@ -38,7 +38,7 @@ TABLES = (
     "audit_log, analytics_events, daily_metrics, user_sessions, user_roles, invitations, "
     "system_settings, "
     "processing_jobs, recordings, translation_units, transcript_segments, transcripts, "
-    "audio_chunks, "
+    "audio_chunks, lecture_slides, "
     "recording_sessions, "
     "lectures, course_enrollments, course_teachers, courses, users, institutions"
 )

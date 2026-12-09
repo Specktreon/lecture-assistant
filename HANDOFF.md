@@ -332,6 +332,19 @@ future milestones.
   overview, review queue, system status) were removed.
 - Docs: `docs/runbook.md`, `docs/pilot/pilot-guide.md`, `docs/pilot/privacy-notice.md`.
 
+### Milestone L: upload and slides (implemented)
+
+- Upload an existing recording (ADR 0030): browser decoding to 16 kHz mono PCM16,
+  resumable 30-second pieces, `uploading` session status, then the usual final
+  transcript, translations and materials. Page: `/lectures/{id}/upload`.
+- Lecture slides: one PDF per lecture (pypdf text per page, migration 0009). Whisper
+  gets a vocabulary prompt; notes and flashcards prompts get the closest pages
+  (`PROMPT_VERSION` m3); citations still point at transcript lines only. Students
+  download slides once materials are published.
+- Fixed before L: partial transcript translations (a failed sentence no longer stops
+  the job; the transcript page shows translation progress), the EN/FR interface
+  switch, and Whisper on Windows.
+
 ### After Milestone K
 
 The milestone plan (A–K, blueprint P0–P8) is complete. What remains is the pilot

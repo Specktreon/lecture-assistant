@@ -24,12 +24,15 @@ export function fakeApi(routes: Record<string, Handler> = {}) {
   const fetchImpl: typeof fetch = async (input) => {
     const request = input as Request;
     const url = new URL(request.url);
-    const text = await request.text();
+    const bytes = await request.arrayBuffer();
+    const json = (request.headers.get("content-type") ?? "").includes("json");
+    const text = json ? new TextDecoder().decode(bytes) : "";
     const call: Call = {
       method: request.method,
       path: url.pathname + url.search,
       headers: request.headers,
-      body: text ? (JSON.parse(text) as unknown) : undefined,
+      // Binary bodies (audio, PDF) are kept as bytes.
+      body: text ? (JSON.parse(text) as unknown) : bytes.byteLength ? bytes : undefined,
     };
     calls.push(call);
     const handler = routes[`${request.method} ${url.pathname}`];

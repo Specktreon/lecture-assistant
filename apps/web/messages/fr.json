@@ -133,7 +133,11 @@
     "wrongPassword": "Le mot de passe est incorrect.",
     "lastAdmin": "Vous êtes le dernier administrateur. Nommez un autre administrateur avant de supprimer votre compte.",
     "audioDeleted": "L’audio de cette séance a été supprimé : elle ne peut plus être transcrite à nouveau.",
-    "audioInUse": "L’audio est encore en cours d’enregistrement ou de transcription. Réessayez une fois le traitement terminé."
+    "audioInUse": "L’audio est encore en cours d’enregistrement ou de transcription. Réessayez une fois le traitement terminé.",
+    "invalidSlides": "Ce fichier n’est pas un PDF lisible.",
+    "tooLarge": "Le fichier est trop volumineux.",
+    "uploadIncomplete": "Certaines parties de l’enregistrement ne sont pas arrivées. Relancez l’envoi pour transmettre ce qui manque.",
+    "invalidChunk": "Une partie de l’enregistrement est illisible. Relancez l’envoi."
   },
   "roles": {
     "student": "Étudiant·e",
@@ -357,7 +361,8 @@
     "record": "Enregistrer",
     "watchLive": "Suivre en direct",
     "transcript": "Transcription",
-    "materials": "Notes et fiches"
+    "materials": "Notes et fiches",
+    "uploadRecording": "Importer un enregistrement"
   },
   "recorder": {
     "demo": "Transcription de démonstration : des phrases d’exemple apparaissent pendant l’enregistrement audio.",
@@ -733,5 +738,35 @@
     "fewer": "Moins de {count} étudiants",
     "tooFew": "Les chiffres des étudiants apparaissent à partir de {count} inscrits ({enrolled} actuellement), pour que personne ne puisse être identifié.",
     "privacy": "Les chiffres issus de moins de {count} étudiants sont masqués. Les spectateurs en direct sont des comptes quotidiens additionnés."
+  },
+  "upload": {
+    "title": "Importer un enregistrement",
+    "explain": "Vous avez déjà enregistré ce cours, par exemple avec votre téléphone ? Importez le fichier : il obtient la même transcription, les mêmes traductions, notes et fiches qu’un enregistrement en direct. Le fichier est converti dans votre navigateur : gardez cette page ouverte jusqu’à la fin de l’envoi.",
+    "loading": "Chargement du cours…",
+    "file": "Fichier audio ou vidéo",
+    "fileHint": "MP3, M4A, WAV, OGG, WebM ou une vidéo ; jusqu’à 4 heures.",
+    "consent": "Je confirme que toutes les personnes enregistrées ont été informées de cet enregistrement.",
+    "start": "Importer",
+    "resume": "Reprendre l’envoi",
+    "decoding": "Lecture du fichier…",
+    "progress": "{sent} parties envoyées sur {total}",
+    "progressLabel": "Progression de l’envoi",
+    "done": "Envoi terminé. La transcription est en préparation ; elle apparaîtra sur la page de transcription dans quelques minutes.",
+    "openTranscript": "Ouvrir la transcription",
+    "decodeError": "Ce navigateur ne sait pas lire ce fichier. Essayez un fichier MP3, M4A ou WAV.",
+    "tooLarge": "Le fichier dépasse 1 Go. Exportez seulement l’audio, par exemple en MP3."
+  },
+  "slides": {
+    "title": "Diapositives",
+    "explain": "Ajoutez les diapositives du cours en PDF. L’IA utilise leur texte pour orthographier les termes techniques et organiser les notes ; chaque note cite toujours la transcription. Les étudiants peuvent télécharger les diapositives une fois les notes publiées.",
+    "none": "Pas encore de diapositives.",
+    "summary": "{pages, plural, one {# page} other {# pages}}, dont {withText} avec du texte, ajoutées le {date}.",
+    "noText": "Aucun texte n’a pu être lu dans ces diapositives (images numérisées ?). Les étudiants peuvent les télécharger, mais elles n’aideront pas l’IA.",
+    "download": "Télécharger les diapositives",
+    "delete": "Supprimer les diapositives",
+    "file": "Fichier PDF",
+    "replace": "Remplacer par un autre PDF",
+    "upload": "Envoyer les diapositives",
+    "tooLarge": "Le PDF dépasse 50 Mo."
   }
 }

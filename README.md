@@ -86,6 +86,19 @@ processes. `make stop` preserves it; `docker compose down -v` deliberately remov
 Back up this data together with Postgres. See ADRs [0016](docs/adr/0016-recording-sessions-and-ingest-protocol.md),
 [0017](docs/adr/0017-local-audio-storage.md) and [0018](docs/adr/0018-local-whisper-and-replay-asr.md).
 
+## Upload a recording or slides
+
+A teacher who already recorded a lecture (on a phone, for example) opens the lecture,
+chooses **Upload a recording**, picks the audio or video file and confirms consent.
+The browser converts it and uploads it in 30-second parts; an interrupted upload
+resumes where it stopped. The worker then makes the same final transcript,
+translations, notes and flashcards as after a live recording.
+
+The **Slides** section of a lecture takes one PDF. Its text helps Whisper spell
+technical terms and helps the notes follow the lecture's structure; every note still
+cites the transcript. Students can download the slides once the notes are published.
+See [ADR 0030](docs/adr/0030-recording-upload-and-slides.md).
+
 ## Follow a lecture live
 
 Enrolled students open a lecture and choose **Watch live**. The live page shows the

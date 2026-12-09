@@ -124,7 +124,7 @@ async def test_final_transcript_drafts_cited_materials_for_the_teacher(
 
     run = await db.scalar(select(GenerationRun))
     assert run is not None
-    assert (run.status, run.model, run.prompt_version) == ("succeeded", "fake-llm", "m2")
+    assert (run.status, run.model, run.prompt_version) == ("succeeded", "fake-llm", "m3")
     assert run.input_tokens > 0
     assert run.duration_ms is not None
 

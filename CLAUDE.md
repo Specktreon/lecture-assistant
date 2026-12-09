@@ -115,6 +115,14 @@ GDPR access and erasure; `audit_log.actor_id` has no foreign key on purpose. Tea
 course analytics withhold groups under 5. The web CSP uses a per-request nonce from
 `src/proxy.ts`; `e2e/accessibility.spec.ts` audits the main screens.
 
+Uploads and slides (ADR 0030): teachers upload an existing recording; the browser
+decodes it to 16 kHz mono PCM16 and sends resumable 30-second pieces to
+`/lectures/{id}/uploads` (session status `uploading` until `complete` queues the final
+transcript). One PDF of slides per lecture (`lecture_slides`, text read with pypdf):
+Whisper gets a vocabulary prompt from it and the materials prompts get the closest
+pages, but every item still cites transcript lines. Students download slides only
+once materials are published.
+
 Live fan-out settings: `LIVE_STREAM_MAXLEN`, `LIVE_STREAM_TTL_SECONDS` and
 `LIVE_PUBLISH_TIMEOUT_SECONDS`. API/ingest share `REDIS_URL`. Redis publication must
 never block recording indefinitely. Postgres snapshots and paged catch-up repair missed
