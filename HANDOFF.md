@@ -85,19 +85,19 @@ Notes from the original Windows machine, in case you hit the same problems:
 
 ## 6. Where the work stands
 
-| Milestone                                              | Blueprint | State                            |
-| ------------------------------------------------------ | --------- | -------------------------------- |
-| A Repository foundation                                | —         | done                             |
-| B Risk spikes (`spikes/`)                              | P0        | done                             |
-| C Foundation: auth, roles, admin, analytics, web shell | P1        | done                             |
-| D Courses, enrollments, lectures (`3c7ae5b`)           | P2        | done, CI green                   |
-| **E Recording to transcript**                          | P3 part 1 | **done, CI green**               |
-| **F Live delivery to students**                        | P3 part 2 | **done, CI green**               |
-| **G Final transcript and teacher review**              | P4        | **done, CI green**               |
-| **H Translation**                                      | P5        | **done, CI green**               |
-| **I AI study materials**                               | P6        | **done, CI green**               |
-| **J Analytics**                                        | P7        | **done, CI green**               |
-| **K Hardening and pilot**                              | P8        | **implemented; CI verification** |
+| Milestone                                              | Blueprint | State              |
+| ------------------------------------------------------ | --------- | ------------------ |
+| A Repository foundation                                | —         | done               |
+| B Risk spikes (`spikes/`)                              | P0        | done               |
+| C Foundation: auth, roles, admin, analytics, web shell | P1        | done               |
+| D Courses, enrollments, lectures (`3c7ae5b`)           | P2        | done, CI green     |
+| **E Recording to transcript**                          | P3 part 1 | **done, CI green** |
+| **F Live delivery to students**                        | P3 part 2 | **done, CI green** |
+| **G Final transcript and teacher review**              | P4        | **done, CI green** |
+| **H Translation**                                      | P5        | **done, CI green** |
+| **I AI study materials**                               | P6        | **done, CI green** |
+| **J Analytics**                                        | P7        | **done, CI green** |
+| **K Hardening and pilot**                              | P8        | **done, CI green** |
 
 The owner approved splitting blueprint P3 into E and F, and chose **local faster-whisper**
 as the live speech engine (free, runs on the teacher's own GPU). CI uses the scripted
@@ -316,7 +316,7 @@ future milestones.
 - Tests: rollup correctness against a seeded day (time-zone boundary included),
   dashboard and activity API, authorization matrix, Vitest, and an E2E journey.
 
-### Milestone K: implemented
+### Milestone K: done (approved, CI green)
 
 - Retention (ADR 0029): periods in `system_settings` (audio 90 days after publication,
   raw events 13 months), edited by admins on the settings page; nightly worker job and
