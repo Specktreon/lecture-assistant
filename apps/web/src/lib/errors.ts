@@ -27,6 +27,10 @@ const KNOWN = new Set([
   "materials-empty",
   "materials-flagged",
   "nothing-to-generate",
+  "wrong-password",
+  "last-admin",
+  "audio-deleted",
+  "audio-in-use",
   "unauthorized",
   "network",
 ]);
@@ -57,6 +61,10 @@ export type ErrorKey =
   | "materialsEmpty"
   | "materialsFlagged"
   | "nothingToGenerate"
+  | "wrongPassword"
+  | "lastAdmin"
+  | "audioDeleted"
+  | "audioInUse"
   | "unauthorized"
   | "network"
   | "generic";

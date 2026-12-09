@@ -22,6 +22,7 @@ from lecture_assistant.lectures.service import LectureScope, lecture_scope
 from lecture_assistant.live.models import OPEN_STATUSES, Recording, RecordingSession
 from lecture_assistant.live.storage import LocalAudioStore
 from lecture_assistant.policy import Action
+from lecture_assistant.retention.service import audio_due_at, delete_audio, load_policy
 from lecture_assistant.transcripts.models import Transcript, TranscriptSegment
 from lecture_assistant.transcripts.schemas import (
     CorrectedSegment,
@@ -67,6 +68,16 @@ class TranscriptEmptyError(ConflictError):
 class NothingToProcessError(ConflictError):
     code = "nothing-to-process"
     title = "There is no finished recording to transcribe"
+
+
+class AudioDeletedError(ConflictError):
+    code = "audio-deleted"
+    title = "The audio of this lecture was deleted"
+
+
+class AudioInUseError(ConflictError):
+    code = "audio-in-use"
+    title = "The audio is still being recorded or transcribed"
 
 
 def _version(transcript: Transcript) -> TranscriptVersionOut:
@@ -135,14 +146,18 @@ async def get_transcript(
                 error=job.last_error,
                 updated_at=job.updated_at,
             )
-        recordings = await db.scalars(
-            select(Recording)
+        recordings = await db.execute(
+            select(Recording, RecordingSession)
             .join(RecordingSession, RecordingSession.id == Recording.recording_session_id)
-            .where(Recording.lecture_id == lecture.id, Recording.deleted_at.is_(None))
+            .where(Recording.lecture_id == lecture.id)
             .order_by(RecordingSession.started_at)
         )
         secret = settings.hash_salt.get_secret_value()
-        for recording in recordings:
+        policy = await load_policy(db)
+        for recording, session in recordings.all():
+            if recording.deleted_at is not None:
+                view.audio_deleted = True
+                continue
             url, expires_at = sign_audio(secret, recording.id, settings.audio_link_seconds)
             view.recordings.append(
                 RecordingAudio(
@@ -151,6 +166,7 @@ async def get_transcript(
                     duration_ms=recording.duration_ms,
                     url=url,
                     expires_at=expires_at,
+                    delete_after=audio_due_at(recording, session, lecture, policy),
                 )
             )
     return view
@@ -281,6 +297,13 @@ async def reprocess_transcript(
     )
     if not sessions or any(s in OPEN_STATUSES for s in sessions):
         raise NothingToProcessError()
+    deleted = await db.scalar(
+        select(Recording.id)
+        .where(Recording.lecture_id == lecture.id, Recording.deleted_at.is_not(None))
+        .limit(1)
+    )
+    if deleted is not None:
+        raise AudioDeletedError()
     await enqueue(db, lecture.id, JobKind.FINAL_TRANSCRIPT)
     record_audit(
         db,
@@ -321,3 +344,44 @@ async def recording_audio(token: str, db: DbSession, settings: SettingsDep) -> F
         media_type="audio/wav",
         headers={"Cache-Control": "private, max-age=300"},
     )
+
+
+@router.delete(
+    "/lectures/{lecture_id}/audio",
+    status_code=status.HTTP_204_NO_CONTENT,
+    operation_id="deleteLectureAudio",
+)
+async def delete_lecture_audio(
+    db: DbSession,
+    settings: SettingsDep,
+    scope: Annotated[LectureScope, Depends(lecture_scope(Action.RECORDING_AUDIO_DELETE))],
+) -> None:
+    """Delete the lecture's recorded audio now, before retention would (ADR 0029).
+    Transcripts and materials stay; the lecture can no longer be transcribed again."""
+    lecture = scope.lecture
+    await lock_lecture(db, lecture.id)
+    open_sessions = await db.scalar(
+        select(RecordingSession.id)
+        .where(
+            RecordingSession.lecture_id == lecture.id,
+            RecordingSession.status.in_(OPEN_STATUSES),
+        )
+        .limit(1)
+    )
+    job = await latest_job(db, lecture.id, JobKind.FINAL_TRANSCRIPT)
+    if open_sessions is not None or (job is not None and job.status in ("pending", "running")):
+        raise AudioInUseError()
+    recordings = await db.scalars(
+        select(Recording).where(Recording.lecture_id == lecture.id, Recording.deleted_at.is_(None))
+    )
+    store = LocalAudioStore(settings.audio_store_dir)
+    for recording in recordings:
+        await delete_audio(
+            db,
+            store,
+            recording,
+            now=now_utc(),
+            actor_id=scope.course.principal.id,
+            reason="teacher",
+        )
+    await db.commit()

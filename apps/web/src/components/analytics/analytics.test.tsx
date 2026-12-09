@@ -188,7 +188,7 @@ describe("ActivityPage", () => {
     const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
     const { api, auth: options } = auth({
       "GET /api/v1/me/activity": () => ({ body: activity }),
-      "GET /api/v1/me/activity/export": () => ({ body: { events: [], flashcard_reviews: [] } }),
+      "GET /api/v1/me/export": () => ({ body: { events: [], flashcard_reviews: [] } }),
     });
     renderWithProviders(<ActivityPage />, { auth: options });
 
@@ -201,7 +201,7 @@ describe("ActivityPage", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Download my data" }));
     await waitFor(() => expect(click).toHaveBeenCalled());
-    expect(api.calls.some((call) => call.path === "/api/v1/me/activity/export")).toBe(true);
+    expect(api.calls.some((call) => call.path === "/api/v1/me/export")).toBe(true);
     expect(created).toHaveBeenCalled();
     vi.unstubAllGlobals();
   });

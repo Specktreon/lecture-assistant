@@ -1,6 +1,10 @@
 "use client";
 
-import type { AnalyticsDashboard, MyActivity } from "@lecture-assistant/api-client";
+import type {
+  AnalyticsDashboard,
+  CourseAnalytics,
+  MyActivity,
+} from "@lecture-assistant/api-client";
 import { useQuery } from "@tanstack/react-query";
 
 import { useAuth } from "@/lib/auth/session";
@@ -24,5 +28,19 @@ export function useMyActivity() {
   return useQuery({
     queryKey: ["me", "activity"],
     queryFn: async (): Promise<MyActivity> => unwrap(client.GET("/api/v1/me/activity")),
+  });
+}
+
+/** Course figures for its teachers (groups under five withheld, ADR 0029). */
+export function useCourseAnalytics(courseId: string, days: RangeDays) {
+  const { client } = useAuth();
+  return useQuery({
+    queryKey: ["courses", courseId, "analytics", days],
+    queryFn: async (): Promise<CourseAnalytics> =>
+      unwrap(
+        client.GET("/api/v1/courses/{course_id}/analytics", {
+          params: { path: { course_id: courseId }, query: { days } },
+        }),
+      ),
   });
 }

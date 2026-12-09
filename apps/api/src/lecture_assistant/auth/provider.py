@@ -24,6 +24,7 @@ class AuthFailure(StrEnum):
     WEAK_PASSWORD = "weak_password"  # noqa: S105 - error code
     USER_EXISTS = "user_exists"
     INVALID_TOKEN = "invalid_token"  # noqa: S105 - error code
+    NOT_FOUND = "user_not_found"
     OTHER = "other"
 
 
@@ -66,6 +67,10 @@ class AuthProvider(Protocol):
         """Admin-create a user with a verified email (first admin, E2E setup)."""
         ...
 
+    async def delete_user(self, user_id: uuid.UUID) -> None:
+        """Delete the auth account (GDPR erasure). No error if it is already gone."""
+        ...
+
 
 _ERROR_CODES = {
     "invalid_credentials": AuthFailure.INVALID_CREDENTIALS,
@@ -79,6 +84,7 @@ _ERROR_CODES = {
     "refresh_token_already_used": AuthFailure.INVALID_TOKEN,
     "session_not_found": AuthFailure.INVALID_TOKEN,
     "bad_jwt": AuthFailure.INVALID_TOKEN,
+    "user_not_found": AuthFailure.NOT_FOUND,
 }
 
 
@@ -92,7 +98,9 @@ def _failure(response: httpx.Response) -> AuthProviderError:
         code = str(body.get("error_code") or body.get("error") or "")
     failure = _ERROR_CODES.get(code)
     if failure is None:
-        failure = AuthFailure.INVALID_TOKEN if response.status_code == 401 else AuthFailure.OTHER
+        failure = {401: AuthFailure.INVALID_TOKEN, 404: AuthFailure.NOT_FOUND}.get(
+            response.status_code, AuthFailure.OTHER
+        )
     return AuthProviderError(failure)
 
 
@@ -210,6 +218,13 @@ class GoTrueAuthProvider:
             admin=True,
             json={"ban_duration": BAN_FOREVER if banned else "none"},
         )
+
+    async def delete_user(self, user_id: uuid.UUID) -> None:
+        try:
+            await self._request("DELETE", f"/admin/users/{quote(str(user_id))}", admin=True)
+        except AuthProviderError as exc:
+            if exc.failure is not AuthFailure.NOT_FOUND:
+                raise
 
     async def create_confirmed_user(self, email: str, password: str) -> uuid.UUID:
         data = await self._request(

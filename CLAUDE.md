@@ -108,6 +108,13 @@ value) for today and yesterday every hour, in local days of `ANALYTICS_TIMEZONE`
 only rollups; `/me/activity` reads only the caller's own rows. Ratios are stored as
 numerator and denominator; distinct users are never summed across days.
 
+Retention and privacy (ADR 0029): periods in `system_settings` key `retention`
+(audio 90 days after publication, raw events 13 months), applied nightly by the worker
+or `python -m lecture_assistant.retention`. `GET /me/export` and `DELETE /me` cover
+GDPR access and erasure; `audit_log.actor_id` has no foreign key on purpose. Teacher
+course analytics withhold groups under 5. The web CSP uses a per-request nonce from
+`src/proxy.ts`; `e2e/accessibility.spec.ts` audits the main screens.
+
 Live fan-out settings: `LIVE_STREAM_MAXLEN`, `LIVE_STREAM_TTL_SECONDS` and
 `LIVE_PUBLISH_TIMEOUT_SECONDS`. API/ingest share `REDIS_URL`. Redis publication must
 never block recording indefinitely. Postgres snapshots and paged catch-up repair missed

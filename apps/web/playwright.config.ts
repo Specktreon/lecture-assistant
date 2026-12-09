@@ -103,6 +103,8 @@ export default defineConfig({
     {
       command: process.env.CI ? "pnpm start" : "pnpm dev",
       url: WEB_URL,
+      // The content security policy allows the ingest the recorder connects to.
+      env: { INGEST_PUBLIC_URL: INGEST_URL },
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
     },

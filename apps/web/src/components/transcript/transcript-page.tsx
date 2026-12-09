@@ -213,6 +213,7 @@ function TranscriptBody({
         // Captions are the transcript below; the player only seeks within the recording.
         <audio ref={audio} controls preload="none" className="w-full" aria-label={t("player")} />
       )}
+      {view.can_edit && <AudioRetention lectureId={lectureId} view={view} />}
       {uncertain && <p className="text-sm text-muted-foreground">{t("uncertainHelp")}</p>}
       {view.segments.length === 0 ? (
         <p className="text-muted-foreground">{t("empty")}</p>
@@ -327,6 +328,66 @@ function ReviewBar({ lectureId, view }: { lectureId: string; view: TranscriptVie
       </div>
       {error && <Alert tone="error">{te(error)}</Alert>}
     </section>
+  );
+}
+
+/** When retention deletes the audio, and a way to delete it now (ADR 0029). */
+function AudioRetention({ lectureId, view }: { lectureId: string; view: TranscriptView }) {
+  const t = useTranslations("transcript");
+  const te = useTranslations("errors");
+  const format = useFormatter();
+  const { client } = useAuth();
+  const queryClient = useQueryClient();
+  const { pending, error, run } = useSubmit();
+  const [confirming, setConfirming] = useState(false);
+  const recordings = view.recordings ?? [];
+  if (recordings.length === 0) {
+    return view.audio_deleted ? (
+      <p className="text-sm text-muted-foreground">{t("audioDeleted")}</p>
+    ) : null;
+  }
+  const until = recordings
+    .map((recording) => new Date(recording.delete_after))
+    .reduce((first, date) => (date < first ? date : first));
+
+  async function remove() {
+    const ok = await run(async () => {
+      const { error: failure, response } = await client.DELETE(
+        "/api/v1/lectures/{lecture_id}/audio",
+        { params: { path: { lecture_id: lectureId } } },
+      );
+      return response.ok ? undefined : (failure ?? {});
+    });
+    setConfirming(false);
+    if (ok) await queryClient.invalidateQueries({ queryKey: transcriptKey(lectureId) });
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-sm text-muted-foreground">
+        {t("audioKept", { date: format.dateTime(until, { dateStyle: "long" }) })}
+      </p>
+      {confirming ? (
+        <div
+          className="flex flex-wrap items-center gap-2"
+          role="group"
+          aria-label={t("audioDelete")}
+        >
+          <span className="text-sm font-medium">{t("audioDeleteConfirm")}</span>
+          <Button variant="destructive" disabled={pending} onClick={() => void remove()}>
+            {t("audioDeleteYes")}
+          </Button>
+          <Button variant="ghost" onClick={() => setConfirming(false)}>
+            {t("audioDeleteNo")}
+          </Button>
+        </div>
+      ) : (
+        <Button variant="outline" className="self-start" onClick={() => setConfirming(true)}>
+          {t("audioDelete")}
+        </Button>
+      )}
+      {error && <Alert tone="error">{te(error)}</Alert>}
+    </div>
   );
 }
 

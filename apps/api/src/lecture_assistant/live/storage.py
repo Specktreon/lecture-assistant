@@ -24,6 +24,11 @@ class AudioStore(Protocol):
         """A readable local file for `path` (an object store would download it first)."""
         ...
 
+    async def remove_tree(self, prefix: str) -> None:
+        """Delete everything stored under `prefix` (retention, ADR 0029). No error if
+        nothing is there."""
+        ...
+
 
 class LocalAudioStore:
     def __init__(self, root: Path) -> None:
@@ -60,6 +65,12 @@ class LocalAudioStore:
 
     def local_path(self, path: str) -> Path:
         return self._file(path)
+
+    async def remove_tree(self, prefix: str) -> None:
+        target = self._file(prefix)
+        if target == self.root.resolve():
+            raise ValueError("refusing to delete the whole audio store")
+        await asyncio.to_thread(shutil.rmtree, target, True)
 
 
 def wav_header(data_bytes: int, sample_rate: int = SAMPLE_RATE) -> bytes:

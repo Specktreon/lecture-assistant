@@ -112,6 +112,7 @@ const transcript = (): TranscriptView => ({
   published_at: "2026-12-09T10:00:00Z",
   can_edit: false,
   has_more: false,
+  audio_deleted: false,
   segments: [
     { seq: 0, start_ms: 61_000, end_ms: 62_000, text: "a", recording_session_id: null },
     { seq: 1, start_ms: 125_000, end_ms: 126_000, text: "b", recording_session_id: null },

@@ -22,6 +22,8 @@ from lecture_assistant.live.events import EventBroker, RedisEventBroker
 from lecture_assistant.live.router import router as live_router
 from lecture_assistant.live.sse import router as live_sse_router
 from lecture_assistant.materials.router import router as materials_router
+from lecture_assistant.privacy.router import router as privacy_router
+from lecture_assistant.retention.router import router as retention_router
 from lecture_assistant.transcripts.router import router as transcripts_router
 
 
@@ -82,4 +84,6 @@ def create_app(
     app.include_router(live_sse_router)
     app.include_router(transcripts_router)
     app.include_router(materials_router)
+    app.include_router(retention_router)
+    app.include_router(privacy_router)
     return app

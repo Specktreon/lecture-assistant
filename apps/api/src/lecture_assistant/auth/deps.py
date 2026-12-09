@@ -59,7 +59,7 @@ async def get_principal(
             await provision_user(db, claims)
             await db.flush()
             principal = await load_principal(db, claims.user_id)
-        if principal is None:  # pragma: no cover - just inserted
+        if principal is None:  # an erased account's leftover token
             raise UnauthorizedError()
         cache.put(principal)
     if not principal.is_active:

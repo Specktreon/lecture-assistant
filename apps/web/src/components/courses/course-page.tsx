@@ -59,6 +59,13 @@ export function CoursePage({ courseId }: { courseId: string }) {
           </p>
         )}
         {c.description && <p className="max-w-prose whitespace-pre-line">{c.description}</p>}
+        {manage && (
+          <p className="text-sm">
+            <Link href={`/courses/${c.id}/analytics`} className="underline underline-offset-4">
+              {t("analytics")}
+            </Link>
+          </p>
+        )}
         {archived && <Alert>{t("archivedNotice")}</Alert>}
       </header>
       <LecturesSection course={c} />

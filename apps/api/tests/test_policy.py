@@ -15,6 +15,8 @@ USER_ACTIONS = [
     Action.ME_READ,
     Action.ME_UPDATE,
     Action.ME_ACTIVITY_READ,
+    Action.ME_EXPORT,
+    Action.ME_DELETE,
     Action.LANGUAGES_LIST,
     Action.EVENTS_CREATE,
     Action.COURSES_LIST,

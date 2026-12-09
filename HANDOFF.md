@@ -7,7 +7,7 @@ where the work stands and how to carry on.
 Written on 2026-12-05, at commit "WIP Milestone E" on `main`.
 Updated on 2026-12-08 with the Milestone E recorder, Milestone F student live delivery,
 Milestone G final transcript review, Milestone H translation, Milestone I study
-materials and Milestone J analytics.
+materials, Milestone J analytics and Milestone K hardening.
 
 ## 1. What the project is
 
@@ -96,8 +96,8 @@ Notes from the original Windows machine, in case you hit the same problems:
 | **G Final transcript and teacher review**              | P4        | **done, CI green**               |
 | **H Translation**                                      | P5        | **done, CI green**               |
 | **I AI study materials**                               | P6        | **done, CI green**               |
-| **J Analytics**                                        | P7        | **implemented; CI verification** |
-| K Hardening and pilot                                  | P8        | next                             |
+| **J Analytics**                                        | P7        | **done, CI green**               |
+| **K Hardening and pilot**                              | P8        | **implemented; CI verification** |
 
 The owner approved splitting blueprint P3 into E and F, and chose **local faster-whisper**
 as the live speech engine (free, runs on the teacher's own GPU). CI uses the scripted
@@ -316,13 +316,30 @@ future milestones.
 - Tests: rollup correctness against a seeded day (time-zone boundary included),
   dashboard and activity API, authorization matrix, Vitest, and an E2E journey.
 
-### Milestone K (next, after approval)
+### Milestone K: implemented
 
-Blueprint P8: hardening and pilot (security review, retention and deletion,
-accessibility audit, teacher course analytics with a minimum group size).
+- Retention (ADR 0029): periods in `system_settings` (audio 90 days after publication,
+  raw events 13 months), edited by admins on the settings page; nightly worker job and
+  `python -m lecture_assistant.retention`; teachers delete a lecture's audio early.
+- GDPR: `GET /me/export` (all personal data as JSON) and `DELETE /me` (password check,
+  last admin protected, audited). Migration 0008 drops the audit log's actor foreign
+  key so erasure never rewrites the append-only log.
+- `GET /courses/{id}/analytics` and a teacher page; groups under 5 are withheld.
+- Hardening: API security headers, per-request nonce CSP on the web app, dependency
+  audits clean (`docs/security-review.md`).
+- Accessibility: automated WCAG spec on every CI run, a mobile menu, reflow fixes
+  (`docs/accessibility-audit.md`). Sidebar links to unbuilt screens (flashcards
+  overview, review queue, system status) were removed.
+- Docs: `docs/runbook.md`, `docs/pilot/pilot-guide.md`, `docs/pilot/privacy-notice.md`.
+
+### After Milestone K
+
+The milestone plan (A–K, blueprint P0–P8) is complete. What remains is the pilot
+itself, the decisions in blueprint section 17, and the screens listed as not built
+above.
 
 ## 7. A good first message to Claude
 
-> Read HANDOFF.md, CLAUDE.md and docs/blueprint.md. Check the latest Milestone J
-> validation/CI, then follow the working method in section 5. Milestone K starts only
-> after the owner approves the completed analytics milestone.
+> Read HANDOFF.md, CLAUDE.md and docs/blueprint.md. Check the latest Milestone K
+> validation/CI, then follow the working method in section 5 for whatever the owner
+> asks next (pilot fixes or the screens not built yet).

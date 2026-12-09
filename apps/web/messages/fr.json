@@ -16,7 +16,9 @@
     "analytics": "Statistiques",
     "systemStatus": "État du système",
     "settings": "Paramètres",
-    "auditLog": "Journal d'audit"
+    "auditLog": "Journal d'audit",
+    "openMenu": "Ouvrir le menu",
+    "closeMenu": "Fermer le menu"
   },
   "theme": {
     "toggle": "Changer de thème",
@@ -37,7 +39,8 @@
       "submit": "Se connecter",
       "submitting": "Connexion…",
       "forgot": "Mot de passe oublié ?",
-      "signUp": "Créer un compte étudiant"
+      "signUp": "Créer un compte étudiant",
+      "deleted": "Votre compte et vos données personnelles ont été supprimés."
     },
     "signup": {
       "title": "Créer un compte étudiant",
@@ -123,7 +126,11 @@
     "materialsChanged": "Les supports ont changé depuis leur ouverture. Ils ont été rechargés : réessayez.",
     "materialsEmpty": "Il n’y a pas encore de notes à publier.",
     "materialsFlagged": "Certains éléments signalés par la vérification attendent encore une décision.",
-    "nothingToGenerate": "Aucune transcription finale à partir de laquelle générer les supports."
+    "nothingToGenerate": "Aucune transcription finale à partir de laquelle générer les supports.",
+    "wrongPassword": "Le mot de passe est incorrect.",
+    "lastAdmin": "Vous êtes le dernier administrateur. Nommez un autre administrateur avant de supprimer votre compte.",
+    "audioDeleted": "L’audio de cette séance a été supprimé : elle ne peut plus être transcrite à nouveau.",
+    "audioInUse": "L’audio est encore en cours d’enregistrement ou de transcription. Réessayez une fois le traitement terminé."
   },
   "roles": {
     "student": "Étudiant·e",
@@ -302,7 +309,8 @@
       "description": "Description",
       "save": "Enregistrer",
       "saved": "Enregistré."
-    }
+    },
+    "analytics": "Statistiques du cours"
   },
   "lectures": {
     "title": "Séances",
@@ -463,7 +471,13 @@
     "cancel": "Annuler",
     "saved": "Correction enregistrée.",
     "uncertainHelp": "Les mots soulignés peuvent être erronés. Écoutez la ligne pour les vérifier.",
-    "uncertainWord": "incertain"
+    "uncertainWord": "incertain",
+    "audioKept": "L’enregistrement est conservé jusqu’au {date}, puis supprimé automatiquement. La transcription reste.",
+    "audioDelete": "Supprimer l’enregistrement maintenant",
+    "audioDeleteConfirm": "Supprimer définitivement l’audio ? La séance ne pourra plus être transcrite à nouveau.",
+    "audioDeleteYes": "Supprimer l’enregistrement",
+    "audioDeleteNo": "Le garder",
+    "audioDeleted": "L’enregistrement de cette séance a été supprimé. La transcription reste."
   },
   "materials": {
     "title": "Supports d’étude",
@@ -665,9 +679,54 @@
     "chartLive": "Minutes suivies en direct, 30 derniers jours",
     "courses": "Par cours",
     "empty": "Pas encore d’activité. Suivez une séance en direct ou révisez ses fiches.",
-    "courseLine": "{lectures, plural, one {# séance} other {# séances}} en direct · {minutes} min · {notes, plural, one {# note lue} other {# notes lues}} · {reviews, plural, one {# évaluation} other {# évaluations}}",
+    "courseLine": "{lectures, plural, one {# séance} other {# séances}} en direct · {minutes} min · {notes, plural, one {# note lue} other {# notes lues}} · {reviews, plural, one {# évaluation} other {# évaluations}}"
+  },
+  "yourData": {
     "downloadTitle": "Vos données",
-    "downloadHelp": "Téléchargez tout ce que les statistiques de la plateforme contiennent à votre sujet, au format JSON.",
-    "download": "Télécharger mes données"
+    "downloadHelp": "Téléchargez tout ce que la plateforme conserve à votre sujet (profil, cours, sessions, activité et évaluations de fiches) au format JSON.",
+    "download": "Télécharger mes données",
+    "deleteTitle": "Supprimer mon compte",
+    "deleteHelp": "Votre profil, vos inscriptions, votre historique d’étude et votre activité sont supprimés définitivement. Les séances et supports créés en tant qu’enseignant restent dans leur cours.",
+    "deleteStart": "Supprimer mon compte…",
+    "deleteWarning": "Cette action est irréversible. Saisissez votre mot de passe pour confirmer.",
+    "password": "Mot de passe",
+    "deleteConfirm": "Supprimer définitivement mon compte",
+    "cancel": "Annuler"
+  },
+  "retention": {
+    "title": "Conservation des données",
+    "intro": "Durée de conservation des données personnelles. La suppression a lieu chaque nuit ; une durée plus courte s’applique aux données existantes au passage suivant.",
+    "loading": "Chargement des réglages de conservation…",
+    "audioDays": "Conserver l’audio des séances (jours)",
+    "audioDaysHint": "À compter de la publication de la transcription, ou de la fin de l’enregistrement si elle n’a jamais été publiée. 0 supprime l’audio au passage suivant dès qu’il n’est plus utile.",
+    "eventsMonths": "Conserver les événements d’activité bruts (mois)",
+    "eventsMonthsHint": "Les totaux quotidiens du tableau de bord ne contiennent aucune donnée personnelle et sont conservés.",
+    "save": "Enregistrer",
+    "saved": "Réglages de conservation enregistrés."
+  },
+  "courseAnalytics": {
+    "back": "Retour au cours",
+    "title": "Statistiques : {course}",
+    "intro": "Comment les étudiants utilisent ce cours. Les chiffres viennent de totaux quotidiens et ne montrent jamais un étudiant seul.",
+    "byWeek": "Par semaine",
+    "enrolled": "Étudiants inscrits",
+    "liveHours": "Heures suivies en direct",
+    "notesRead": "Notes lues",
+    "reviews": "Fiches évaluées",
+    "decks": "Paquets terminés",
+    "chartActive": "Étudiants actifs par jour (moyenne hebdomadaire)",
+    "chartReviews": "Fiches évaluées",
+    "lectures": "Séances",
+    "lecture": "Séance",
+    "opens": "Ouvertures",
+    "viewers": "Spectateurs en direct",
+    "attendance": "Inscrits ayant suivi en direct",
+    "notes": "Notes ouvertes",
+    "ratings": "Évaluations",
+    "lag": "Délai de publication",
+    "noLectures": "Pas encore de séance.",
+    "fewer": "Moins de {count} étudiants",
+    "tooFew": "Les chiffres des étudiants apparaissent à partir de {count} inscrits ({enrolled} actuellement), pour que personne ne puisse être identifié.",
+    "privacy": "Les chiffres issus de moins de {count} étudiants sont masqués. Les spectateurs en direct sont des comptes quotidiens additionnés."
   }
 }

@@ -53,7 +53,7 @@ def build_app(settings: Settings, *, service: str, title: str) -> FastAPI:
 
     # Middleware order: the last one added runs first. CORS must see every response,
     # including the 500s produced by RequestContextMiddleware.
-    app.add_middleware(RequestContextMiddleware)
+    app.add_middleware(RequestContextMiddleware, hsts=is_production)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,

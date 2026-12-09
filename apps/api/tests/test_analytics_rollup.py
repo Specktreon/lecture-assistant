@@ -481,7 +481,7 @@ async def test_students_see_and_download_only_their_own_activity(
     other = (await client.get("/api/v1/me/activity", headers=b.headers)).json()
     assert (other["notes_read"], other["flashcard_reviews"]) == (0, 1)
 
-    download = await client.get("/api/v1/me/activity/export", headers=a.headers)
+    download = await client.get("/api/v1/me/export", headers=a.headers)
     assert download.status_code == 200
     assert "attachment" in download.headers["content-disposition"]
     data = download.json()

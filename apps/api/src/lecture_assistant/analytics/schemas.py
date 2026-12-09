@@ -143,3 +143,49 @@ class MyActivity(Out):
     streak_days: int
     days: list[ActivityDay]
     courses: list[ActivityCourse]
+
+
+class CourseWeek(Out):
+    week_start: date
+    active_users: float  # average daily active users that week
+    live_hours: float
+    notes_read: int
+    flashcard_reviews: int
+
+
+class CourseLectureRow(Out):
+    """One lecture of the course. Student figures are null when fewer than
+    `CourseAnalytics.min_group` students were counted (`enough_data` is false)."""
+
+    lecture_id: uuid.UUID
+    title: str
+    scheduled_start: datetime
+    enough_data: bool
+    opens: int | None
+    live_viewers: int | None  # sum of daily distinct viewers
+    live_peak: int | None
+    attendance_rate: float | None
+    notes_opened: int | None
+    notes_read: int | None
+    flashcard_reviews: int | None
+    # The teacher's own work, always shown.
+    publish_lag_minutes: float | None
+
+
+class CourseAnalytics(Out):
+    """Course figures for its teachers, from the rollups (ADR 0029). Nothing about
+    students is shown for a course with fewer than `min_group` enrolled students."""
+
+    course_id: uuid.UUID
+    from_day: date
+    to_day: date
+    computed_at: datetime | None
+    min_group: int
+    enrolled_students: int
+    enough_students: bool
+    live_hours: float | None
+    notes_read: int | None
+    flashcard_reviews: int | None
+    decks_completed: int | None
+    weeks: list[CourseWeek]
+    lectures: list[CourseLectureRow]

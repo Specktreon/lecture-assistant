@@ -15,7 +15,6 @@ from lecture_assistant.analytics.rollup import NOTES_READ_SECONDS, local_today
 from lecture_assistant.analytics.schemas import ActivityCourse, ActivityDay, MyActivity
 
 DAYS = 30
-EXPORT_MONTHS = 13
 
 # Per local day: visible live seconds, notes read, flashcard ratings.
 PER_DAY = """
@@ -70,7 +69,7 @@ where r.due_at <= :now
 
 EXPORT_EVENTS = """
 select event_name, category, occurred_at, course_id, lecture_id, properties
-from analytics_events where user_id = :user and occurred_at >= :since
+from analytics_events where user_id = :user
 order by occurred_at
 """
 
@@ -139,8 +138,9 @@ async def my_activity(db: AsyncSession, user_id: uuid.UUID, tz: str, now: dateti
 
 
 async def export(db: AsyncSession, user_id: uuid.UUID, now: datetime) -> dict[str, Any]:
-    """Everything analytics holds about the caller, as plain JSON (GDPR access)."""
-    params = {"user": user_id, "since": now - timedelta(days=EXPORT_MONTHS * 31)}
+    """Analytics events and flashcard ratings of the user (part of the GDPR export).
+    Retention already removed events older than its period (ADR 0029)."""
+    params = {"user": user_id}
     events = [
         {**row._asdict(), "occurred_at": row.occurred_at.isoformat()}
         for row in await db.execute(text(EXPORT_EVENTS), params)

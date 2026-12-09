@@ -16,7 +16,9 @@
     "analytics": "Analytics",
     "systemStatus": "System status",
     "settings": "Settings",
-    "auditLog": "Audit log"
+    "auditLog": "Audit log",
+    "openMenu": "Open the menu",
+    "closeMenu": "Close the menu"
   },
   "theme": {
     "toggle": "Toggle theme",
@@ -37,7 +39,8 @@
       "submit": "Sign in",
       "submitting": "Signing in…",
       "forgot": "Forgot password?",
-      "signUp": "Create a student account"
+      "signUp": "Create a student account",
+      "deleted": "Your account and personal data have been deleted."
     },
     "signup": {
       "title": "Create a student account",
@@ -123,7 +126,11 @@
     "materialsChanged": "The materials changed since you opened them. They have been reloaded: try again.",
     "materialsEmpty": "There are no notes to publish yet.",
     "materialsFlagged": "Some items flagged by the fact check still need a decision.",
-    "nothingToGenerate": "There is no finished transcript to generate materials from."
+    "nothingToGenerate": "There is no finished transcript to generate materials from.",
+    "wrongPassword": "The password is incorrect.",
+    "lastAdmin": "You are the last admin. Make someone else admin before deleting your account.",
+    "audioDeleted": "The audio of this lecture was deleted, so it cannot be transcribed again.",
+    "audioInUse": "The audio is still being recorded or transcribed. Try again when processing has finished."
   },
   "roles": {
     "student": "Student",
@@ -302,7 +309,8 @@
       "description": "Description",
       "save": "Save",
       "saved": "Saved."
-    }
+    },
+    "analytics": "Course analytics"
   },
   "lectures": {
     "title": "Lectures",
@@ -463,7 +471,13 @@
     "cancel": "Cancel",
     "saved": "Correction saved.",
     "uncertainHelp": "Underlined words may be wrong. Play the line to check them.",
-    "uncertainWord": "uncertain"
+    "uncertainWord": "uncertain",
+    "audioKept": "The recording is kept until {date}, then deleted automatically. The transcript stays.",
+    "audioDelete": "Delete the recording now",
+    "audioDeleteConfirm": "Delete the audio for good? The lecture can no longer be transcribed again.",
+    "audioDeleteYes": "Delete the recording",
+    "audioDeleteNo": "Keep it",
+    "audioDeleted": "The recording of this lecture has been deleted. The transcript stays."
   },
   "materials": {
     "title": "Study materials",
@@ -665,9 +679,54 @@
     "chartLive": "Minutes watched live, last 30 days",
     "courses": "By course",
     "empty": "No activity yet. Follow a lecture live or study its flashcards.",
-    "courseLine": "{lectures, plural, one {# lecture} other {# lectures}} live · {minutes} min · {notes, plural, one {# note read} other {# notes read}} · {reviews, plural, one {# rating} other {# ratings}}",
+    "courseLine": "{lectures, plural, one {# lecture} other {# lectures}} live · {minutes} min · {notes, plural, one {# note read} other {# notes read}} · {reviews, plural, one {# rating} other {# ratings}}"
+  },
+  "yourData": {
     "downloadTitle": "Your data",
-    "downloadHelp": "Download everything the platform's analytics holds about you, as a JSON file.",
-    "download": "Download my data"
+    "downloadHelp": "Download everything the platform stores about you (profile, courses, sessions, activity and flashcard ratings) as a JSON file.",
+    "download": "Download my data",
+    "deleteTitle": "Delete my account",
+    "deleteHelp": "Your profile, enrollments, study history and activity are deleted for good. Lectures and materials you created as a teacher stay with their course.",
+    "deleteStart": "Delete my account…",
+    "deleteWarning": "This cannot be undone. Enter your password to confirm.",
+    "password": "Password",
+    "deleteConfirm": "Delete my account permanently",
+    "cancel": "Cancel"
+  },
+  "retention": {
+    "title": "Data retention",
+    "intro": "How long personal data is kept. Deletion runs every night; a shorter period applies to existing data at the next run.",
+    "loading": "Loading the retention settings…",
+    "audioDays": "Keep lecture audio (days)",
+    "audioDaysHint": "Counted from the transcript's publication, or from the end of the recording if it was never published. 0 deletes the audio at the next run once nothing needs it.",
+    "eventsMonths": "Keep raw activity events (months)",
+    "eventsMonthsHint": "Daily totals in the analytics dashboard contain no personal data and are kept.",
+    "save": "Save",
+    "saved": "Retention settings saved."
+  },
+  "courseAnalytics": {
+    "back": "Back to the course",
+    "title": "Analytics: {course}",
+    "intro": "How students use this course. Figures come from daily totals and never show a single student.",
+    "byWeek": "By week",
+    "enrolled": "Enrolled students",
+    "liveHours": "Hours watched live",
+    "notesRead": "Notes read",
+    "reviews": "Flashcards rated",
+    "decks": "Decks completed",
+    "chartActive": "Daily active students (weekly average)",
+    "chartReviews": "Flashcards rated",
+    "lectures": "Lectures",
+    "lecture": "Lecture",
+    "opens": "Opened",
+    "viewers": "Live viewers",
+    "attendance": "Enrolled who watched live",
+    "notes": "Notes opened",
+    "ratings": "Ratings",
+    "lag": "Time to publish",
+    "noLectures": "No lectures yet.",
+    "fewer": "Fewer than {count} students",
+    "tooFew": "Student figures appear once at least {count} students are enrolled ({enrolled} now), so that no one can be singled out.",
+    "privacy": "Figures from fewer than {count} students are hidden. Live viewers are daily counts added up."
   }
 }

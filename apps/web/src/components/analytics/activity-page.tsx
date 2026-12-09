@@ -3,12 +3,11 @@
 import type { MyActivity } from "@lecture-assistant/api-client";
 import { useFormatter, useTranslations } from "next-intl";
 import Link from "next/link";
-import { useState } from "react";
 
 import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import { useMyActivity } from "@/lib/activity";
-import { useAuth } from "@/lib/auth/session";
+
+import { DownloadMyData } from "@/components/settings/your-data";
 
 import { BarChart } from "./bar-chart";
 
@@ -30,7 +29,7 @@ export function ActivityPage() {
       ) : (
         <Activity data={activity.data} />
       )}
-      <Download />
+      <DownloadMyData />
     </div>
   );
 }
@@ -107,40 +106,5 @@ function Activity({ data }: { data: MyActivity }) {
         )}
       </section>
     </>
-  );
-}
-
-function Download() {
-  const t = useTranslations("activity");
-  const te = useTranslations("errors");
-  const { client } = useAuth();
-  const [failed, setFailed] = useState(false);
-  async function download() {
-    setFailed(false);
-    const { data, response } = await client.GET("/api/v1/me/activity/export");
-    if (!response.ok || !data) {
-      setFailed(true);
-      return;
-    }
-    const url = URL.createObjectURL(
-      new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }),
-    );
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "my-activity.json";
-    link.click();
-    URL.revokeObjectURL(url);
-  }
-  return (
-    <section aria-labelledby="activity-download" className="flex flex-col gap-2">
-      <h2 id="activity-download" className="text-lg font-semibold">
-        {t("downloadTitle")}
-      </h2>
-      <p className="text-sm text-muted-foreground">{t("downloadHelp")}</p>
-      <Button variant="outline" className="self-start" onClick={() => void download()}>
-        {t("download")}
-      </Button>
-      {failed && <Alert tone="error">{te("generic")}</Alert>}
-    </section>
   );
 }

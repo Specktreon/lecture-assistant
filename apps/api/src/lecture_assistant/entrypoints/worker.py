@@ -14,11 +14,13 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from lecture_assistant.ai.factory import build_batch_asr, build_llm, build_translator
 from lecture_assistant.analytics.rollup import rollup_recent
+from lecture_assistant.analytics.service import now_utc
 from lecture_assistant.core.config import Settings, get_settings
 from lecture_assistant.core.db import create_engine, create_sessionmaker
 from lecture_assistant.core.logging import configure_logging
 from lecture_assistant.jobs.runner import JobDeps, run_due
 from lecture_assistant.live.storage import LocalAudioStore
+from lecture_assistant.retention.service import apply_retention
 
 logger = logging.getLogger(__name__)
 
@@ -52,6 +54,13 @@ async def rollup_analytics(ctx: dict[str, Any]) -> int:
     """Rebuild today's and yesterday's analytics rollups (ADR 0028). Idempotent."""
     deps: JobDeps = ctx["job_deps"]
     return await rollup_recent(deps.sessionmaker, get_settings().analytics_timezone)
+
+
+async def apply_retention_rules(ctx: dict[str, Any]) -> int:
+    """Delete audio and raw analytics past their retention period (ADR 0029)."""
+    deps: JobDeps = ctx["job_deps"]
+    result = await apply_retention(deps.sessionmaker, deps.store, now_utc())
+    return result.recordings + result.events + result.sessions
 
 
 async def run_processing_jobs(ctx: dict[str, Any]) -> int:
@@ -108,11 +117,13 @@ class WorkerSettings:
         ensure_analytics_partitions,
         run_processing_jobs,
         rollup_analytics,
+        apply_retention_rules,
     ]
     cron_jobs: ClassVar[list[Any]] = [
         cron(ensure_analytics_partitions, hour={3}, minute={17}, run_at_startup=True),
         # Hourly, so the dashboard is at most an hour behind; the 00:07 run closes the day.
         cron(rollup_analytics, minute={7}, run_at_startup=True),
+        cron(apply_retention_rules, hour={4}, minute={27}),
         _poll_cron(get_settings()),
     ]
     on_startup = startup

@@ -64,6 +64,8 @@ class RecordingAudio(BaseModel):
     duration_ms: int
     url: str
     expires_at: datetime
+    # When retention deletes this audio (ADR 0029).
+    delete_after: datetime
 
 
 class TranscriptView(BaseModel):
@@ -79,6 +81,8 @@ class TranscriptView(BaseModel):
     has_more: bool
     processing: ProcessingStatus | None = None
     recordings: list[RecordingAudio] = Field(default_factory=list)
+    # Some audio of this lecture was deleted (by retention or a teacher).
+    audio_deleted: bool = False
     translations: list[TranslationOut] = Field(default_factory=list)
 
 

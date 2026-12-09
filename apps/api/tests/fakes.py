@@ -161,6 +161,11 @@ class FakeAuthProvider:
         self.sent.append(("invite", email, redirect_to))
         return user.id
 
+    async def delete_user(self, user_id: uuid.UUID) -> None:
+        for email, user in list(self.users.items()):
+            if user.id == user_id:
+                del self.users[email]
+
     async def set_banned(self, user_id: uuid.UUID, banned: bool) -> None:
         for user in self.users.values():
             if user.id == user_id:

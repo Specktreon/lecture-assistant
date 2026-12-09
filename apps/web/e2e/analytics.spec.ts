@@ -13,7 +13,7 @@ function runRollups() {
   );
 }
 
-test("students see their own activity; admins see platform figures from the rollups", async ({
+test("students see their activity and delete their account; admins see platform figures", async ({
   page: admin,
   browser,
 }) => {
@@ -41,6 +41,17 @@ test("students see their own activity; admins see platform figures from the roll
     await expect(admin.getByRole("figure", { name: "New registrations" })).toBeVisible();
     await admin.getByLabel("Period").selectOption("7");
     await expect(admin.getByText("Registered users")).toBeVisible();
+
+    // GDPR: the student deletes the account and can no longer sign in.
+    await student.getByRole("link", { name: "Settings" }).click();
+    await student.getByRole("button", { name: "Delete my account…" }).click();
+    await student.getByLabel("Password").fill("correct horse battery");
+    await student.getByRole("button", { name: "Delete my account permanently" }).click();
+    await expect(
+      student.getByText("Your account and personal data have been deleted."),
+    ).toBeVisible({
+      timeout: 30_000,
+    });
   } finally {
     await context.close();
   }

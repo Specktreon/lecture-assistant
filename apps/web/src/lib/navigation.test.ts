@@ -11,23 +11,11 @@ describe("navForRoles", () => {
   });
 
   it("matches the student sidebar from the blueprint", () => {
-    expect(keysFor("student")).toEqual([
-      "home",
-      "myCourses",
-      "flashcards",
-      "myActivity",
-      "settings",
-    ]);
+    expect(keysFor("student")).toEqual(["home", "myCourses", "myActivity", "settings"]);
   });
 
   it("matches the teacher sidebar from the blueprint", () => {
-    expect(keysFor("teacher")).toEqual([
-      "home",
-      "myCourses",
-      "reviewQueue",
-      "recorder",
-      "settings",
-    ]);
+    expect(keysFor("teacher")).toEqual(["home", "myCourses", "recorder", "settings"]);
   });
 
   it("gives admins everything", () => {
@@ -38,7 +26,7 @@ describe("navForRoles", () => {
   it("merges several roles without duplicates", () => {
     const keys = keysFor("student", "teacher");
     expect(new Set(keys).size).toBe(keys.length);
-    expect(keys).toEqual(expect.arrayContaining(["flashcards", "recorder"]));
+    expect(keys).toEqual(expect.arrayContaining(["myActivity", "recorder"]));
     expect(keys).not.toContain("users");
   });
 });

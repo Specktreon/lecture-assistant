@@ -26,6 +26,7 @@ function staffView(overrides: Partial<TranscriptView> = {}): TranscriptView {
     published_at: null,
     can_edit: true,
     has_more: false,
+    audio_deleted: false,
     segments: [
       {
         seq: 0,
@@ -63,6 +64,7 @@ function staffView(overrides: Partial<TranscriptView> = {}): TranscriptView {
         duration_ms: 62_000,
         url: "/api/v1/audio/signed-token",
         expires_at: "2026-12-08T11:00:00Z",
+        delete_after: "2027-03-08T10:00:00Z",
       },
     ],
     ...overrides,
@@ -302,5 +304,29 @@ describe("TranscriptPage", () => {
     expect(api.calls.some((call) => call.path.includes("lang=en"))).toBe(true);
     await user.click(screen.getByLabelText("Hide the original"));
     expect(screen.queryByText("Deuxième phrase.")).toBeNull();
+  });
+
+  it("says how long the audio is kept and deletes it on request", async () => {
+    let deleted = false;
+    const api = setup({
+      [`GET ${BASE}`]: () => ({
+        body: deleted ? staffView({ recordings: [], audio_deleted: true }) : staffView(),
+      }),
+      [`DELETE /api/v1/lectures/${LECTURE_ID}/audio`]: () => {
+        deleted = true;
+        return { status: 204 };
+      },
+    });
+
+    expect(await screen.findByText(/kept until March 8, 2027/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Delete the recording now" }));
+    await userEvent.click(screen.getByRole("button", { name: "Delete the recording" }));
+
+    expect(
+      await screen.findByText(
+        "The recording of this lecture has been deleted. The transcript stays.",
+      ),
+    ).toBeInTheDocument();
+    expect(api.calls.some((call) => call.method === "DELETE")).toBe(true);
   });
 });

@@ -323,6 +323,44 @@
           }
         ]
       },
+      "delete": {
+        "tags": [
+          "me"
+        ],
+        "summary": "Delete My Account",
+        "description": "Delete my account and personal data for good, after checking my password.\n\nCourse content I created as a teacher stays with the course.",
+        "operationId": "deleteMyAccount",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteAccountRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
       "patch": {
         "tags": [
           "me"
@@ -1079,32 +1117,65 @@
         ]
       }
     },
-    "/api/v1/me/activity/export": {
+    "/api/v1/courses/{course_id}/analytics": {
       "get": {
         "tags": [
-          "analytics",
-          "me"
+          "analytics"
         ],
-        "summary": "Export My Activity",
-        "description": "Download everything analytics holds about me (events and flashcard ratings).",
-        "operationId": "exportMyActivity",
+        "summary": "Get Course Analytics",
+        "description": "Course figures for its teachers and admins; groups under five are withheld.",
+        "operationId": "getCourseAnalytics",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "course_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Course Id"
+            }
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 365,
+              "minimum": 7,
+              "default": 30,
+              "title": "Days"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/CourseAnalytics"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
           }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
+        }
       }
     },
     "/api/v1/courses": {
@@ -2712,6 +2783,48 @@
         }
       }
     },
+    "/api/v1/lectures/{lecture_id}/audio": {
+      "delete": {
+        "tags": [
+          "transcripts"
+        ],
+        "summary": "Delete Lecture Audio",
+        "description": "Delete the lecture's recorded audio now, before retention would (ADR 0029).\nTranscripts and materials stay; the lecture can no longer be transcribed again.",
+        "operationId": "deleteLectureAudio",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lecture_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Lecture Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/lectures/{lecture_id}/materials": {
       "get": {
         "tags": [
@@ -3268,6 +3381,104 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/admin/settings/retention": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Get Retention",
+        "operationId": "getRetentionSettings",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetentionPolicy"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Update Retention",
+        "description": "Change how long audio and raw analytics are kept. Applies to existing data at\nthe next daily run.",
+        "operationId": "updateRetentionSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetentionPolicy"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetentionPolicy"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/export": {
+      "get": {
+        "tags": [
+          "me"
+        ],
+        "summary": "Export My Data",
+        "description": "Download everything the platform stores about me, as JSON.",
+        "operationId": "exportMyData",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     }
   },
@@ -4107,6 +4318,252 @@
         ],
         "title": "CorrectedSegment"
       },
+      "CourseAnalytics": {
+        "properties": {
+          "course_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Course Id"
+          },
+          "from_day": {
+            "type": "string",
+            "format": "date",
+            "title": "From Day"
+          },
+          "to_day": {
+            "type": "string",
+            "format": "date",
+            "title": "To Day"
+          },
+          "computed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Computed At"
+          },
+          "min_group": {
+            "type": "integer",
+            "title": "Min Group"
+          },
+          "enrolled_students": {
+            "type": "integer",
+            "title": "Enrolled Students"
+          },
+          "enough_students": {
+            "type": "boolean",
+            "title": "Enough Students"
+          },
+          "live_hours": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Live Hours"
+          },
+          "notes_read": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes Read"
+          },
+          "flashcard_reviews": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flashcard Reviews"
+          },
+          "decks_completed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decks Completed"
+          },
+          "weeks": {
+            "items": {
+              "$ref": "#/components/schemas/CourseWeek"
+            },
+            "type": "array",
+            "title": "Weeks"
+          },
+          "lectures": {
+            "items": {
+              "$ref": "#/components/schemas/CourseLectureRow"
+            },
+            "type": "array",
+            "title": "Lectures"
+          }
+        },
+        "type": "object",
+        "required": [
+          "course_id",
+          "from_day",
+          "to_day",
+          "computed_at",
+          "min_group",
+          "enrolled_students",
+          "enough_students",
+          "live_hours",
+          "notes_read",
+          "flashcard_reviews",
+          "decks_completed",
+          "weeks",
+          "lectures"
+        ],
+        "title": "CourseAnalytics",
+        "description": "Course figures for its teachers, from the rollups (ADR 0029). Nothing about\nstudents is shown for a course with fewer than `min_group` enrolled students."
+      },
+      "CourseLectureRow": {
+        "properties": {
+          "lecture_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Lecture Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "scheduled_start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Scheduled Start"
+          },
+          "enough_data": {
+            "type": "boolean",
+            "title": "Enough Data"
+          },
+          "opens": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opens"
+          },
+          "live_viewers": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Live Viewers"
+          },
+          "live_peak": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Live Peak"
+          },
+          "attendance_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attendance Rate"
+          },
+          "notes_opened": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes Opened"
+          },
+          "notes_read": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes Read"
+          },
+          "flashcard_reviews": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flashcard Reviews"
+          },
+          "publish_lag_minutes": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publish Lag Minutes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lecture_id",
+          "title",
+          "scheduled_start",
+          "enough_data",
+          "opens",
+          "live_viewers",
+          "live_peak",
+          "attendance_rate",
+          "notes_opened",
+          "notes_read",
+          "flashcard_reviews",
+          "publish_lag_minutes"
+        ],
+        "title": "CourseLectureRow",
+        "description": "One lecture of the course. Student figures are null when fewer than\n`CourseAnalytics.min_group` students were counted (`enough_data` is false)."
+      },
       "CourseList": {
         "properties": {
           "items": {
@@ -4297,6 +4754,40 @@
         "title": "CourseViewer",
         "description": "What the signed-in user may do here, so the interface can hide controls."
       },
+      "CourseWeek": {
+        "properties": {
+          "week_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Week Start"
+          },
+          "active_users": {
+            "type": "number",
+            "title": "Active Users"
+          },
+          "live_hours": {
+            "type": "number",
+            "title": "Live Hours"
+          },
+          "notes_read": {
+            "type": "integer",
+            "title": "Notes Read"
+          },
+          "flashcard_reviews": {
+            "type": "integer",
+            "title": "Flashcard Reviews"
+          }
+        },
+        "type": "object",
+        "required": [
+          "week_start",
+          "active_users",
+          "live_hours",
+          "notes_read",
+          "flashcard_reviews"
+        ],
+        "title": "CourseWeek"
+      },
       "CreateCourseRequest": {
         "properties": {
           "title": {
@@ -4393,6 +4884,21 @@
           "scheduled_start"
         ],
         "title": "CreateLectureRequest"
+      },
+      "DeleteAccountRequest": {
+        "properties": {
+          "password": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Password"
+          }
+        },
+        "type": "object",
+        "required": [
+          "password"
+        ],
+        "title": "DeleteAccountRequest"
       },
       "DeviceInfo": {
         "properties": {
@@ -5727,6 +6233,11 @@
             "type": "string",
             "format": "date-time",
             "title": "Expires At"
+          },
+          "delete_after": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Delete After"
           }
         },
         "type": "object",
@@ -5735,7 +6246,8 @@
           "recording_session_id",
           "duration_ms",
           "url",
-          "expires_at"
+          "expires_at",
+          "delete_after"
         ],
         "title": "RecordingAudio",
         "description": "Playable audio of one recording session. `url` is a short-lived signed path on\nthis API (an `<audio>` element cannot send the bearer token)."
@@ -5856,6 +6368,27 @@
           "password"
         ],
         "title": "ResetPasswordRequest"
+      },
+      "RetentionPolicy": {
+        "properties": {
+          "audio_days": {
+            "type": "integer",
+            "maximum": 3650.0,
+            "minimum": 0.0,
+            "title": "Audio Days",
+            "default": 90
+          },
+          "events_months": {
+            "type": "integer",
+            "maximum": 120.0,
+            "minimum": 1.0,
+            "title": "Events Months",
+            "default": 13
+          }
+        },
+        "type": "object",
+        "title": "RetentionPolicy",
+        "description": "How long personal data is kept. 0 audio days deletes audio as soon as the\ntranscript is published (or the recording has ended)."
       },
       "ReviewOut": {
         "properties": {
@@ -6571,6 +7104,11 @@
             },
             "type": "array",
             "title": "Recordings"
+          },
+          "audio_deleted": {
+            "type": "boolean",
+            "title": "Audio Deleted",
+            "default": false
           },
           "translations": {
             "items": {

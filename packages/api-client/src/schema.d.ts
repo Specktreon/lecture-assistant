@@ -164,7 +164,13 @@ export interface paths {
     get: operations["getMe"];
     put?: never;
     post?: never;
-    delete?: never;
+    /**
+     * Delete My Account
+     * @description Delete my account and personal data for good, after checking my password.
+     *
+     *     Course content I created as a teacher stays with the course.
+     */
+    delete: operations["deleteMyAccount"];
     options?: never;
     head?: never;
     /** Update Me */
@@ -362,7 +368,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/v1/me/activity/export": {
+  "/api/v1/courses/{course_id}/analytics": {
     parameters: {
       query?: never;
       header?: never;
@@ -370,10 +376,10 @@ export interface paths {
       cookie?: never;
     };
     /**
-     * Export My Activity
-     * @description Download everything analytics holds about me (events and flashcard ratings).
+     * Get Course Analytics
+     * @description Course figures for its teachers and admins; groups under five are withheld.
      */
-    get: operations["exportMyActivity"];
+    get: operations["getCourseAnalytics"];
     put?: never;
     post?: never;
     delete?: never;
@@ -836,6 +842,27 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/lectures/{lecture_id}/audio": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Delete Lecture Audio
+     * @description Delete the lecture's recorded audio now, before retention would (ADR 0029).
+     *     Transcripts and materials stay; the lecture can no longer be transcribed again.
+     */
+    delete: operations["deleteLectureAudio"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/lectures/{lecture_id}/materials": {
     parameters: {
       query?: never;
@@ -1027,6 +1054,48 @@ export interface paths {
      * @description Rate a published card; returns when it is due again (ADR 0027).
      */
     post: operations["reviewFlashcard"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/settings/retention": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Retention */
+    get: operations["getRetentionSettings"];
+    /**
+     * Update Retention
+     * @description Change how long audio and raw analytics are kept. Applies to existing data at
+     *     the next daily run.
+     */
+    put: operations["updateRetentionSettings"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/me/export": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Export My Data
+     * @description Download everything the platform stores about me, as JSON.
+     */
+    get: operations["exportMyData"];
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -1335,6 +1404,85 @@ export interface components {
       transcript: components["schemas"]["TranscriptVersionOut"];
       segment: components["schemas"]["TranscriptSegmentOut"];
     };
+    /**
+     * CourseAnalytics
+     * @description Course figures for its teachers, from the rollups (ADR 0029). Nothing about
+     *     students is shown for a course with fewer than `min_group` enrolled students.
+     */
+    CourseAnalytics: {
+      /**
+       * Course Id
+       * Format: uuid
+       */
+      course_id: string;
+      /**
+       * From Day
+       * Format: date
+       */
+      from_day: string;
+      /**
+       * To Day
+       * Format: date
+       */
+      to_day: string;
+      /** Computed At */
+      computed_at: string | null;
+      /** Min Group */
+      min_group: number;
+      /** Enrolled Students */
+      enrolled_students: number;
+      /** Enough Students */
+      enough_students: boolean;
+      /** Live Hours */
+      live_hours: number | null;
+      /** Notes Read */
+      notes_read: number | null;
+      /** Flashcard Reviews */
+      flashcard_reviews: number | null;
+      /** Decks Completed */
+      decks_completed: number | null;
+      /** Weeks */
+      weeks: components["schemas"]["CourseWeek"][];
+      /** Lectures */
+      lectures: components["schemas"]["CourseLectureRow"][];
+    };
+    /**
+     * CourseLectureRow
+     * @description One lecture of the course. Student figures are null when fewer than
+     *     `CourseAnalytics.min_group` students were counted (`enough_data` is false).
+     */
+    CourseLectureRow: {
+      /**
+       * Lecture Id
+       * Format: uuid
+       */
+      lecture_id: string;
+      /** Title */
+      title: string;
+      /**
+       * Scheduled Start
+       * Format: date-time
+       */
+      scheduled_start: string;
+      /** Enough Data */
+      enough_data: boolean;
+      /** Opens */
+      opens: number | null;
+      /** Live Viewers */
+      live_viewers: number | null;
+      /** Live Peak */
+      live_peak: number | null;
+      /** Attendance Rate */
+      attendance_rate: number | null;
+      /** Notes Opened */
+      notes_opened: number | null;
+      /** Notes Read */
+      notes_read: number | null;
+      /** Flashcard Reviews */
+      flashcard_reviews: number | null;
+      /** Publish Lag Minutes */
+      publish_lag_minutes: number | null;
+    };
     /** CourseList */
     CourseList: {
       /** Items */
@@ -1407,6 +1555,22 @@ export interface components {
       /** Is Admin */
       is_admin: boolean;
     };
+    /** CourseWeek */
+    CourseWeek: {
+      /**
+       * Week Start
+       * Format: date
+       */
+      week_start: string;
+      /** Active Users */
+      active_users: number;
+      /** Live Hours */
+      live_hours: number;
+      /** Notes Read */
+      notes_read: number;
+      /** Flashcard Reviews */
+      flashcard_reviews: number;
+    };
     /** CreateCourseRequest */
     CreateCourseRequest: {
       /** Title */
@@ -1453,6 +1617,11 @@ export interface components {
        * @default fr
        */
       source_language: string;
+    };
+    /** DeleteAccountRequest */
+    DeleteAccountRequest: {
+      /** Password */
+      password: string;
     };
     /** DeviceInfo */
     DeviceInfo: {
@@ -1971,6 +2140,11 @@ export interface components {
        * Format: date-time
        */
       expires_at: string;
+      /**
+       * Delete After
+       * Format: date-time
+       */
+      delete_after: string;
     };
     /** RecordingSessionOut */
     RecordingSessionOut: {
@@ -2017,6 +2191,23 @@ export interface components {
     ResetPasswordRequest: {
       /** Password */
       password: string;
+    };
+    /**
+     * RetentionPolicy
+     * @description How long personal data is kept. 0 audio days deletes audio as soon as the
+     *     transcript is published (or the recording has ended).
+     */
+    RetentionPolicy: {
+      /**
+       * Audio Days
+       * @default 90
+       */
+      audio_days: number;
+      /**
+       * Events Months
+       * @default 13
+       */
+      events_months: number;
     };
     /** ReviewOut */
     ReviewOut: {
@@ -2291,6 +2482,11 @@ export interface components {
       processing?: components["schemas"]["ProcessingStatus"] | null;
       /** Recordings */
       recordings?: components["schemas"]["RecordingAudio"][];
+      /**
+       * Audio Deleted
+       * @default false
+       */
+      audio_deleted: boolean;
       /** Translations */
       translations?: components["schemas"]["TranslationOut"][];
     };
@@ -2665,6 +2861,37 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["MeResponse"];
+        };
+      };
+    };
+  };
+  deleteMyAccount: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DeleteAccountRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };
@@ -3069,11 +3296,15 @@ export interface operations {
       };
     };
   };
-  exportMyActivity: {
+  getCourseAnalytics: {
     parameters: {
-      query?: never;
+      query?: {
+        days?: number;
+      };
       header?: never;
-      path?: never;
+      path: {
+        course_id: string;
+      };
       cookie?: never;
     };
     requestBody?: never;
@@ -3084,7 +3315,16 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": Record<string, never>;
+          "application/json": components["schemas"]["CourseAnalytics"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };
@@ -4040,6 +4280,35 @@ export interface operations {
       };
     };
   };
+  deleteLectureAudio: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        lecture_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   getMaterials: {
     parameters: {
       query?: never;
@@ -4368,6 +4637,79 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  getRetentionSettings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RetentionPolicy"];
+        };
+      };
+    };
+  };
+  updateRetentionSettings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RetentionPolicy"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RetentionPolicy"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  exportMyData: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": Record<string, never>;
         };
       };
     };

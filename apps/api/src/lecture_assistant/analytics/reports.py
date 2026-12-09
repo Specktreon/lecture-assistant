@@ -43,11 +43,11 @@ def ratio(part: float, whole: float, *, scale: float = 100.0) -> float | None:
     return round(part / whole * scale, 1) if whole else None
 
 
-def _sum(days: dict[date, dict[str, float]], metric: str) -> float:
+def day_sum(days: dict[date, dict[str, float]], metric: str) -> float:
     return sum(values.get(metric, 0.0) for values in days.values())
 
 
-def _max(days: dict[date, dict[str, float]], metric: str) -> float:
+def day_max(days: dict[date, dict[str, float]], metric: str) -> float:
     return max((values.get(metric, 0.0) for values in days.values()), default=0.0)
 
 
@@ -100,10 +100,10 @@ def _jobs(jobs: Keyed) -> AiStats:
     rows = []
     tokens_in = tokens_out = 0.0
     for kind, days in sorted(jobs.items()):
-        tokens_in += _sum(days, "input_tokens")
-        tokens_out += _sum(days, "output_tokens")
-        succeeded = _sum(days, "succeeded")
-        failed = _sum(days, "failed")
+        tokens_in += day_sum(days, "input_tokens")
+        tokens_out += day_sum(days, "output_tokens")
+        succeeded = day_sum(days, "succeeded")
+        failed = day_sum(days, "failed")
         if not succeeded and not failed:
             continue
         # Daily medians, weighted by the jobs behind each one.
@@ -130,7 +130,7 @@ def _jobs(jobs: Keyed) -> AiStats:
 async def _courses(db: AsyncSession, courses: Keyed) -> list[CourseRow]:
     ranked = sorted(
         courses.items(),
-        key=lambda item: (_sum(item[1], "active_users"), _sum(item[1], "flashcard_reviews")),
+        key=lambda item: (day_sum(item[1], "active_users"), day_sum(item[1], "flashcard_reviews")),
         reverse=True,
     )[:TOP]
     ids = [uuid.UUID(key) for key, _ in ranked]
@@ -141,17 +141,17 @@ async def _courses(db: AsyncSession, courses: Keyed) -> list[CourseRow]:
         CourseRow(
             course_id=uuid.UUID(key),
             title=titles.get(uuid.UUID(key), ""),
-            active_users=int(_sum(days, "active_users")),
-            live_hours=round(_sum(days, "live_seconds") / 3600, 2),
-            notes_read=int(_sum(days, "notes_read")),
-            flashcard_reviews=int(_sum(days, "flashcard_reviews")),
+            active_users=int(day_sum(days, "active_users")),
+            live_hours=round(day_sum(days, "live_seconds") / 3600, 2),
+            notes_read=int(day_sum(days, "notes_read")),
+            flashcard_reviews=int(day_sum(days, "flashcard_reviews")),
         )
         for key, days in ranked
         if uuid.UUID(key) in titles
     ]
 
 
-def _attendance(days: dict[date, dict[str, float]]) -> float | None:
+def attendance(days: dict[date, dict[str, float]]) -> float | None:
     rates = [
         values["live_viewers"] / values["enrolled"]
         for values in days.values()
@@ -164,8 +164,8 @@ async def _lectures(db: AsyncSession, lectures: Keyed) -> list[LectureRow]:
     ranked = sorted(
         lectures.items(),
         key=lambda item: (
-            _sum(item[1], "lecture_opens") + _sum(item[1], "live_viewers"),
-            _sum(item[1], "flashcard_reviews"),
+            day_sum(item[1], "lecture_opens") + day_sum(item[1], "live_viewers"),
+            day_sum(item[1], "flashcard_reviews"),
         ),
         reverse=True,
     )[: TOP * 2]
@@ -183,12 +183,12 @@ async def _lectures(db: AsyncSession, lectures: Keyed) -> list[LectureRow]:
             lecture_id=uuid.UUID(key),
             course_title=info[uuid.UUID(key)].course_title,
             title=info[uuid.UUID(key)].title,
-            opens=int(_sum(days, "lecture_opens")),
-            live_viewers=int(_sum(days, "live_viewers")),
-            live_peak=int(_max(days, "live_peak")),
-            attendance_rate=_attendance(days),
-            notes_opened=int(_sum(days, "notes_opened")),
-            flashcard_reviews=int(_sum(days, "flashcard_reviews")),
+            opens=int(day_sum(days, "lecture_opens")),
+            live_viewers=int(day_sum(days, "live_viewers")),
+            live_peak=int(day_max(days, "live_peak")),
+            attendance_rate=attendance(days),
+            notes_opened=int(day_sum(days, "notes_opened")),
+            flashcard_reviews=int(day_sum(days, "flashcard_reviews")),
         )
         for key, days in ranked
         if uuid.UUID(key) in info
@@ -205,7 +205,7 @@ async def dashboard(db: AsyncSession, days: int, tz: str) -> AnalyticsDashboard:
     )
 
     def total(metric: str) -> float:
-        return _sum(platform, metric)
+        return day_sum(platform, metric)
 
     last = platform[max(platform)] if platform else {}
     lag = [
@@ -267,8 +267,8 @@ async def dashboard(db: AsyncSession, days: int, tz: str) -> AnalyticsDashboard:
             (
                 LanguageRow(
                     language=lang,
-                    live_viewers=int(_sum(days_, "live_viewers")),
-                    switches_to=int(_sum(days_, "switches_to")),
+                    live_viewers=int(day_sum(days_, "live_viewers")),
+                    switches_to=int(day_sum(days_, "switches_to")),
                 )
                 for lang, days_ in scoped["language"].items()
             ),

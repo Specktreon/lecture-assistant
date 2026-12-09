@@ -201,5 +201,15 @@ the app's own tables (ADR 0028); to rebuild them now:
 uv --directory apps/api run python -m lecture_assistant.analytics --days 30
 ```
 
-Students open **My activity** to see their own study figures and download everything
-analytics holds about them.
+Students open **My activity** to see their own study figures. Teachers open **Course
+analytics** from the course page (figures from fewer than 5 students are hidden).
+
+### Privacy, retention and operations (Milestone K)
+
+- Settings → **Your data**: download everything stored about you, or delete your
+  account. Admins set how long audio and raw activity are kept (**Data retention**);
+  the worker deletes older data every night, or now with
+  `uv --directory apps/api run python -m lecture_assistant.retention`.
+- `docs/runbook.md` (lecture days, backups, data requests, incidents),
+  `docs/security-review.md`, `docs/accessibility-audit.md`, and the pilot guide and
+  privacy notice in `docs/pilot/`.
