@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useFormatter, useTranslations } from "next-intl";
 import Link from "next/link";
 import { Tabs } from "radix-ui";
+import { useEffect, useState } from "react";
 
 import { useSubmit } from "@/components/auth/use-submit";
 import { NotFoundPanel } from "@/components/courses/shared";
@@ -14,6 +15,7 @@ import { useAuth } from "@/lib/auth/session";
 import { ApiError, isNotFound, useLecture } from "@/lib/courses";
 import { isGenerating, materialsKey, useMaterials } from "@/lib/materials";
 import { problemCode } from "@/lib/problem";
+import { useReadingTime, useTrack } from "@/lib/track";
 import { useTranscript } from "@/lib/transcripts";
 
 import { CardsPanel } from "./cards";
@@ -57,13 +59,42 @@ export function MaterialsPage({ lectureId }: { lectureId: string }) {
   return (
     <div className="flex max-w-3xl flex-col gap-6">
       {header}
-      <MaterialsBody lectureId={lectureId} view={materials.data} />
+      <MaterialsBody
+        lectureId={lectureId}
+        courseId={lecture.data.course_id}
+        view={materials.data}
+      />
     </div>
   );
 }
 
-function MaterialsBody({ lectureId, view }: { lectureId: string; view: MaterialsView }) {
+type Tab = "notes" | "summary" | "cards";
+const TAB_EVENTS: Record<Tab, string> = {
+  notes: "notes.opened",
+  summary: "summary.viewed",
+  cards: "flashcards.opened",
+};
+
+function MaterialsBody({
+  lectureId,
+  courseId,
+  view,
+}: {
+  lectureId: string;
+  courseId: string;
+  view: MaterialsView;
+}) {
   const t = useTranslations("materials");
+  const [tab, setTab] = useState<Tab>("notes");
+  const track = useTrack();
+  const context = { lecture_id: lectureId, course_id: courseId };
+  // Student engagement only: the teacher reviewing drafts is not reading them.
+  const student = !view.can_edit;
+  useEffect(() => {
+    if (student) track(TAB_EVENTS[tab], {}, { lecture_id: lectureId, course_id: courseId });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per tab shown
+  }, [student, tab, lectureId, courseId]);
+  useReadingTime(context, student && tab === "notes");
   // Citations show the time of the line they point to, when the transcript is readable.
   const transcript = useTranscript(lectureId);
   const times = new Map((transcript.data?.segments ?? []).map((line) => [line.seq, line.start_ms]));
@@ -74,7 +105,11 @@ function MaterialsBody({ lectureId, view }: { lectureId: string; view: Materials
       {!hasNotes && !view.cards.length ? (
         <p className="text-muted-foreground">{isGenerating(view) ? t("generating") : t("empty")}</p>
       ) : (
-        <Tabs.Root defaultValue="notes" className="flex flex-col gap-4">
+        <Tabs.Root
+          value={tab}
+          onValueChange={(value) => setTab(value as Tab)}
+          className="flex flex-col gap-4"
+        >
           <Tabs.List aria-label={t("title")} className="flex gap-1 border-b">
             {(["notes", "summary", "cards"] as const).map((tab) => (
               <Tabs.Trigger

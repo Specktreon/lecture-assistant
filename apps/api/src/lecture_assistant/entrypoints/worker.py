@@ -13,6 +13,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from lecture_assistant.ai.factory import build_batch_asr, build_llm, build_translator
+from lecture_assistant.analytics.rollup import rollup_recent
 from lecture_assistant.core.config import Settings, get_settings
 from lecture_assistant.core.db import create_engine, create_sessionmaker
 from lecture_assistant.core.logging import configure_logging
@@ -45,6 +46,12 @@ async def ensure_analytics_partitions(ctx: dict[str, Any], months_ahead: int = 2
         )
     logger.info("analytics.partitions_ensured", extra={"months": months_ahead + 1})
     return months_ahead + 1
+
+
+async def rollup_analytics(ctx: dict[str, Any]) -> int:
+    """Rebuild today's and yesterday's analytics rollups (ADR 0028). Idempotent."""
+    deps: JobDeps = ctx["job_deps"]
+    return await rollup_recent(deps.sessionmaker, get_settings().analytics_timezone)
 
 
 async def run_processing_jobs(ctx: dict[str, Any]) -> int:
@@ -96,9 +103,16 @@ def _poll_cron(settings: Settings) -> Any:
 
 
 class WorkerSettings:
-    functions: ClassVar[list[Any]] = [ping, ensure_analytics_partitions, run_processing_jobs]
+    functions: ClassVar[list[Any]] = [
+        ping,
+        ensure_analytics_partitions,
+        run_processing_jobs,
+        rollup_analytics,
+    ]
     cron_jobs: ClassVar[list[Any]] = [
         cron(ensure_analytics_partitions, hour={3}, minute={17}, run_at_startup=True),
+        # Hourly, so the dashboard is at most an hour behind; the 00:07 run closes the day.
+        cron(rollup_analytics, minute={7}, run_at_startup=True),
         _poll_cron(get_settings()),
     ]
     on_startup = startup

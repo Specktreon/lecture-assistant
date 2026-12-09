@@ -16,6 +16,7 @@ from lecture_assistant.auth.models import Role, UserStatus
 class Action(StrEnum):
     ME_READ = "me:read"
     ME_UPDATE = "me:update"
+    ME_ACTIVITY_READ = "me:activity:read"
     LANGUAGES_LIST = "languages:list"
     EVENTS_CREATE = "events:create"
     ADMIN_USERS_LIST = "admin:users:list"
@@ -25,6 +26,7 @@ class Action(StrEnum):
     ADMIN_INVITATIONS_LIST = "admin:invitations:list"
     ADMIN_INVITATIONS_CREATE = "admin:invitations:create"
     ADMIN_AUDIT_READ = "admin:audit:read"
+    ADMIN_ANALYTICS_READ = "admin:analytics:read"
     # Courses and lectures (Milestone D). Course-scoped actions take a `CourseAccess`.
     COURSES_LIST = "courses:list"
     COURSES_CREATE = "admin:courses:create"
@@ -129,6 +131,7 @@ def _course_admin(user: Principal, _resource: object | None) -> bool:
 RULES: dict[Action, Rule] = {
     Action.ME_READ: _any_user,
     Action.ME_UPDATE: _any_user,
+    Action.ME_ACTIVITY_READ: _any_user,
     Action.LANGUAGES_LIST: _any_user,
     Action.EVENTS_CREATE: _any_user,
     Action.ADMIN_USERS_LIST: _admin,
@@ -138,6 +141,7 @@ RULES: dict[Action, Rule] = {
     Action.ADMIN_INVITATIONS_LIST: _admin,
     Action.ADMIN_INVITATIONS_CREATE: _admin,
     Action.ADMIN_AUDIT_READ: _admin,
+    Action.ADMIN_ANALYTICS_READ: _admin,
     Action.COURSES_LIST: _any_user,
     Action.COURSES_CREATE: _admin,
     Action.COURSES_JOIN: _student,

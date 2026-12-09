@@ -14,6 +14,7 @@ import { useAuth } from "@/lib/auth/session";
 import { ApiError, isNotFound, useLecture } from "@/lib/courses";
 import { studyKey, useStudyDeck } from "@/lib/materials";
 import { problemCode } from "@/lib/problem";
+import { useTrackOnce } from "@/lib/track";
 
 const RATINGS = ["again", "hard", "good", "easy"] as const;
 type Rating = (typeof RATINGS)[number];
@@ -28,6 +29,11 @@ export function StudyPage({ lectureId }: { lectureId: string }) {
   const te = useTranslations("errors");
   const lecture = useLecture(lectureId);
   const deck = useStudyDeck(lectureId);
+  useTrackOnce(
+    "flashcards.opened",
+    { lecture_id: lectureId, course_id: lecture.data?.course_id },
+    lecture.isSuccess && deck.isSuccess,
+  );
 
   if (lecture.isPending || deck.isPending) return <p role="status">{t("loading")}</p>;
   if (isNotFound(lecture.error)) return <NotFoundPanel />;

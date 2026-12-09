@@ -6,8 +6,8 @@ where the work stands and how to carry on.
 
 Written on 2026-12-05, at commit "WIP Milestone E" on `main`.
 Updated on 2026-12-08 with the Milestone E recorder, Milestone F student live delivery,
-Milestone G final transcript review, Milestone H translation and Milestone I study
-materials.
+Milestone G final transcript review, Milestone H translation, Milestone I study
+materials and Milestone J analytics.
 
 ## 1. What the project is
 
@@ -95,8 +95,9 @@ Notes from the original Windows machine, in case you hit the same problems:
 | **F Live delivery to students**                        | P3 part 2 | **done, CI green**               |
 | **G Final transcript and teacher review**              | P4        | **done, CI green**               |
 | **H Translation**                                      | P5        | **done, CI green**               |
-| **I AI study materials**                               | P6        | **implemented; CI verification** |
-| J Analytics                                            | P7        | next                             |
+| **I AI study materials**                               | P6        | **done, CI green**               |
+| **J Analytics**                                        | P7        | **implemented; CI verification** |
+| K Hardening and pilot                                  | P8        | next                             |
 
 The owner approved splitting blueprint P3 into E and F, and chose **local faster-whisper**
 as the live speech engine (free, runs on the teacher's own GPU). CI uses the scripted
@@ -299,12 +300,29 @@ future milestones.
   (materials and study pages), and an E2E journey (record, run jobs, publish, student
   reads and studies).
 
-### Milestone J (next, after approval)
+### Milestone J: implemented
 
-Blueprint P7: analytics rollups, admin analytics pages and the my-activity page.
+- Migration 0007: `daily_metrics` (one long table: day, scope, key, metric, value) and
+  a per-user index on `analytics_events`.
+- Rollups (`analytics/rollup.py`, ADR 0028): one local day rebuilt idempotently from
+  sessions, events and domain tables; the worker reruns today and yesterday hourly;
+  `python -m lecture_assistant.analytics --days N` backfills.
+- `GET /admin/analytics/dashboard` (rollups only) and `GET /me/activity` with a JSON
+  export of the caller's own data.
+- Web: `/admin/analytics` (KPI row, weekly SVG charts with table views, users,
+  learning, materials, teaching, top courses and lectures, languages, AI jobs) and
+  `/activity`. The app now emits the usage events the metrics need.
+- Not measured yet (ADR 0028): live latency, downloads, AI cost (local models).
+- Tests: rollup correctness against a seeded day (time-zone boundary included),
+  dashboard and activity API, authorization matrix, Vitest, and an E2E journey.
+
+### Milestone K (next, after approval)
+
+Blueprint P8: hardening and pilot (security review, retention and deletion,
+accessibility audit, teacher course analytics with a minimum group size).
 
 ## 7. A good first message to Claude
 
-> Read HANDOFF.md, CLAUDE.md and docs/blueprint.md. Check the latest Milestone I
-> validation/CI, then follow the working method in section 5. Milestone J starts only
-> after the owner approves the completed study-materials milestone.
+> Read HANDOFF.md, CLAUDE.md and docs/blueprint.md. Check the latest Milestone J
+> validation/CI, then follow the working method in section 5. Milestone K starts only
+> after the owner approves the completed analytics milestone.

@@ -29,6 +29,8 @@ const UI_PAIRS: [string, string][] = [
   ["ring", "background"],
   ["ring", "sidebar"],
   ["input", "background"],
+  ["chart", "background"],
+  ["chart", "card"],
 ];
 
 describe.each([":root", ".dark"])("design tokens in %s", (selector) => {

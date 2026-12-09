@@ -189,3 +189,17 @@ spaced repetition (ADRs 0026–0027).
 
 The default model is a deterministic fake. For real notes, free and local, use the same
 Ollama model and set `LLM_PROVIDER=ollama`.
+
+### Analytics (Milestone J)
+
+Admins open **Analytics** for platform figures by week: active users, live hours,
+flashcard ratings, notes read, time to publish, transcript correction rate, languages
+and AI jobs. The worker rebuilds the figures every hour from first-party events and
+the app's own tables (ADR 0028); to rebuild them now:
+
+```
+uv --directory apps/api run python -m lecture_assistant.analytics --days 30
+```
+
+Students open **My activity** to see their own study figures and download everything
+analytics holds about them.

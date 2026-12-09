@@ -552,5 +552,122 @@
     "nextDue": "Prochaine fiche le {date}.",
     "practiseAll": "S’entraîner sur toutes les fiches",
     "reload": "Vérifier à nouveau"
+  },
+  "analytics": {
+    "title": "Statistiques",
+    "loading": "Chargement des statistiques…",
+    "period": "Période",
+    "lastDays": "{count} derniers jours",
+    "range": "Du {from} au {to}.",
+    "updated": "Chiffres mis à jour le {time}.",
+    "notComputed": "Aucun chiffre calculé pour aujourd’hui : le worker les met à jour toutes les heures.",
+    "byWeek": "Par semaine",
+    "showTable": "Afficher sous forme de tableau",
+    "week": "Semaine du",
+    "day": "Jour",
+    "none": "Aucune donnée sur cette période.",
+    "kpi": {
+      "active7": "Utilisateurs actifs, 7 jours",
+      "active30": "Utilisateurs actifs, 30 jours",
+      "liveHours": "Heures suivies en direct",
+      "materials": "Supports publiés",
+      "aiSuccess": "Taux de réussite des tâches IA"
+    },
+    "chart": {
+      "activeUsers": "Utilisateurs actifs par jour (moyenne hebdomadaire)",
+      "liveHours": "Heures suivies en direct",
+      "reviews": "Fiches évaluées",
+      "registrations": "Nouvelles inscriptions"
+    },
+    "users": {
+      "title": "Utilisateurs",
+      "total": "Utilisateurs inscrits",
+      "registrations": "Nouvelles inscriptions",
+      "session": "Session moyenne",
+      "failedLogins": "Taux de connexions échouées"
+    },
+    "learning": {
+      "title": "Apprentissage",
+      "reviews": "Fiches évaluées",
+      "perStudent": "Évaluations par étudiant actif et par jour",
+      "decks": "Paquets terminés",
+      "return": "Spectateurs revenus sous 7 jours"
+    },
+    "materials": {
+      "title": "Supports",
+      "notesOpened": "Notes ouvertes",
+      "readRate": "Notes lues (30 s ou plus)",
+      "summaries": "Résumés consultés",
+      "transcripts": "Transcriptions consultées",
+      "flashcards": "Pages de fiches ouvertes"
+    },
+    "teachers": {
+      "title": "Enseignement",
+      "lectures": "Cours enregistrés",
+      "hours": "Heures enregistrées",
+      "published": "Transcriptions publiées",
+      "lag": "Délai médian entre la fin du cours et la publication",
+      "corrections": "Mots de transcription corrigés",
+      "gaps": "Trous d’enregistrement"
+    },
+    "courses": {
+      "title": "Cours les plus actifs",
+      "course": "Cours",
+      "active": "Utilisateurs actifs (somme quotidienne)",
+      "liveHours": "Heures en direct",
+      "notesRead": "Notes lues",
+      "reviews": "Évaluations"
+    },
+    "lectures": {
+      "title": "Séances les plus consultées",
+      "lecture": "Séance",
+      "opens": "Ouvertures",
+      "viewers": "Spectateurs en direct",
+      "peak": "Pic",
+      "attendance": "Inscrits ayant suivi en direct",
+      "notes": "Notes ouvertes",
+      "reviews": "Évaluations"
+    },
+    "languages": {
+      "title": "Langues",
+      "language": "Langue",
+      "viewers": "Spectateurs en direct",
+      "switches": "Passages à cette langue"
+    },
+    "ai": {
+      "title": "Tâches IA",
+      "kind": "Tâche",
+      "succeeded": "Réussies",
+      "failed": "Échouées",
+      "rate": "Taux de réussite",
+      "median": "Durée médiane",
+      "kinds": {
+        "final_transcript": "Transcription finale",
+        "translate_transcript": "Traduction",
+        "generate_materials": "Supports d’étude"
+      }
+    },
+    "tokens": "Les modèles d’IA locaux ont lu {input} jetons et en ont écrit {output} ; ils ne coûtent rien par cours.",
+    "privacy": "Les chiffres sont des totaux sur tous les utilisateurs : personne n’est montré individuellement."
+  },
+  "activity": {
+    "title": "Mon activité",
+    "intro": "Ce que vous avez fait sur la plateforme. Vous seul voyez cette page.",
+    "loading": "Chargement de votre activité…",
+    "liveMinutes": "Minutes suivies en direct",
+    "lectures": "Séances suivies en direct",
+    "notesRead": "Notes lues",
+    "reviews": "Fiches évaluées",
+    "due": "Fiches à revoir",
+    "streak": "Série d’étude",
+    "days": "{count, plural, one {# jour} other {# jours}}",
+    "chartReviews": "Fiches évaluées, 30 derniers jours",
+    "chartLive": "Minutes suivies en direct, 30 derniers jours",
+    "courses": "Par cours",
+    "empty": "Pas encore d’activité. Suivez une séance en direct ou révisez ses fiches.",
+    "courseLine": "{lectures, plural, one {# séance} other {# séances}} en direct · {minutes} min · {notes, plural, one {# note lue} other {# notes lues}} · {reviews, plural, one {# évaluation} other {# évaluations}}",
+    "downloadTitle": "Vos données",
+    "downloadHelp": "Téléchargez tout ce que les statistiques de la plateforme contiennent à votre sujet, au format JSON.",
+    "download": "Télécharger mes données"
   }
 }

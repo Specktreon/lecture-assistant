@@ -1000,6 +1000,113 @@
         }
       }
     },
+    "/api/v1/admin/analytics/dashboard": {
+      "get": {
+        "tags": [
+          "analytics",
+          "admin"
+        ],
+        "summary": "Get Dashboard",
+        "description": "Dashboard figures for the last `days` local days, from the rollups only.",
+        "operationId": "getAnalyticsDashboard",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 365,
+              "minimum": 7,
+              "default": 30,
+              "title": "Days"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsDashboard"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/activity": {
+      "get": {
+        "tags": [
+          "analytics",
+          "me"
+        ],
+        "summary": "Get My Activity",
+        "operationId": "getMyActivity",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyActivity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/activity/export": {
+      "get": {
+        "tags": [
+          "analytics",
+          "me"
+        ],
+        "summary": "Export My Activity",
+        "description": "Download everything analytics holds about me (events and flashcard ratings).",
+        "operationId": "exportMyActivity",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/courses": {
       "get": {
         "tags": [
@@ -3207,6 +3314,74 @@
         "type": "object",
         "title": "AcceptedResponse"
       },
+      "ActivityCourse": {
+        "properties": {
+          "course_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Course Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "lectures_attended": {
+            "type": "integer",
+            "title": "Lectures Attended"
+          },
+          "live_minutes": {
+            "type": "number",
+            "title": "Live Minutes"
+          },
+          "notes_read": {
+            "type": "integer",
+            "title": "Notes Read"
+          },
+          "flashcard_reviews": {
+            "type": "integer",
+            "title": "Flashcard Reviews"
+          }
+        },
+        "type": "object",
+        "required": [
+          "course_id",
+          "title",
+          "lectures_attended",
+          "live_minutes",
+          "notes_read",
+          "flashcard_reviews"
+        ],
+        "title": "ActivityCourse"
+      },
+      "ActivityDay": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "live_minutes": {
+            "type": "number",
+            "title": "Live Minutes"
+          },
+          "notes_read": {
+            "type": "integer",
+            "title": "Notes Read"
+          },
+          "flashcard_reviews": {
+            "type": "integer",
+            "title": "Flashcard Reviews"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "live_minutes",
+          "notes_read",
+          "flashcard_reviews"
+        ],
+        "title": "ActivityDay"
+      },
       "AdminUser": {
         "properties": {
           "id": {
@@ -3282,6 +3457,121 @@
           "total"
         ],
         "title": "AdminUserList"
+      },
+      "AiStats": {
+        "properties": {
+          "jobs": {
+            "items": {
+              "$ref": "#/components/schemas/JobRow"
+            },
+            "type": "array",
+            "title": "Jobs"
+          },
+          "input_tokens": {
+            "type": "integer",
+            "title": "Input Tokens"
+          },
+          "output_tokens": {
+            "type": "integer",
+            "title": "Output Tokens"
+          }
+        },
+        "type": "object",
+        "required": [
+          "jobs",
+          "input_tokens",
+          "output_tokens"
+        ],
+        "title": "AiStats"
+      },
+      "AnalyticsDashboard": {
+        "properties": {
+          "from_day": {
+            "type": "string",
+            "format": "date",
+            "title": "From Day"
+          },
+          "to_day": {
+            "type": "string",
+            "format": "date",
+            "title": "To Day"
+          },
+          "computed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Computed At"
+          },
+          "kpis": {
+            "$ref": "#/components/schemas/Kpis"
+          },
+          "weeks": {
+            "items": {
+              "$ref": "#/components/schemas/Week"
+            },
+            "type": "array",
+            "title": "Weeks"
+          },
+          "users": {
+            "$ref": "#/components/schemas/UserStats"
+          },
+          "materials": {
+            "$ref": "#/components/schemas/MaterialStats"
+          },
+          "learning": {
+            "$ref": "#/components/schemas/LearningStats"
+          },
+          "teachers": {
+            "$ref": "#/components/schemas/TeacherStats"
+          },
+          "languages": {
+            "items": {
+              "$ref": "#/components/schemas/LanguageRow"
+            },
+            "type": "array",
+            "title": "Languages"
+          },
+          "ai": {
+            "$ref": "#/components/schemas/AiStats"
+          },
+          "top_courses": {
+            "items": {
+              "$ref": "#/components/schemas/CourseRow"
+            },
+            "type": "array",
+            "title": "Top Courses"
+          },
+          "top_lectures": {
+            "items": {
+              "$ref": "#/components/schemas/LectureRow"
+            },
+            "type": "array",
+            "title": "Top Lectures"
+          }
+        },
+        "type": "object",
+        "required": [
+          "from_day",
+          "to_day",
+          "computed_at",
+          "kpis",
+          "weeks",
+          "users",
+          "materials",
+          "learning",
+          "teachers",
+          "languages",
+          "ai",
+          "top_courses",
+          "top_lectures"
+        ],
+        "title": "AnalyticsDashboard"
       },
       "AssignTeacherRequest": {
         "properties": {
@@ -3931,6 +4221,45 @@
         ],
         "title": "CourseOut"
       },
+      "CourseRow": {
+        "properties": {
+          "course_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Course Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "active_users": {
+            "type": "integer",
+            "title": "Active Users"
+          },
+          "live_hours": {
+            "type": "number",
+            "title": "Live Hours"
+          },
+          "notes_read": {
+            "type": "integer",
+            "title": "Notes Read"
+          },
+          "flashcard_reviews": {
+            "type": "integer",
+            "title": "Flashcard Reviews"
+          }
+        },
+        "type": "object",
+        "required": [
+          "course_id",
+          "title",
+          "active_users",
+          "live_hours",
+          "notes_read",
+          "flashcard_reviews"
+        ],
+        "title": "CourseRow"
+      },
       "CourseStatus": {
         "type": "string",
         "enum": [
@@ -4400,6 +4729,53 @@
         ],
         "title": "InvitationOut"
       },
+      "JobRow": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "succeeded": {
+            "type": "integer",
+            "title": "Succeeded"
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed"
+          },
+          "success_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Success Rate"
+          },
+          "median_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Seconds"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "succeeded",
+          "failed",
+          "success_rate",
+          "median_seconds"
+        ],
+        "title": "JobRow"
+      },
       "JoinCourseRequest": {
         "properties": {
           "code": {
@@ -4422,6 +4798,46 @@
           "link"
         ],
         "title": "JoinedVia"
+      },
+      "Kpis": {
+        "properties": {
+          "active_users_7d": {
+            "type": "integer",
+            "title": "Active Users 7D"
+          },
+          "active_users_30d": {
+            "type": "integer",
+            "title": "Active Users 30D"
+          },
+          "live_hours": {
+            "type": "number",
+            "title": "Live Hours"
+          },
+          "materials_published": {
+            "type": "integer",
+            "title": "Materials Published"
+          },
+          "ai_success_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Success Rate"
+          }
+        },
+        "type": "object",
+        "required": [
+          "active_users_7d",
+          "active_users_30d",
+          "live_hours",
+          "materials_published",
+          "ai_success_rate"
+        ],
+        "title": "Kpis"
       },
       "LanguageResponse": {
         "properties": {
@@ -4456,6 +4872,29 @@
         ],
         "title": "LanguageResponse"
       },
+      "LanguageRow": {
+        "properties": {
+          "language": {
+            "type": "string",
+            "title": "Language"
+          },
+          "live_viewers": {
+            "type": "integer",
+            "title": "Live Viewers"
+          },
+          "switches_to": {
+            "type": "integer",
+            "title": "Switches To"
+          }
+        },
+        "type": "object",
+        "required": [
+          "language",
+          "live_viewers",
+          "switches_to"
+        ],
+        "title": "LanguageRow"
+      },
       "LanguagesResponse": {
         "properties": {
           "items": {
@@ -4468,6 +4907,48 @@
         },
         "type": "object",
         "title": "LanguagesResponse"
+      },
+      "LearningStats": {
+        "properties": {
+          "flashcard_reviews": {
+            "type": "integer",
+            "title": "Flashcard Reviews"
+          },
+          "reviews_per_active_student": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviews Per Active Student"
+          },
+          "decks_completed": {
+            "type": "integer",
+            "title": "Decks Completed"
+          },
+          "return_rate_7d": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Return Rate 7D"
+          }
+        },
+        "type": "object",
+        "required": [
+          "flashcard_reviews",
+          "reviews_per_active_student",
+          "decks_completed",
+          "return_rate_7d"
+        ],
+        "title": "LearningStats"
       },
       "LectureList": {
         "properties": {
@@ -4569,6 +5050,67 @@
           "created_at"
         ],
         "title": "LectureOut"
+      },
+      "LectureRow": {
+        "properties": {
+          "lecture_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Lecture Id"
+          },
+          "course_title": {
+            "type": "string",
+            "title": "Course Title"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "opens": {
+            "type": "integer",
+            "title": "Opens"
+          },
+          "live_viewers": {
+            "type": "integer",
+            "title": "Live Viewers"
+          },
+          "live_peak": {
+            "type": "integer",
+            "title": "Live Peak"
+          },
+          "attendance_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attendance Rate"
+          },
+          "notes_opened": {
+            "type": "integer",
+            "title": "Notes Opened"
+          },
+          "flashcard_reviews": {
+            "type": "integer",
+            "title": "Flashcard Reviews"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lecture_id",
+          "course_title",
+          "title",
+          "opens",
+          "live_viewers",
+          "live_peak",
+          "attendance_rate",
+          "notes_opened",
+          "flashcard_reviews"
+        ],
+        "title": "LectureRow"
       },
       "LectureStatus": {
         "type": "string",
@@ -4702,6 +5244,51 @@
           "password"
         ],
         "title": "LoginRequest"
+      },
+      "MaterialStats": {
+        "properties": {
+          "notes_opened": {
+            "type": "integer",
+            "title": "Notes Opened"
+          },
+          "notes_read": {
+            "type": "integer",
+            "title": "Notes Read"
+          },
+          "notes_read_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes Read Rate"
+          },
+          "summaries_viewed": {
+            "type": "integer",
+            "title": "Summaries Viewed"
+          },
+          "transcript_views": {
+            "type": "integer",
+            "title": "Transcript Views"
+          },
+          "flashcards_opened": {
+            "type": "integer",
+            "title": "Flashcards Opened"
+          }
+        },
+        "type": "object",
+        "required": [
+          "notes_opened",
+          "notes_read",
+          "notes_read_rate",
+          "summaries_viewed",
+          "transcript_views",
+          "flashcards_opened"
+        ],
+        "title": "MaterialStats"
       },
       "MaterialsPublication": {
         "properties": {
@@ -4863,6 +5450,60 @@
           "created_at"
         ],
         "title": "MeResponse"
+      },
+      "MyActivity": {
+        "properties": {
+          "live_minutes": {
+            "type": "number",
+            "title": "Live Minutes"
+          },
+          "lectures_attended": {
+            "type": "integer",
+            "title": "Lectures Attended"
+          },
+          "notes_read": {
+            "type": "integer",
+            "title": "Notes Read"
+          },
+          "flashcard_reviews": {
+            "type": "integer",
+            "title": "Flashcard Reviews"
+          },
+          "cards_due": {
+            "type": "integer",
+            "title": "Cards Due"
+          },
+          "streak_days": {
+            "type": "integer",
+            "title": "Streak Days"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/ActivityDay"
+            },
+            "type": "array",
+            "title": "Days"
+          },
+          "courses": {
+            "items": {
+              "$ref": "#/components/schemas/ActivityCourse"
+            },
+            "type": "array",
+            "title": "Courses"
+          }
+        },
+        "type": "object",
+        "required": [
+          "live_minutes",
+          "lectures_attended",
+          "notes_read",
+          "flashcard_reviews",
+          "cards_due",
+          "streak_days",
+          "days",
+          "courses"
+        ],
+        "title": "MyActivity"
       },
       "NextLecture": {
         "properties": {
@@ -5663,6 +6304,58 @@
         ],
         "title": "TeacherRole"
       },
+      "TeacherStats": {
+        "properties": {
+          "lectures_recorded": {
+            "type": "integer",
+            "title": "Lectures Recorded"
+          },
+          "recording_hours": {
+            "type": "number",
+            "title": "Recording Hours"
+          },
+          "transcripts_published": {
+            "type": "integer",
+            "title": "Transcripts Published"
+          },
+          "median_publish_lag_minutes": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Publish Lag Minutes"
+          },
+          "correction_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correction Rate"
+          },
+          "recording_gaps": {
+            "type": "integer",
+            "title": "Recording Gaps"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lectures_recorded",
+          "recording_hours",
+          "transcripts_published",
+          "median_publish_lag_minutes",
+          "correction_rate",
+          "recording_gaps"
+        ],
+        "title": "TeacherStats"
+      },
       "TokenResponse": {
         "properties": {
           "access_token": {
@@ -6113,6 +6806,48 @@
         ],
         "title": "UpdateUserRequest"
       },
+      "UserStats": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "registrations": {
+            "type": "integer",
+            "title": "Registrations"
+          },
+          "average_session_minutes": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Session Minutes"
+          },
+          "failed_login_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failed Login Rate"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "registrations",
+          "average_session_minutes",
+          "failed_login_rate"
+        ],
+        "title": "UserStats"
+      },
       "UserStatus": {
         "type": "string",
         "enum": [
@@ -6160,6 +6895,45 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "Week": {
+        "properties": {
+          "week_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Week Start"
+          },
+          "registrations": {
+            "type": "integer",
+            "title": "Registrations"
+          },
+          "active_users": {
+            "type": "number",
+            "title": "Active Users"
+          },
+          "live_hours": {
+            "type": "number",
+            "title": "Live Hours"
+          },
+          "flashcard_reviews": {
+            "type": "integer",
+            "title": "Flashcard Reviews"
+          },
+          "lectures_recorded": {
+            "type": "integer",
+            "title": "Lectures Recorded"
+          }
+        },
+        "type": "object",
+        "required": [
+          "week_start",
+          "registrations",
+          "active_users",
+          "live_hours",
+          "flashcard_reviews",
+          "lectures_recorded"
+        ],
+        "title": "Week"
       },
       "WordOut": {
         "properties": {

@@ -325,6 +325,63 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/admin/analytics/dashboard": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Dashboard
+     * @description Dashboard figures for the last `days` local days, from the rollups only.
+     */
+    get: operations["getAnalyticsDashboard"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/me/activity": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get My Activity */
+    get: operations["getMyActivity"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/me/activity/export": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Export My Activity
+     * @description Download everything analytics holds about me (events and flashcard ratings).
+     */
+    get: operations["exportMyActivity"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/courses": {
     parameters: {
       query?: never;
@@ -998,6 +1055,38 @@ export interface components {
        */
       status: "accepted";
     };
+    /** ActivityCourse */
+    ActivityCourse: {
+      /**
+       * Course Id
+       * Format: uuid
+       */
+      course_id: string;
+      /** Title */
+      title: string;
+      /** Lectures Attended */
+      lectures_attended: number;
+      /** Live Minutes */
+      live_minutes: number;
+      /** Notes Read */
+      notes_read: number;
+      /** Flashcard Reviews */
+      flashcard_reviews: number;
+    };
+    /** ActivityDay */
+    ActivityDay: {
+      /**
+       * Day
+       * Format: date
+       */
+      day: string;
+      /** Live Minutes */
+      live_minutes: number;
+      /** Notes Read */
+      notes_read: number;
+      /** Flashcard Reviews */
+      flashcard_reviews: number;
+    };
     /** AdminUser */
     AdminUser: {
       /**
@@ -1026,6 +1115,44 @@ export interface components {
       items: components["schemas"]["AdminUser"][];
       /** Total */
       total: number;
+    };
+    /** AiStats */
+    AiStats: {
+      /** Jobs */
+      jobs: components["schemas"]["JobRow"][];
+      /** Input Tokens */
+      input_tokens: number;
+      /** Output Tokens */
+      output_tokens: number;
+    };
+    /** AnalyticsDashboard */
+    AnalyticsDashboard: {
+      /**
+       * From Day
+       * Format: date
+       */
+      from_day: string;
+      /**
+       * To Day
+       * Format: date
+       */
+      to_day: string;
+      /** Computed At */
+      computed_at: string | null;
+      kpis: components["schemas"]["Kpis"];
+      /** Weeks */
+      weeks: components["schemas"]["Week"][];
+      users: components["schemas"]["UserStats"];
+      materials: components["schemas"]["MaterialStats"];
+      learning: components["schemas"]["LearningStats"];
+      teachers: components["schemas"]["TeacherStats"];
+      /** Languages */
+      languages: components["schemas"]["LanguageRow"][];
+      ai: components["schemas"]["AiStats"];
+      /** Top Courses */
+      top_courses: components["schemas"]["CourseRow"][];
+      /** Top Lectures */
+      top_lectures: components["schemas"]["LectureRow"][];
     };
     /** AssignTeacherRequest */
     AssignTeacherRequest: {
@@ -1243,6 +1370,24 @@ export interface components {
        */
       created_at: string;
     };
+    /** CourseRow */
+    CourseRow: {
+      /**
+       * Course Id
+       * Format: uuid
+       */
+      course_id: string;
+      /** Title */
+      title: string;
+      /** Active Users */
+      active_users: number;
+      /** Live Hours */
+      live_hours: number;
+      /** Notes Read */
+      notes_read: number;
+      /** Flashcard Reviews */
+      flashcard_reviews: number;
+    };
     /**
      * CourseStatus
      * @enum {string}
@@ -1438,6 +1583,19 @@ export interface components {
       /** Accepted At */
       accepted_at: string | null;
     };
+    /** JobRow */
+    JobRow: {
+      /** Kind */
+      kind: string;
+      /** Succeeded */
+      succeeded: number;
+      /** Failed */
+      failed: number;
+      /** Success Rate */
+      success_rate: number | null;
+      /** Median Seconds */
+      median_seconds: number | null;
+    };
     /** JoinCourseRequest */
     JoinCourseRequest: {
       /** Code */
@@ -1448,6 +1606,19 @@ export interface components {
      * @enum {string}
      */
     JoinedVia: "code" | "link";
+    /** Kpis */
+    Kpis: {
+      /** Active Users 7D */
+      active_users_7d: number;
+      /** Active Users 30D */
+      active_users_30d: number;
+      /** Live Hours */
+      live_hours: number;
+      /** Materials Published */
+      materials_published: number;
+      /** Ai Success Rate */
+      ai_success_rate: number | null;
+    };
     /** LanguageResponse */
     LanguageResponse: {
       /** Code */
@@ -1461,10 +1632,30 @@ export interface components {
       /** Enabled For Live */
       enabled_for_live: boolean;
     };
+    /** LanguageRow */
+    LanguageRow: {
+      /** Language */
+      language: string;
+      /** Live Viewers */
+      live_viewers: number;
+      /** Switches To */
+      switches_to: number;
+    };
     /** LanguagesResponse */
     LanguagesResponse: {
       /** Items */
       items?: components["schemas"]["LanguageResponse"][];
+    };
+    /** LearningStats */
+    LearningStats: {
+      /** Flashcard Reviews */
+      flashcard_reviews: number;
+      /** Reviews Per Active Student */
+      reviews_per_active_student: number | null;
+      /** Decks Completed */
+      decks_completed: number;
+      /** Return Rate 7D */
+      return_rate_7d: number | null;
     };
     /** LectureList */
     LectureList: {
@@ -1508,6 +1699,30 @@ export interface components {
        */
       created_at: string;
     };
+    /** LectureRow */
+    LectureRow: {
+      /**
+       * Lecture Id
+       * Format: uuid
+       */
+      lecture_id: string;
+      /** Course Title */
+      course_title: string;
+      /** Title */
+      title: string;
+      /** Opens */
+      opens: number;
+      /** Live Viewers */
+      live_viewers: number;
+      /** Live Peak */
+      live_peak: number;
+      /** Attendance Rate */
+      attendance_rate: number | null;
+      /** Notes Opened */
+      notes_opened: number;
+      /** Flashcard Reviews */
+      flashcard_reviews: number;
+    };
     /**
      * LectureStatus
      * @description Stored states. Upcoming/past are derived from `scheduled_start`; live and
@@ -1550,6 +1765,21 @@ export interface components {
       email: string;
       /** Password */
       password: string;
+    };
+    /** MaterialStats */
+    MaterialStats: {
+      /** Notes Opened */
+      notes_opened: number;
+      /** Notes Read */
+      notes_read: number;
+      /** Notes Read Rate */
+      notes_read_rate: number | null;
+      /** Summaries Viewed */
+      summaries_viewed: number;
+      /** Transcript Views */
+      transcript_views: number;
+      /** Flashcards Opened */
+      flashcards_opened: number;
     };
     /** MaterialsPublication */
     MaterialsPublication: {
@@ -1608,6 +1838,25 @@ export interface components {
        * Format: date-time
        */
       created_at: string;
+    };
+    /** MyActivity */
+    MyActivity: {
+      /** Live Minutes */
+      live_minutes: number;
+      /** Lectures Attended */
+      lectures_attended: number;
+      /** Notes Read */
+      notes_read: number;
+      /** Flashcard Reviews */
+      flashcard_reviews: number;
+      /** Cards Due */
+      cards_due: number;
+      /** Streak Days */
+      streak_days: number;
+      /** Days */
+      days: components["schemas"]["ActivityDay"][];
+      /** Courses */
+      courses: components["schemas"]["ActivityCourse"][];
     };
     /** NextLecture */
     NextLecture: {
@@ -1947,6 +2196,21 @@ export interface components {
      * @enum {string}
      */
     TeacherRole: "owner" | "assistant";
+    /** TeacherStats */
+    TeacherStats: {
+      /** Lectures Recorded */
+      lectures_recorded: number;
+      /** Recording Hours */
+      recording_hours: number;
+      /** Transcripts Published */
+      transcripts_published: number;
+      /** Median Publish Lag Minutes */
+      median_publish_lag_minutes: number | null;
+      /** Correction Rate */
+      correction_rate: number | null;
+      /** Recording Gaps */
+      recording_gaps: number;
+    };
     /** TokenResponse */
     TokenResponse: {
       /** Access Token */
@@ -2084,6 +2348,17 @@ export interface components {
     UpdateUserRequest: {
       status: components["schemas"]["UserStatus"];
     };
+    /** UserStats */
+    UserStats: {
+      /** Total */
+      total: number;
+      /** Registrations */
+      registrations: number;
+      /** Average Session Minutes */
+      average_session_minutes: number | null;
+      /** Failed Login Rate */
+      failed_login_rate: number | null;
+    };
     /**
      * UserStatus
      * @enum {string}
@@ -2101,6 +2376,24 @@ export interface components {
       input?: unknown;
       /** Context */
       ctx?: Record<string, never>;
+    };
+    /** Week */
+    Week: {
+      /**
+       * Week Start
+       * Format: date
+       */
+      week_start: string;
+      /** Registrations */
+      registrations: number;
+      /** Active Users */
+      active_users: number;
+      /** Live Hours */
+      live_hours: number;
+      /** Flashcard Reviews */
+      flashcard_reviews: number;
+      /** Lectures Recorded */
+      lectures_recorded: number;
     };
     /** WordOut */
     WordOut: {
@@ -2721,6 +3014,77 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["EventBatchResult"];
+        };
+      };
+    };
+  };
+  getAnalyticsDashboard: {
+    parameters: {
+      query?: {
+        days?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AnalyticsDashboard"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  getMyActivity: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MyActivity"];
+        };
+      };
+    };
+  };
+  exportMyActivity: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": Record<string, never>;
         };
       };
     };

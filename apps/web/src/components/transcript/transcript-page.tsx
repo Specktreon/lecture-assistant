@@ -20,6 +20,7 @@ import { ApiError, isNotFound, useLecture } from "@/lib/courses";
 import { interlinear, sameLanguage } from "@/lib/live/interlinear";
 import { useHideOriginal, useReadingLanguage } from "@/lib/live/reading";
 import { problemCode } from "@/lib/problem";
+import { useTrack, useTrackOnce } from "@/lib/track";
 import {
   applyCorrection,
   audioUrl,
@@ -45,6 +46,20 @@ export function TranscriptPage({ lectureId }: { lectureId: string }) {
   );
   const target = readable.find((item) => item.code === chosen) ?? null;
   const transcript = useTranscript(lectureId, target?.code);
+  const track = useTrack();
+  const context = { lecture_id: lectureId, course_id: lecture.data?.course_id };
+  // Students reading the published transcript; staff reviewing it are not counted.
+  useTrackOnce("transcript.viewed", context, transcript.isSuccess && !transcript.data.can_edit);
+  const changeReading = (code: string) => {
+    if (source) {
+      track(
+        "transcript.language_changed",
+        { from: target?.code ?? source, to: code || source, context: "transcript" },
+        context,
+      );
+    }
+    setReading(code);
+  };
 
   if (lecture.isPending || transcript.isPending) return <p role="status">{t("loading")}</p>;
   if (isNotFound(lecture.error)) return <NotFoundPanel />;
@@ -86,7 +101,7 @@ export function TranscriptPage({ lectureId }: { lectureId: string }) {
           languages={readable}
           sourceName={languages.data?.find((item) => item.code === source)?.native_name ?? source}
           value={target?.code ?? ""}
-          onChange={setReading}
+          onChange={changeReading}
           hideOriginal={hideOriginal}
           onHideOriginal={target ? setHideOriginal : undefined}
         />

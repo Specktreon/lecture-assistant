@@ -1,13 +1,15 @@
 """App sessions and the analytics event stream (monthly range partitions)."""
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 
 from sqlalchemy import (
     BigInteger,
     CheckConstraint,
+    Date,
     DateTime,
+    Float,
     ForeignKey,
     Identity,
     Index,
@@ -63,6 +65,7 @@ class AnalyticsEvent(Base):
         Index("ix_analytics_events_occurred_brin", "occurred_at", postgresql_using="brin"),
         Index("ix_analytics_events_name_occurred", "event_name", "occurred_at"),
         Index("ix_analytics_events_course_occurred", "course_id", "occurred_at"),
+        Index("ix_analytics_events_user_occurred", "user_id", "occurred_at"),
         {"postgresql_partition_by": "RANGE (occurred_at)"},
     )
 
@@ -84,3 +87,27 @@ class AnalyticsEvent(Base):
         JSONB, nullable=False, server_default=text("'{}'::jsonb")
     )
     client: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+
+
+class DailyMetric(Base):
+    """One rolled-up number for one local day (ADR 0028). `scope` says what `key` names:
+    platform (empty key), course, lecture (UUIDs), language (code) or job (kind).
+    Rebuilt idempotently by `analytics/rollup.py`; holds no personal data."""
+
+    __tablename__ = "daily_metrics"
+    __table_args__ = (
+        PrimaryKeyConstraint("day", "scope", "key", "metric"),
+        CheckConstraint(
+            "scope in ('platform', 'course', 'lecture', 'language', 'job')", name="scope"
+        ),
+        Index("ix_daily_metrics_scope_metric_day", "scope", "metric", "day"),
+    )
+
+    day: Mapped[date] = mapped_column(Date, nullable=False)
+    scope: Mapped[str] = mapped_column(Text, nullable=False)
+    key: Mapped[str] = mapped_column(Text, nullable=False, server_default="")
+    metric: Mapped[str] = mapped_column(Text, nullable=False)
+    value: Mapped[float] = mapped_column(Float, nullable=False)
+    computed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )

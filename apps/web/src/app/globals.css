@@ -19,6 +19,8 @@
   --border: #e4e4e7;
   --input: #71717a;
   --primary: #4338ca;
+  /* Chart marks: checked with the dataviz palette validator (lightness band, 3:1). */
+  --chart: #4338ca;
   --primary-foreground: #ffffff;
   --accent: #eef2ff;
   --accent-foreground: #3730a3;
@@ -45,6 +47,7 @@
   --border: #27272a;
   --input: #71717a;
   --primary: #a5b4fc;
+  --chart: #818cf8;
   --primary-foreground: #1e1b4b;
   --accent: #1e1b4b;
   --accent-foreground: #c7d2fe;
@@ -76,6 +79,7 @@
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-ring: var(--ring);
+  --color-chart: var(--chart);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-status-live: var(--status-live);

@@ -54,6 +54,10 @@ export type GenerationStatus = Schemas["GenerationStatus"];
 export type StudyDeck = Schemas["StudyDeck"];
 export type StudyCard = Schemas["StudyCard"];
 export type ReviewOut = Schemas["ReviewOut"];
+export type AnalyticsDashboard = Schemas["AnalyticsDashboard"];
+export type DashboardWeek = Schemas["Week"];
+export type MyActivity = Schemas["MyActivity"];
+export type ActivityDay = Schemas["ActivityDay"];
 
 export function createApiClient(baseUrl: string, options: Omit<ClientOptions, "baseUrl"> = {}) {
   return createClient<paths>({ ...options, baseUrl });

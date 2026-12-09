@@ -14,6 +14,7 @@ ADMIN_ACTIONS = [a for a in Action if a.value.startswith("admin:")]
 USER_ACTIONS = [
     Action.ME_READ,
     Action.ME_UPDATE,
+    Action.ME_ACTIVITY_READ,
     Action.LANGUAGES_LIST,
     Action.EVENTS_CREATE,
     Action.COURSES_LIST,

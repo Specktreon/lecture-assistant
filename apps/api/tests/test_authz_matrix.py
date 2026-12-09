@@ -57,6 +57,8 @@ ACCESS: dict[tuple[str, str], Access] = {
     ("POST", "/api/v1/invitations/accept"): Access.TOKEN,
     ("GET", "/api/v1/me"): Access.USER,
     ("PATCH", "/api/v1/me"): Access.USER,
+    ("GET", "/api/v1/me/activity"): Access.USER,
+    ("GET", "/api/v1/me/activity/export"): Access.USER,
     ("GET", "/api/v1/languages"): Access.USER,
     ("POST", "/api/v1/events"): Access.USER,
     ("POST", "/api/v1/events/beacon"): Access.USER,  # token in the body
@@ -67,6 +69,7 @@ ACCESS: dict[tuple[str, str], Access] = {
     ("GET", "/api/v1/admin/invitations"): Access.ADMIN,
     ("POST", "/api/v1/admin/invitations"): Access.ADMIN,
     ("GET", "/api/v1/admin/audit-log"): Access.ADMIN,
+    ("GET", "/api/v1/admin/analytics/dashboard"): Access.ADMIN,
     ("GET", "/api/v1/courses"): Access.USER,
     ("POST", "/api/v1/courses"): Access.ADMIN,
     ("POST", "/api/v1/courses/join"): Access.STUDENT,

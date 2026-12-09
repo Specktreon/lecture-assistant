@@ -256,7 +256,18 @@ function LiveView({
           <Select
             id={readingId}
             value={reading ?? ""}
-            onChange={(event) => setReading(event.target.value)}
+            onChange={(event) => {
+              analytics.track(
+                "transcript.language_changed",
+                {
+                  from: reading ?? sourceLanguage,
+                  to: event.target.value || sourceLanguage,
+                  context: "live",
+                },
+                { lecture_id: lectureId, course_id: courseId },
+              );
+              setReading(event.target.value);
+            }}
           >
             <option value="">{t("original", { language: languageName })}</option>
             {readable.map((item) => (

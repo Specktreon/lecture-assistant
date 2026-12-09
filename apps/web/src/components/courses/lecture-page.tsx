@@ -11,6 +11,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth/session";
 import { isNotFound, useLecture, useLectureByToken } from "@/lib/courses";
+import { useTrackOnce } from "@/lib/track";
 
 import { absoluteUrl, CopyButton, LectureChip, NotFoundPanel, useLanguages } from "./shared";
 
@@ -21,6 +22,11 @@ export function LecturePage({ lectureId }: { lectureId: string }) {
   const { client } = useAuth();
   const queryClient = useQueryClient();
   const lecture = useLecture(lectureId);
+  useTrackOnce(
+    "lecture.opened",
+    { lecture_id: lectureId, course_id: lecture.data?.course_id },
+    lecture.isSuccess,
+  );
   const languages = useLanguages();
   const { pending, error, run } = useSubmit();
 

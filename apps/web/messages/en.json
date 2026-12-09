@@ -552,5 +552,122 @@
     "nextDue": "Next card due {date}.",
     "practiseAll": "Practise all cards",
     "reload": "Check again"
+  },
+  "analytics": {
+    "title": "Analytics",
+    "loading": "Loading the analytics…",
+    "period": "Period",
+    "lastDays": "Last {count} days",
+    "range": "From {from} to {to}.",
+    "updated": "Figures updated {time}.",
+    "notComputed": "No figures computed for today yet: the worker updates them every hour.",
+    "byWeek": "By week",
+    "showTable": "Show as a table",
+    "week": "Week starting",
+    "day": "Day",
+    "none": "No data in this period.",
+    "kpi": {
+      "active7": "Active users, 7 days",
+      "active30": "Active users, 30 days",
+      "liveHours": "Hours watched live",
+      "materials": "Materials published",
+      "aiSuccess": "AI job success rate"
+    },
+    "chart": {
+      "activeUsers": "Daily active users (weekly average)",
+      "liveHours": "Hours watched live",
+      "reviews": "Flashcards rated",
+      "registrations": "New registrations"
+    },
+    "users": {
+      "title": "Users",
+      "total": "Registered users",
+      "registrations": "New registrations",
+      "session": "Average session",
+      "failedLogins": "Failed sign-in rate"
+    },
+    "learning": {
+      "title": "Learning",
+      "reviews": "Flashcards rated",
+      "perStudent": "Ratings per active student per day",
+      "decks": "Decks completed",
+      "return": "Live viewers back within 7 days"
+    },
+    "materials": {
+      "title": "Materials",
+      "notesOpened": "Notes opened",
+      "readRate": "Notes read (30 s or more)",
+      "summaries": "Summaries viewed",
+      "transcripts": "Transcripts viewed",
+      "flashcards": "Flashcard pages opened"
+    },
+    "teachers": {
+      "title": "Teaching",
+      "lectures": "Lectures recorded",
+      "hours": "Hours recorded",
+      "published": "Transcripts published",
+      "lag": "Median time from end of lecture to publication",
+      "corrections": "Transcript words corrected",
+      "gaps": "Recording gaps"
+    },
+    "courses": {
+      "title": "Most active courses",
+      "course": "Course",
+      "active": "Active users (daily sum)",
+      "liveHours": "Hours live",
+      "notesRead": "Notes read",
+      "reviews": "Ratings"
+    },
+    "lectures": {
+      "title": "Most viewed lectures",
+      "lecture": "Lecture",
+      "opens": "Opened",
+      "viewers": "Live viewers",
+      "peak": "Peak",
+      "attendance": "Enrolled who watched live",
+      "notes": "Notes opened",
+      "reviews": "Ratings"
+    },
+    "languages": {
+      "title": "Languages",
+      "language": "Language",
+      "viewers": "Live viewers",
+      "switches": "Switched to"
+    },
+    "ai": {
+      "title": "AI jobs",
+      "kind": "Job",
+      "succeeded": "Succeeded",
+      "failed": "Failed",
+      "rate": "Success rate",
+      "median": "Median time",
+      "kinds": {
+        "final_transcript": "Final transcript",
+        "translate_transcript": "Translation",
+        "generate_materials": "Study materials"
+      }
+    },
+    "tokens": "Local AI models read {input} tokens and wrote {output}; they cost nothing per lecture.",
+    "privacy": "Figures are totals over all users: nobody is shown individually."
+  },
+  "activity": {
+    "title": "My activity",
+    "intro": "What you did on the platform. Only you can see this page.",
+    "loading": "Loading your activity…",
+    "liveMinutes": "Minutes watched live",
+    "lectures": "Lectures followed live",
+    "notesRead": "Notes read",
+    "reviews": "Flashcards rated",
+    "due": "Cards due again",
+    "streak": "Study streak",
+    "days": "{count, plural, one {# day} other {# days}}",
+    "chartReviews": "Flashcards rated, last 30 days",
+    "chartLive": "Minutes watched live, last 30 days",
+    "courses": "By course",
+    "empty": "No activity yet. Follow a lecture live or study its flashcards.",
+    "courseLine": "{lectures, plural, one {# lecture} other {# lectures}} live · {minutes} min · {notes, plural, one {# note read} other {# notes read}} · {reviews, plural, one {# rating} other {# ratings}}",
+    "downloadTitle": "Your data",
+    "downloadHelp": "Download everything the platform's analytics holds about you, as a JSON file.",
+    "download": "Download my data"
   }
 }

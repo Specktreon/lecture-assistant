@@ -102,6 +102,12 @@ numbers (`seq`), then fact-checks them. Teachers edit (new immutable versions wi
 `base_version`), decide flagged items and publish; students read only published
 versions and study cards with an SM-2 schedule.
 
+Analytics (ADR 0028): the worker rebuilds `daily_metrics` (day, scope, key, metric,
+value) for today and yesterday every hour, in local days of `ANALYTICS_TIMEZONE`;
+`python -m lecture_assistant.analytics --days N` backfills. The admin dashboard reads
+only rollups; `/me/activity` reads only the caller's own rows. Ratios are stored as
+numerator and denominator; distinct users are never summed across days.
+
 Live fan-out settings: `LIVE_STREAM_MAXLEN`, `LIVE_STREAM_TTL_SECONDS` and
 `LIVE_PUBLISH_TIMEOUT_SECONDS`. API/ingest share `REDIS_URL`. Redis publication must
 never block recording indefinitely. Postgres snapshots and paged catch-up repair missed

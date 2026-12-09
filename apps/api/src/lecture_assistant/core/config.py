@@ -101,6 +101,8 @@ class Settings(BaseSettings):
     live_language_ttl_seconds: int = Field(default=45, ge=15, le=600)
     # Signed audio links for click-to-play in the review screen (ADR 0023).
     audio_link_seconds: int = Field(default=3600, ge=60, le=24 * 3600)
+    # Analytics rollups (ADR 0028): days are counted in this time zone.
+    analytics_timezone: str = "Europe/Paris"
     live_stream_maxlen: int = Field(default=20_000, ge=1, le=1_000_000)
     live_stream_ttl_seconds: int = Field(default=86_400, ge=60)
     live_publish_timeout_seconds: float = Field(default=0.25, ge=0.01, le=5)
