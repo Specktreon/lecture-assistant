@@ -98,3 +98,33 @@ class AudioChunk(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
+
+
+class Recording(Base):
+    """The assembled audio of one recording session, for batch ASR and playback."""
+
+    __tablename__ = "recordings"
+    __table_args__ = (Index("ix_recordings_lecture", "lecture_id"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    lecture_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("lectures.id", ondelete="CASCADE"), nullable=False
+    )
+    recording_session_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("recording_sessions.id", ondelete="CASCADE"),
+        nullable=False,
+        unique=True,
+    )
+    storage_path: Mapped[str] = mapped_column(Text, nullable=False)
+    codec: Mapped[str] = mapped_column(Text, nullable=False, server_default="wav-pcm16-16k")
+    duration_ms: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    size_bytes: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    checksum: Mapped[str] = mapped_column(Text, nullable=False)
+    retention_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )

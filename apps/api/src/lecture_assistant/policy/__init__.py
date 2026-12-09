@@ -16,6 +16,9 @@ from lecture_assistant.auth.models import Role, UserStatus
 class Action(StrEnum):
     ME_READ = "me:read"
     ME_UPDATE = "me:update"
+    ME_ACTIVITY_READ = "me:activity:read"
+    ME_EXPORT = "me:export"
+    ME_DELETE = "me:delete"
     LANGUAGES_LIST = "languages:list"
     EVENTS_CREATE = "events:create"
     ADMIN_USERS_LIST = "admin:users:list"
@@ -25,6 +28,9 @@ class Action(StrEnum):
     ADMIN_INVITATIONS_LIST = "admin:invitations:list"
     ADMIN_INVITATIONS_CREATE = "admin:invitations:create"
     ADMIN_AUDIT_READ = "admin:audit:read"
+    ADMIN_ANALYTICS_READ = "admin:analytics:read"
+    ADMIN_SETTINGS_READ = "admin:settings:read"
+    ADMIN_SETTINGS_UPDATE = "admin:settings:update"
     # Courses and lectures (Milestone D). Course-scoped actions take a `CourseAccess`.
     COURSES_LIST = "courses:list"
     COURSES_CREATE = "admin:courses:create"
@@ -36,6 +42,7 @@ class Action(StrEnum):
     COURSE_ROSTER_READ = "course:roster:read"
     COURSE_STUDENT_REMOVE = "course:student:remove"
     COURSE_TEACHERS_MANAGE = "admin:course:teachers"
+    COURSE_ANALYTICS_READ = "course:analytics:read"
     LECTURES_LIST = "course:lectures:list"
     LECTURE_CREATE = "course:lecture:create"
     LECTURE_READ = "lecture:read"
@@ -46,6 +53,16 @@ class Action(StrEnum):
     LECTURE_RECORD = "lecture:record"
     RECORDING_CONTROL = "recording:control"
     LIVE_STATE_READ = "lecture:live:read"
+    # Final transcript review and publication (Milestone G). Take a `CourseAccess`.
+    TRANSCRIPT_READ = "lecture:transcript:read"
+    TRANSCRIPT_EDIT = "lecture:transcript:edit"
+    TRANSCRIPT_PUBLISH = "lecture:transcript:publish"
+    RECORDING_AUDIO_DELETE = "lecture:audio:delete"
+    # Study materials (Milestone I). Take a `CourseAccess`.
+    MATERIALS_READ = "lecture:materials:read"
+    MATERIALS_EDIT = "lecture:materials:edit"
+    MATERIALS_PUBLISH = "lecture:materials:publish"
+    FLASHCARDS_STUDY = "lecture:flashcards:study"
 
 
 @dataclass(frozen=True)
@@ -120,6 +137,9 @@ def _course_admin(user: Principal, _resource: object | None) -> bool:
 RULES: dict[Action, Rule] = {
     Action.ME_READ: _any_user,
     Action.ME_UPDATE: _any_user,
+    Action.ME_ACTIVITY_READ: _any_user,
+    Action.ME_EXPORT: _any_user,
+    Action.ME_DELETE: _any_user,
     Action.LANGUAGES_LIST: _any_user,
     Action.EVENTS_CREATE: _any_user,
     Action.ADMIN_USERS_LIST: _admin,
@@ -129,6 +149,9 @@ RULES: dict[Action, Rule] = {
     Action.ADMIN_INVITATIONS_LIST: _admin,
     Action.ADMIN_INVITATIONS_CREATE: _admin,
     Action.ADMIN_AUDIT_READ: _admin,
+    Action.ADMIN_ANALYTICS_READ: _admin,
+    Action.ADMIN_SETTINGS_READ: _admin,
+    Action.ADMIN_SETTINGS_UPDATE: _admin,
     Action.COURSES_LIST: _any_user,
     Action.COURSES_CREATE: _admin,
     Action.COURSES_JOIN: _student,
@@ -139,6 +162,7 @@ RULES: dict[Action, Rule] = {
     Action.COURSE_ROSTER_READ: _course_staff,
     Action.COURSE_STUDENT_REMOVE: _course_staff,
     Action.COURSE_TEACHERS_MANAGE: _course_admin,
+    Action.COURSE_ANALYTICS_READ: _course_staff,
     Action.LECTURES_LIST: course_visible,
     Action.LECTURE_CREATE: _course_staff,
     Action.LECTURE_READ: course_visible,
@@ -148,6 +172,16 @@ RULES: dict[Action, Rule] = {
     Action.LECTURE_RECORD: _course_staff,
     Action.RECORDING_CONTROL: _course_staff,
     Action.LIVE_STATE_READ: course_visible,
+    # Students may ask; the router answers 404 until the transcript is published.
+    Action.TRANSCRIPT_READ: course_visible,
+    Action.TRANSCRIPT_EDIT: _course_staff,
+    Action.TRANSCRIPT_PUBLISH: _course_staff,
+    Action.RECORDING_AUDIO_DELETE: _course_staff,
+    # Students may ask; the router answers 404 until the materials are published.
+    Action.MATERIALS_READ: course_visible,
+    Action.MATERIALS_EDIT: _course_staff,
+    Action.MATERIALS_PUBLISH: _course_staff,
+    Action.FLASHCARDS_STUDY: course_visible,
 }
 
 

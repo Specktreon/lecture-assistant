@@ -9,7 +9,7 @@ import { renderWithProviders } from "@/test/render";
 import { AcceptInviteForm, LoginForm, ResetPasswordForm, SignUpForm } from "./forms";
 
 const router = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => "/" }));
 
 const TOKENS = { access_token: "a", refresh_token: "r", expires_in: 3600, token_type: "bearer" };
 

@@ -16,7 +16,9 @@
     "analytics": "Analytics",
     "systemStatus": "System status",
     "settings": "Settings",
-    "auditLog": "Audit log"
+    "auditLog": "Audit log",
+    "openMenu": "Open the menu",
+    "closeMenu": "Close the menu"
   },
   "theme": {
     "toggle": "Toggle theme",
@@ -37,7 +39,8 @@
       "submit": "Sign in",
       "submitting": "Signing in…",
       "forgot": "Forgot password?",
-      "signUp": "Create a student account"
+      "signUp": "Create a student account",
+      "deleted": "Your account and personal data have been deleted."
     },
     "signup": {
       "title": "Create a student account",
@@ -116,7 +119,18 @@
     "notATeacher": "This user does not have the teacher role.",
     "invalidSchedule": "The lecture must end after it starts.",
     "recordingInProgress": "This lecture already has an open recording. Reload to continue it.",
-    "recordingEnded": "This recording has ended. Reload to see its current state."
+    "recordingEnded": "This recording has ended. Reload to see its current state.",
+    "transcriptChanged": "The transcript changed since you opened it. It has been reloaded: try again.",
+    "transcriptEmpty": "There is no transcript to publish yet.",
+    "nothingToProcess": "There is no finished recording to transcribe.",
+    "materialsChanged": "The materials changed since you opened them. They have been reloaded: try again.",
+    "materialsEmpty": "There are no notes to publish yet.",
+    "materialsFlagged": "Some items flagged by the fact check still need a decision.",
+    "nothingToGenerate": "There is no finished transcript to generate materials from.",
+    "wrongPassword": "The password is incorrect.",
+    "lastAdmin": "You are the last admin. Make someone else admin before deleting your account.",
+    "audioDeleted": "The audio of this lecture was deleted, so it cannot be transcribed again.",
+    "audioInUse": "The audio is still being recorded or transcribed. Try again when processing has finished."
   },
   "roles": {
     "student": "Student",
@@ -295,7 +309,8 @@
       "description": "Description",
       "save": "Save",
       "saved": "Saved."
-    }
+    },
+    "analytics": "Course analytics"
   },
   "lectures": {
     "title": "Lectures",
@@ -337,7 +352,9 @@
       "endBeforeStart": "The end must be after the start."
     },
     "record": "Record",
-    "watchLive": "Watch live"
+    "watchLive": "Watch live",
+    "transcript": "Transcript",
+    "materials": "Notes and flashcards"
   },
   "recorder": {
     "demo": "Demo transcript: sample sentences appear while audio is recorded.",
@@ -425,6 +442,291 @@
       "connected": "Connected to the live lecture.",
       "reconnecting": "Your connection was interrupted. Reconnecting…",
       "failed": "Access to this live lecture is no longer available."
-    }
+    },
+    "reading": "Read in",
+    "original": "Original ({language})",
+    "hideOriginal": "Hide the original",
+    "translationUnavailable": "Translation unavailable for this sentence."
+  },
+  "transcript": {
+    "title": "Transcript",
+    "loading": "Loading the transcript…",
+    "review": "Review",
+    "notPublished": "Your teacher has not published the transcript of this lecture yet.",
+    "empty": "No transcript yet. It appears once the lecture has been recorded.",
+    "version": "{kind, select, live {Live transcript} final {Final transcript} corrected {Corrected transcript} other {Transcript}}, version {version}",
+    "processing": "The final transcript is being prepared from the recording. This page updates by itself.",
+    "failed": "The final transcript could not be made. Try transcribing again.",
+    "published": "Published on {date}. Students can read it.",
+    "draft": "Not published: students cannot see this transcript yet.",
+    "publish": "Publish",
+    "unpublish": "Unpublish",
+    "reprocess": "Transcribe again",
+    "player": "Lecture recording",
+    "play": "Play the recording from {time}",
+    "edit": "Edit the line at {time}",
+    "editShort": "Edit",
+    "lineLabel": "Text of the line at {time}",
+    "save": "Save",
+    "cancel": "Cancel",
+    "saved": "Correction saved.",
+    "uncertainHelp": "Underlined words may be wrong. Play the line to check them.",
+    "uncertainWord": "uncertain",
+    "audioKept": "The recording is kept until {date}, then deleted automatically. The transcript stays.",
+    "audioDelete": "Delete the recording now",
+    "audioDeleteConfirm": "Delete the audio for good? The lecture can no longer be transcribed again.",
+    "audioDeleteYes": "Delete the recording",
+    "audioDeleteNo": "Keep it",
+    "audioDeleted": "The recording of this lecture has been deleted. The transcript stays."
+  },
+  "materials": {
+    "title": "Study materials",
+    "loading": "Loading the study materials…",
+    "notPublished": "Your teacher has not published the study materials of this lecture yet.",
+    "empty": "No study materials yet. They are drafted from the final transcript.",
+    "generating": "The AI is drafting notes, a summary and flashcards from the transcript. This page updates by itself.",
+    "failed": "The study materials could not be generated. Try generating them again.",
+    "review": "Review",
+    "aiDraft": "AI drafts, checked against the transcript. Review them before publishing.",
+    "draft": "Not published: students cannot see these materials yet.",
+    "published": "Published on {date}. Students see the version published then.",
+    "flaggedCount": "{count, plural, one {# item needs} other {# items need}} your decision before publishing: rewrite or keep each highlighted item.",
+    "publish": "Publish",
+    "republish": "Publish changes",
+    "unpublish": "Unpublish",
+    "regenerate": "Generate again",
+    "tabs": {
+      "notes": "Notes",
+      "summary": "Summary",
+      "cards": "Flashcards"
+    },
+    "noNotes": "No notes yet.",
+    "noSummary": "No summary yet.",
+    "noCards": "No flashcards yet.",
+    "source": "Transcript at {label}",
+    "kind": {
+      "key_point": "Key point",
+      "definition": "Definition",
+      "explanation": "Explanation",
+      "example": "Example",
+      "formula": "Formula",
+      "relationship": "Relationship"
+    },
+    "verdict": {
+      "partial": "Fact check: only partly found in the transcript.",
+      "unsupported": "Fact check: not found in the transcript.",
+      "uncertain": "The AI was unsure about this passage."
+    },
+    "editNotes": "Edit notes",
+    "editSummary": "Edit summary",
+    "sectionTitle": "Section title",
+    "newSection": "New section",
+    "addSection": "Add a section",
+    "addBlock": "Add a block",
+    "removeBlock": "Remove",
+    "blockKind": "Type",
+    "blockText": "Text",
+    "keep": "Keep as is: I checked it",
+    "addPoint": "Add a point",
+    "point": "Point {number}",
+    "save": "Save",
+    "cancel": "Cancel",
+    "study": "Study the flashcards",
+    "cardsHelp": "Approve or reject each card. Cards the fact check doubted need a decision; the others are published as they are.",
+    "cardStatus": {
+      "pending": "Not reviewed yet",
+      "approved": "Approved",
+      "rejected": "Rejected: students will not see it"
+    },
+    "approve": "Approve",
+    "reject": "Reject",
+    "editCard": "Edit",
+    "question": "Question",
+    "answer": "Answer",
+    "newCard": "Add a flashcard",
+    "addCard": "Add"
+  },
+  "study": {
+    "title": "Flashcards",
+    "loading": "Loading the flashcards…",
+    "back": "Back to the materials",
+    "notPublished": "Your teacher has not published the flashcards of this lecture yet.",
+    "empty": "This lecture has no flashcards.",
+    "progress": "Card {current} of {total}",
+    "show": "Show the answer",
+    "rate": "How well did you know it?",
+    "rating": {
+      "again": "Again",
+      "hard": "Hard",
+      "good": "Good",
+      "easy": "Easy"
+    },
+    "finished": "Well done: {count, plural, one {# card} other {# cards}} reviewed.",
+    "nothingDue": "No cards are due right now.",
+    "nextDue": "Next card due {date}.",
+    "practiseAll": "Practise all cards",
+    "reload": "Check again"
+  },
+  "analytics": {
+    "title": "Analytics",
+    "loading": "Loading the analytics…",
+    "period": "Period",
+    "lastDays": "Last {count} days",
+    "range": "From {from} to {to}.",
+    "updated": "Figures updated {time}.",
+    "notComputed": "No figures computed for today yet: the worker updates them every hour.",
+    "byWeek": "By week",
+    "showTable": "Show as a table",
+    "week": "Week starting",
+    "day": "Day",
+    "none": "No data in this period.",
+    "kpi": {
+      "active7": "Active users, 7 days",
+      "active30": "Active users, 30 days",
+      "liveHours": "Hours watched live",
+      "materials": "Materials published",
+      "aiSuccess": "AI job success rate"
+    },
+    "chart": {
+      "activeUsers": "Daily active users (weekly average)",
+      "liveHours": "Hours watched live",
+      "reviews": "Flashcards rated",
+      "registrations": "New registrations"
+    },
+    "users": {
+      "title": "Users",
+      "total": "Registered users",
+      "registrations": "New registrations",
+      "session": "Average session",
+      "failedLogins": "Failed sign-in rate"
+    },
+    "learning": {
+      "title": "Learning",
+      "reviews": "Flashcards rated",
+      "perStudent": "Ratings per active student per day",
+      "decks": "Decks completed",
+      "return": "Live viewers back within 7 days"
+    },
+    "materials": {
+      "title": "Materials",
+      "notesOpened": "Notes opened",
+      "readRate": "Notes read (30 s or more)",
+      "summaries": "Summaries viewed",
+      "transcripts": "Transcripts viewed",
+      "flashcards": "Flashcard pages opened"
+    },
+    "teachers": {
+      "title": "Teaching",
+      "lectures": "Lectures recorded",
+      "hours": "Hours recorded",
+      "published": "Transcripts published",
+      "lag": "Median time from end of lecture to publication",
+      "corrections": "Transcript words corrected",
+      "gaps": "Recording gaps"
+    },
+    "courses": {
+      "title": "Most active courses",
+      "course": "Course",
+      "active": "Active users (daily sum)",
+      "liveHours": "Hours live",
+      "notesRead": "Notes read",
+      "reviews": "Ratings"
+    },
+    "lectures": {
+      "title": "Most viewed lectures",
+      "lecture": "Lecture",
+      "opens": "Opened",
+      "viewers": "Live viewers",
+      "peak": "Peak",
+      "attendance": "Enrolled who watched live",
+      "notes": "Notes opened",
+      "reviews": "Ratings"
+    },
+    "languages": {
+      "title": "Languages",
+      "language": "Language",
+      "viewers": "Live viewers",
+      "switches": "Switched to"
+    },
+    "ai": {
+      "title": "AI jobs",
+      "kind": "Job",
+      "succeeded": "Succeeded",
+      "failed": "Failed",
+      "rate": "Success rate",
+      "median": "Median time",
+      "kinds": {
+        "final_transcript": "Final transcript",
+        "translate_transcript": "Translation",
+        "generate_materials": "Study materials"
+      }
+    },
+    "tokens": "Local AI models read {input} tokens and wrote {output}; they cost nothing per lecture.",
+    "privacy": "Figures are totals over all users: nobody is shown individually."
+  },
+  "activity": {
+    "title": "My activity",
+    "intro": "What you did on the platform. Only you can see this page.",
+    "loading": "Loading your activity…",
+    "liveMinutes": "Minutes watched live",
+    "lectures": "Lectures followed live",
+    "notesRead": "Notes read",
+    "reviews": "Flashcards rated",
+    "due": "Cards due again",
+    "streak": "Study streak",
+    "days": "{count, plural, one {# day} other {# days}}",
+    "chartReviews": "Flashcards rated, last 30 days",
+    "chartLive": "Minutes watched live, last 30 days",
+    "courses": "By course",
+    "empty": "No activity yet. Follow a lecture live or study its flashcards.",
+    "courseLine": "{lectures, plural, one {# lecture} other {# lectures}} live · {minutes} min · {notes, plural, one {# note read} other {# notes read}} · {reviews, plural, one {# rating} other {# ratings}}"
+  },
+  "yourData": {
+    "downloadTitle": "Your data",
+    "downloadHelp": "Download everything the platform stores about you (profile, courses, sessions, activity and flashcard ratings) as a JSON file.",
+    "download": "Download my data",
+    "deleteTitle": "Delete my account",
+    "deleteHelp": "Your profile, enrollments, study history and activity are deleted for good. Lectures and materials you created as a teacher stay with their course.",
+    "deleteStart": "Delete my account…",
+    "deleteWarning": "This cannot be undone. Enter your password to confirm.",
+    "password": "Password",
+    "deleteConfirm": "Delete my account permanently",
+    "cancel": "Cancel"
+  },
+  "retention": {
+    "title": "Data retention",
+    "intro": "How long personal data is kept. Deletion runs every night; a shorter period applies to existing data at the next run.",
+    "loading": "Loading the retention settings…",
+    "audioDays": "Keep lecture audio (days)",
+    "audioDaysHint": "Counted from the transcript's publication, or from the end of the recording if it was never published. 0 deletes the audio at the next run once nothing needs it.",
+    "eventsMonths": "Keep raw activity events (months)",
+    "eventsMonthsHint": "Daily totals in the analytics dashboard contain no personal data and are kept.",
+    "save": "Save",
+    "saved": "Retention settings saved."
+  },
+  "courseAnalytics": {
+    "back": "Back to the course",
+    "title": "Analytics: {course}",
+    "intro": "How students use this course. Figures come from daily totals and never show a single student.",
+    "byWeek": "By week",
+    "enrolled": "Enrolled students",
+    "liveHours": "Hours watched live",
+    "notesRead": "Notes read",
+    "reviews": "Flashcards rated",
+    "decks": "Decks completed",
+    "chartActive": "Daily active students (weekly average)",
+    "chartReviews": "Flashcards rated",
+    "lectures": "Lectures",
+    "lecture": "Lecture",
+    "opens": "Opened",
+    "viewers": "Live viewers",
+    "attendance": "Enrolled who watched live",
+    "notes": "Notes opened",
+    "ratings": "Ratings",
+    "lag": "Time to publish",
+    "noLectures": "No lectures yet.",
+    "fewer": "Fewer than {count} students",
+    "tooFew": "Student figures appear once at least {count} students are enrolled ({enrolled} now), so that no one can be singled out.",
+    "privacy": "Figures from fewer than {count} students are hidden. Live viewers are daily counts added up."
   }
 }

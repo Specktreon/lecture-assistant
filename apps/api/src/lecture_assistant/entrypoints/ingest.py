@@ -9,7 +9,7 @@ import logging
 from fastapi import FastAPI
 from redis.asyncio import Redis
 
-from lecture_assistant.ai.factory import build_streaming_asr
+from lecture_assistant.ai.factory import build_streaming_asr, build_translator
 from lecture_assistant.core.app import build_app
 from lecture_assistant.core.config import Settings, get_settings
 from lecture_assistant.live.events import EventBroker, RedisEventBroker
@@ -27,6 +27,8 @@ def create_app(
     settings = settings or get_settings()
     app = build_app(settings, service="ingest", title="Lecture Assistant Ingest")
     asr = build_streaming_asr(settings)
+    translator = build_translator(settings)
+    app.state.closers.append(translator.aclose)
     if event_broker is None:
         redis = Redis.from_url(
             settings.redis_url, socket_connect_timeout=settings.live_publish_timeout_seconds
@@ -43,6 +45,8 @@ def create_app(
             spool_dir=settings.ingest_spool_dir,
             events=event_broker,
             publish_timeout_seconds=settings.live_publish_timeout_seconds,
+            translator=translator,
+            sentence_max_ms=settings.sentence_max_ms,
         )
     )
     app.state.ingest = registry

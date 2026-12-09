@@ -9,20 +9,23 @@ import uuid
 from datetime import datetime, timedelta
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, Request, status
+from fastapi import APIRouter, Depends, Query, Request, status
 from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel, Field, StringConstraints, ValidationError
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from lecture_assistant.analytics import activity, course_report, reports
 from lecture_assistant.analytics.models import AnalyticsEvent
 from lecture_assistant.analytics.registry import REGISTRY
+from lecture_assistant.analytics.schemas import AnalyticsDashboard, CourseAnalytics, MyActivity
 from lecture_assistant.analytics.service import now_utc
 from lecture_assistant.auth.deps import authorize, get_principal
 from lecture_assistant.auth.tokens import TokenVerifier
-from lecture_assistant.core.deps import DbSession, RateLimiterDep
+from lecture_assistant.core.deps import DbSession, RateLimiterDep, SettingsDep
 from lecture_assistant.core.errors import AppError, ForbiddenError
 from lecture_assistant.core.ratelimit import RateLimiter, enforce
+from lecture_assistant.courses.service import CourseScope, course_scope
 from lecture_assistant.policy import Action, Principal, can
 
 MAX_BATCH = 50
@@ -175,3 +178,36 @@ async def _store(
         )
         await db.commit()
     return EventBatchResult(accepted=len(rows), dropped=len(body.events) - len(rows))
+
+
+@router.get("/admin/analytics/dashboard", operation_id="getAnalyticsDashboard", tags=["admin"])
+async def get_dashboard(
+    db: DbSession,
+    settings: SettingsDep,
+    _admin: Annotated[Principal, Depends(authorize(Action.ADMIN_ANALYTICS_READ))],
+    days: Annotated[int, Query(ge=7, le=365)] = 30,
+) -> AnalyticsDashboard:
+    """Dashboard figures for the last `days` local days, from the rollups only."""
+    return await reports.dashboard(db, days, settings.analytics_timezone)
+
+
+@router.get("/me/activity", operation_id="getMyActivity", tags=["me"])
+async def get_my_activity(
+    db: DbSession,
+    settings: SettingsDep,
+    principal: Annotated[Principal, Depends(authorize(Action.ME_ACTIVITY_READ))],
+) -> MyActivity:
+    return await activity.my_activity(db, principal.id, settings.analytics_timezone, now_utc())
+
+
+@router.get("/courses/{course_id}/analytics", operation_id="getCourseAnalytics")
+async def get_course_analytics(
+    db: DbSession,
+    settings: SettingsDep,
+    scope: Annotated[CourseScope, Depends(course_scope(Action.COURSE_ANALYTICS_READ))],
+    days: Annotated[int, Query(ge=7, le=365)] = 30,
+) -> CourseAnalytics:
+    """Course figures for its teachers and admins; groups under five are withheld."""
+    return await course_report.course_analytics(
+        db, scope.course.id, days, settings.analytics_timezone
+    )

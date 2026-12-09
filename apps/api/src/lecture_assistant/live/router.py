@@ -16,7 +16,7 @@ from lecture_assistant.core.config import Settings
 from lecture_assistant.core.deps import DbSession, SettingsDep
 from lecture_assistant.core.errors import ConflictError
 from lecture_assistant.lectures.models import LectureStatus
-from lecture_assistant.lectures.router import LectureArchivedError
+from lecture_assistant.lectures.router import LectureArchivedError, UnknownLanguageError
 from lecture_assistant.lectures.service import LectureScope, lecture_scope
 from lecture_assistant.live.models import OPEN_STATUSES, RecordingSession, RecordingStatus
 from lecture_assistant.live.schemas import (
@@ -35,6 +35,7 @@ from lecture_assistant.live.service import (
 )
 from lecture_assistant.policy import Action
 from lecture_assistant.transcripts.models import Transcript, TranscriptSegment
+from lecture_assistant.transcripts.translation import readable_language, units_for
 
 router = APIRouter(prefix="/api/v1", tags=["live"])
 
@@ -191,9 +192,13 @@ async def live_state(
     db: DbSession,
     scope: Annotated[LectureScope, Depends(lecture_scope(Action.LIVE_STATE_READ))],
     after_seq: Annotated[int | None, Query(ge=-1)] = None,
+    lang: Annotated[str | None, Query(max_length=12)] = None,
 ) -> LiveState:
     """The current (or latest) recording and transcript lines. Without `after_seq`, the
-    last 200 lines; with it, up to 500 lines after that one (polling)."""
+    last 200 lines; with it, up to 500 lines after that one (polling). With `lang`,
+    also the stored translations of those lines (ADR 0025)."""
+    if lang is not None and not await readable_language(db, lang):
+        raise UnknownLanguageError()
     lecture_id = scope.lecture.id
     session = await db.scalar(
         select(RecordingSession)
@@ -222,7 +227,13 @@ async def live_state(
                 .limit(MAX_SEGMENTS)
             )
             segments = list(rows)
+    translations = (
+        await units_for(db, transcript_id, lang, segments[0].seq, segments[-1].seq)
+        if lang is not None and transcript_id is not None and segments
+        else []
+    )
     return LiveState(
+        translations=translations,
         session=session_view(session) if session else None,
         segments=[
             SegmentOut(

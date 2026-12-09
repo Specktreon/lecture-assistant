@@ -323,6 +323,44 @@
           }
         ]
       },
+      "delete": {
+        "tags": [
+          "me"
+        ],
+        "summary": "Delete My Account",
+        "description": "Delete my account and personal data for good, after checking my password.\n\nCourse content I created as a teacher stays with the course.",
+        "operationId": "deleteMyAccount",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteAccountRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
       "patch": {
         "tags": [
           "me"
@@ -993,6 +1031,146 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/EventBatchResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/analytics/dashboard": {
+      "get": {
+        "tags": [
+          "analytics",
+          "admin"
+        ],
+        "summary": "Get Dashboard",
+        "description": "Dashboard figures for the last `days` local days, from the rollups only.",
+        "operationId": "getAnalyticsDashboard",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 365,
+              "minimum": 7,
+              "default": 30,
+              "title": "Days"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsDashboard"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/activity": {
+      "get": {
+        "tags": [
+          "analytics",
+          "me"
+        ],
+        "summary": "Get My Activity",
+        "operationId": "getMyActivity",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyActivity"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/courses/{course_id}/analytics": {
+      "get": {
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Get Course Analytics",
+        "description": "Course figures for its teachers and admins; groups under five are withheld.",
+        "operationId": "getCourseAnalytics",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "course_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Course Id"
+            }
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 365,
+              "minimum": 7,
+              "default": 30,
+              "title": "Days"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseAnalytics"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -2098,7 +2276,7 @@
           "live"
         ],
         "summary": "Live State",
-        "description": "The current (or latest) recording and transcript lines. Without `after_seq`, the\nlast 200 lines; with it, up to 500 lines after that one (polling).",
+        "description": "The current (or latest) recording and transcript lines. Without `after_seq`, the\nlast 200 lines; with it, up to 500 lines after that one (polling). With `lang`,\nalso the stored translations of those lines (ADR 0025).",
         "operationId": "getLiveState",
         "security": [
           {
@@ -2132,6 +2310,23 @@
               ],
               "title": "After Seq"
             }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 12
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Lang"
+            }
           }
         ],
         "responses": {
@@ -2164,7 +2359,7 @@
           "live"
         ],
         "summary": "Stream Live Lecture",
-        "description": "Read with a bearer-authenticated fetch; reconnect with the last Redis event ID.",
+        "description": "Read with a bearer-authenticated fetch; reconnect with the last Redis event ID.\nWith `lang`, translations into that language are sent too (ADR 0025).",
         "operationId": "streamLiveLecture",
         "security": [
           {
@@ -2180,6 +2375,23 @@
               "type": "string",
               "format": "uuid",
               "title": "Lecture Id"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 12
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Lang"
             }
           },
           {
@@ -2221,6 +2433,1052 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/lectures/{lecture_id}/transcript": {
+      "get": {
+        "tags": [
+          "transcripts"
+        ],
+        "summary": "Get Transcript",
+        "description": "The current transcript, `limit` lines after `after_seq`. With `lang`, also the\nstored translations of those lines (ADR 0025).",
+        "operationId": "getTranscript",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lecture_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Lecture Id"
+            }
+          },
+          {
+            "name": "after_seq",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": -1,
+              "default": -1,
+              "title": "After Seq"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "default": 500,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 12
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Lang"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranscriptView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/lectures/{lecture_id}/transcript/segments/{seq}": {
+      "patch": {
+        "tags": [
+          "transcripts"
+        ],
+        "summary": "Correct Segment",
+        "description": "Correct one line. The first correction copies the current version into a new\n`corrected` version; later ones edit that copy.",
+        "operationId": "correctTranscriptSegment",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "seq",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Seq"
+            }
+          },
+          {
+            "name": "lecture_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Lecture Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectSegmentRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorrectedSegment"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/lectures/{lecture_id}/transcript/publish": {
+      "post": {
+        "tags": [
+          "transcripts"
+        ],
+        "summary": "Publish Transcript",
+        "description": "Make the current transcript visible to the course's students.",
+        "operationId": "publishTranscript",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lecture_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Lecture Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranscriptPublication"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/lectures/{lecture_id}/transcript/unpublish": {
+      "post": {
+        "tags": [
+          "transcripts"
+        ],
+        "summary": "Unpublish Transcript",
+        "operationId": "unpublishTranscript",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lecture_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Lecture Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranscriptPublication"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/lectures/{lecture_id}/transcript/reprocess": {
+      "post": {
+        "tags": [
+          "transcripts"
+        ],
+        "summary": "Reprocess Transcript",
+        "description": "Transcribe the finished recordings again (e.g. after a failure). Corrections\nare kept: a new final version only becomes current if nothing was corrected.",
+        "operationId": "reprocessTranscript",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lecture_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Lecture Id"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProcessingStatus"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/audio/{token}": {
+      "get": {
+        "tags": [
+          "transcripts"
+        ],
+        "summary": "Recording Audio",
+        "description": "Stream a recording for playback. The signed token is the authorization (issued\nto course staff by `getTranscript`); Range requests are supported for seeking.",
+        "operationId": "getRecordingAudio",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "audio/wav": {}
+            }
+          },
+          "206": {
+            "content": {
+              "audio/wav": {}
+            },
+            "description": "Partial Content"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/lectures/{lecture_id}/audio": {
+      "delete": {
+        "tags": [
+          "transcripts"
+        ],
+        "summary": "Delete Lecture Audio",
+        "description": "Delete the lecture's recorded audio now, before retention would (ADR 0029).\nTranscripts and materials stay; the lecture can no longer be transcribed again.",
+        "operationId": "deleteLectureAudio",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lecture_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Lecture Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/lectures/{lecture_id}/materials": {
+      "get": {
+        "tags": [
+          "materials"
+        ],
+        "summary": "Get Materials",
+        "description": "Notes, summary and flashcards of a lecture.",
+        "operationId": "getMaterials",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lecture_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Lecture Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaterialsView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/lectures/{lecture_id}/materials/notes": {
+      "put": {
+        "tags": [
+          "materials"
+        ],
+        "summary": "Save Notes",
+        "description": "Save the teacher's notes as a new version, based on `base_version`.",
+        "operationId": "saveNotes",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lecture_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Lecture Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotesEdit"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotesOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/lectures/{lecture_id}/materials/summary": {
+      "put": {
+        "tags": [
+          "materials"
+        ],
+        "summary": "Save Summary",
+        "operationId": "saveSummary",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lecture_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Lecture Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SummaryEdit"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SummaryOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/lectures/{lecture_id}/flashcards": {
+      "post": {
+        "tags": [
+          "materials"
+        ],
+        "summary": "Create Flashcard",
+        "description": "A card written by the teacher; approved at once.",
+        "operationId": "createFlashcard",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lecture_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Lecture Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CardCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/lectures/{lecture_id}/flashcards/{card_id}": {
+      "patch": {
+        "tags": [
+          "materials"
+        ],
+        "summary": "Update Flashcard",
+        "description": "Edit a card's text, or approve or reject it.",
+        "operationId": "updateFlashcard",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "card_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Card Id"
+            }
+          },
+          {
+            "name": "lecture_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Lecture Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CardEdit"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/lectures/{lecture_id}/materials/publish": {
+      "post": {
+        "tags": [
+          "materials"
+        ],
+        "summary": "Publish Materials",
+        "description": "Publish the latest notes, summary and cards to the course's students. Refused\nwhile any item flagged by the fact check is unresolved; publishing again replaces\nwhat students see.",
+        "operationId": "publishMaterials",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lecture_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Lecture Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaterialsPublication"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/lectures/{lecture_id}/materials/unpublish": {
+      "post": {
+        "tags": [
+          "materials"
+        ],
+        "summary": "Unpublish Materials",
+        "operationId": "unpublishMaterials",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lecture_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Lecture Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaterialsPublication"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/lectures/{lecture_id}/materials/regenerate": {
+      "post": {
+        "tags": [
+          "materials"
+        ],
+        "summary": "Regenerate Materials",
+        "description": "Generate new drafts from the current transcript. Earlier versions are kept;\nunpublished cards are replaced. What students see changes only on publish.",
+        "operationId": "regenerateMaterials",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lecture_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Lecture Id"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenerationStatus"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/lectures/{lecture_id}/flashcards/study": {
+      "get": {
+        "tags": [
+          "materials"
+        ],
+        "summary": "Study Deck",
+        "description": "The published cards with this user's schedule: due and new cards first.",
+        "operationId": "getStudyDeck",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lecture_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Lecture Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudyDeck"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/lectures/{lecture_id}/flashcards/{card_id}/reviews": {
+      "post": {
+        "tags": [
+          "materials"
+        ],
+        "summary": "Review Flashcard",
+        "description": "Rate a published card; returns when it is due again (ADR 0027).",
+        "operationId": "reviewFlashcard",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "card_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Card Id"
+            }
+          },
+          {
+            "name": "lecture_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Lecture Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/settings/retention": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Get Retention",
+        "operationId": "getRetentionSettings",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetentionPolicy"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Update Retention",
+        "description": "Change how long audio and raw analytics are kept. Applies to existing data at\nthe next daily run.",
+        "operationId": "updateRetentionSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetentionPolicy"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetentionPolicy"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/me/export": {
+      "get": {
+        "tags": [
+          "me"
+        ],
+        "summary": "Export My Data",
+        "description": "Download everything the platform stores about me, as JSON.",
+        "operationId": "exportMyData",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     }
   },
@@ -2266,6 +3524,74 @@
         },
         "type": "object",
         "title": "AcceptedResponse"
+      },
+      "ActivityCourse": {
+        "properties": {
+          "course_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Course Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "lectures_attended": {
+            "type": "integer",
+            "title": "Lectures Attended"
+          },
+          "live_minutes": {
+            "type": "number",
+            "title": "Live Minutes"
+          },
+          "notes_read": {
+            "type": "integer",
+            "title": "Notes Read"
+          },
+          "flashcard_reviews": {
+            "type": "integer",
+            "title": "Flashcard Reviews"
+          }
+        },
+        "type": "object",
+        "required": [
+          "course_id",
+          "title",
+          "lectures_attended",
+          "live_minutes",
+          "notes_read",
+          "flashcard_reviews"
+        ],
+        "title": "ActivityCourse"
+      },
+      "ActivityDay": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "live_minutes": {
+            "type": "number",
+            "title": "Live Minutes"
+          },
+          "notes_read": {
+            "type": "integer",
+            "title": "Notes Read"
+          },
+          "flashcard_reviews": {
+            "type": "integer",
+            "title": "Flashcard Reviews"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "live_minutes",
+          "notes_read",
+          "flashcard_reviews"
+        ],
+        "title": "ActivityDay"
       },
       "AdminUser": {
         "properties": {
@@ -2342,6 +3668,121 @@
           "total"
         ],
         "title": "AdminUserList"
+      },
+      "AiStats": {
+        "properties": {
+          "jobs": {
+            "items": {
+              "$ref": "#/components/schemas/JobRow"
+            },
+            "type": "array",
+            "title": "Jobs"
+          },
+          "input_tokens": {
+            "type": "integer",
+            "title": "Input Tokens"
+          },
+          "output_tokens": {
+            "type": "integer",
+            "title": "Output Tokens"
+          }
+        },
+        "type": "object",
+        "required": [
+          "jobs",
+          "input_tokens",
+          "output_tokens"
+        ],
+        "title": "AiStats"
+      },
+      "AnalyticsDashboard": {
+        "properties": {
+          "from_day": {
+            "type": "string",
+            "format": "date",
+            "title": "From Day"
+          },
+          "to_day": {
+            "type": "string",
+            "format": "date",
+            "title": "To Day"
+          },
+          "computed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Computed At"
+          },
+          "kpis": {
+            "$ref": "#/components/schemas/Kpis"
+          },
+          "weeks": {
+            "items": {
+              "$ref": "#/components/schemas/Week"
+            },
+            "type": "array",
+            "title": "Weeks"
+          },
+          "users": {
+            "$ref": "#/components/schemas/UserStats"
+          },
+          "materials": {
+            "$ref": "#/components/schemas/MaterialStats"
+          },
+          "learning": {
+            "$ref": "#/components/schemas/LearningStats"
+          },
+          "teachers": {
+            "$ref": "#/components/schemas/TeacherStats"
+          },
+          "languages": {
+            "items": {
+              "$ref": "#/components/schemas/LanguageRow"
+            },
+            "type": "array",
+            "title": "Languages"
+          },
+          "ai": {
+            "$ref": "#/components/schemas/AiStats"
+          },
+          "top_courses": {
+            "items": {
+              "$ref": "#/components/schemas/CourseRow"
+            },
+            "type": "array",
+            "title": "Top Courses"
+          },
+          "top_lectures": {
+            "items": {
+              "$ref": "#/components/schemas/LectureRow"
+            },
+            "type": "array",
+            "title": "Top Lectures"
+          }
+        },
+        "type": "object",
+        "required": [
+          "from_day",
+          "to_day",
+          "computed_at",
+          "kpis",
+          "weeks",
+          "users",
+          "materials",
+          "learning",
+          "teachers",
+          "languages",
+          "ai",
+          "top_courses",
+          "top_lectures"
+        ],
+        "title": "AnalyticsDashboard"
       },
       "AssignTeacherRequest": {
         "properties": {
@@ -2460,6 +3901,347 @@
         ],
         "title": "AuditPage"
       },
+      "Block": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "sources": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "verdict": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "supported",
+                  "partial",
+                  "unsupported"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verdict"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "uncertain": {
+            "type": "boolean",
+            "title": "Uncertain",
+            "default": false
+          },
+          "resolved": {
+            "type": "boolean",
+            "title": "Resolved",
+            "default": false
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "definition",
+              "explanation",
+              "example",
+              "formula",
+              "key_point",
+              "relationship"
+            ],
+            "title": "Kind",
+            "default": "key_point"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "text",
+          "sources",
+          "verdict",
+          "reason",
+          "uncertain",
+          "resolved",
+          "kind"
+        ],
+        "title": "Block"
+      },
+      "BlockEdit": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,40}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "definition",
+              "explanation",
+              "example",
+              "formula",
+              "key_point",
+              "relationship"
+            ],
+            "title": "Kind",
+            "default": "key_point"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Text"
+          },
+          "resolved": {
+            "type": "boolean",
+            "title": "Resolved",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "BlockEdit"
+      },
+      "CardCreate": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Question"
+          },
+          "answer": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Answer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "question",
+          "answer"
+        ],
+        "title": "CardCreate"
+      },
+      "CardEdit": {
+        "properties": {
+          "question": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question"
+          },
+          "answer": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 4000,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "approved",
+                  "rejected"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "title": "CardEdit"
+      },
+      "CardOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "answer": {
+            "type": "string",
+            "title": "Answer"
+          },
+          "sources": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "rejected"
+            ],
+            "title": "Status"
+          },
+          "verdict": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "supported",
+                  "partial",
+                  "unsupported"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verdict"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "ai_generated": {
+            "type": "boolean",
+            "title": "Ai Generated",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "question",
+          "answer",
+          "sources",
+          "status",
+          "verdict",
+          "reason",
+          "ai_generated"
+        ],
+        "title": "CardOut"
+      },
+      "Checked": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "sources": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "verdict": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "supported",
+                  "partial",
+                  "unsupported"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verdict"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "uncertain": {
+            "type": "boolean",
+            "title": "Uncertain",
+            "default": false
+          },
+          "resolved": {
+            "type": "boolean",
+            "title": "Resolved",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "text",
+          "sources",
+          "verdict",
+          "reason",
+          "uncertain",
+          "resolved"
+        ],
+        "title": "Checked",
+        "description": "Fields shared by note blocks and summary points."
+      },
       "ClientInfo": {
         "properties": {
           "surface": {
@@ -2498,6 +4280,289 @@
         },
         "type": "object",
         "title": "ClientInfo"
+      },
+      "CorrectSegmentRequest": {
+        "properties": {
+          "transcript_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Transcript Id"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "transcript_id",
+          "text"
+        ],
+        "title": "CorrectSegmentRequest"
+      },
+      "CorrectedSegment": {
+        "properties": {
+          "transcript": {
+            "$ref": "#/components/schemas/TranscriptVersionOut"
+          },
+          "segment": {
+            "$ref": "#/components/schemas/TranscriptSegmentOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "transcript",
+          "segment"
+        ],
+        "title": "CorrectedSegment"
+      },
+      "CourseAnalytics": {
+        "properties": {
+          "course_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Course Id"
+          },
+          "from_day": {
+            "type": "string",
+            "format": "date",
+            "title": "From Day"
+          },
+          "to_day": {
+            "type": "string",
+            "format": "date",
+            "title": "To Day"
+          },
+          "computed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Computed At"
+          },
+          "min_group": {
+            "type": "integer",
+            "title": "Min Group"
+          },
+          "enrolled_students": {
+            "type": "integer",
+            "title": "Enrolled Students"
+          },
+          "enough_students": {
+            "type": "boolean",
+            "title": "Enough Students"
+          },
+          "live_hours": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Live Hours"
+          },
+          "notes_read": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes Read"
+          },
+          "flashcard_reviews": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flashcard Reviews"
+          },
+          "decks_completed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decks Completed"
+          },
+          "weeks": {
+            "items": {
+              "$ref": "#/components/schemas/CourseWeek"
+            },
+            "type": "array",
+            "title": "Weeks"
+          },
+          "lectures": {
+            "items": {
+              "$ref": "#/components/schemas/CourseLectureRow"
+            },
+            "type": "array",
+            "title": "Lectures"
+          }
+        },
+        "type": "object",
+        "required": [
+          "course_id",
+          "from_day",
+          "to_day",
+          "computed_at",
+          "min_group",
+          "enrolled_students",
+          "enough_students",
+          "live_hours",
+          "notes_read",
+          "flashcard_reviews",
+          "decks_completed",
+          "weeks",
+          "lectures"
+        ],
+        "title": "CourseAnalytics",
+        "description": "Course figures for its teachers, from the rollups (ADR 0029). Nothing about\nstudents is shown for a course with fewer than `min_group` enrolled students."
+      },
+      "CourseLectureRow": {
+        "properties": {
+          "lecture_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Lecture Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "scheduled_start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Scheduled Start"
+          },
+          "enough_data": {
+            "type": "boolean",
+            "title": "Enough Data"
+          },
+          "opens": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opens"
+          },
+          "live_viewers": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Live Viewers"
+          },
+          "live_peak": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Live Peak"
+          },
+          "attendance_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attendance Rate"
+          },
+          "notes_opened": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes Opened"
+          },
+          "notes_read": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes Read"
+          },
+          "flashcard_reviews": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flashcard Reviews"
+          },
+          "publish_lag_minutes": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publish Lag Minutes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lecture_id",
+          "title",
+          "scheduled_start",
+          "enough_data",
+          "opens",
+          "live_viewers",
+          "live_peak",
+          "attendance_rate",
+          "notes_opened",
+          "notes_read",
+          "flashcard_reviews",
+          "publish_lag_minutes"
+        ],
+        "title": "CourseLectureRow",
+        "description": "One lecture of the course. Student figures are null when fewer than\n`CourseAnalytics.min_group` students were counted (`enough_data` is false)."
       },
       "CourseList": {
         "properties": {
@@ -2613,6 +4678,45 @@
         ],
         "title": "CourseOut"
       },
+      "CourseRow": {
+        "properties": {
+          "course_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Course Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "active_users": {
+            "type": "integer",
+            "title": "Active Users"
+          },
+          "live_hours": {
+            "type": "number",
+            "title": "Live Hours"
+          },
+          "notes_read": {
+            "type": "integer",
+            "title": "Notes Read"
+          },
+          "flashcard_reviews": {
+            "type": "integer",
+            "title": "Flashcard Reviews"
+          }
+        },
+        "type": "object",
+        "required": [
+          "course_id",
+          "title",
+          "active_users",
+          "live_hours",
+          "notes_read",
+          "flashcard_reviews"
+        ],
+        "title": "CourseRow"
+      },
       "CourseStatus": {
         "type": "string",
         "enum": [
@@ -2649,6 +4753,40 @@
         ],
         "title": "CourseViewer",
         "description": "What the signed-in user may do here, so the interface can hide controls."
+      },
+      "CourseWeek": {
+        "properties": {
+          "week_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Week Start"
+          },
+          "active_users": {
+            "type": "number",
+            "title": "Active Users"
+          },
+          "live_hours": {
+            "type": "number",
+            "title": "Live Hours"
+          },
+          "notes_read": {
+            "type": "integer",
+            "title": "Notes Read"
+          },
+          "flashcard_reviews": {
+            "type": "integer",
+            "title": "Flashcard Reviews"
+          }
+        },
+        "type": "object",
+        "required": [
+          "week_start",
+          "active_users",
+          "live_hours",
+          "notes_read",
+          "flashcard_reviews"
+        ],
+        "title": "CourseWeek"
       },
       "CreateCourseRequest": {
         "properties": {
@@ -2746,6 +4884,21 @@
           "scheduled_start"
         ],
         "title": "CreateLectureRequest"
+      },
+      "DeleteAccountRequest": {
+        "properties": {
+          "password": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Password"
+          }
+        },
+        "type": "object",
+        "required": [
+          "password"
+        ],
+        "title": "DeleteAccountRequest"
       },
       "DeviceInfo": {
         "properties": {
@@ -2916,6 +5069,48 @@
         ],
         "title": "Gap"
       },
+      "GenerationStatus": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "running",
+              "succeeded",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "attempts": {
+            "type": "integer",
+            "title": "Attempts"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "attempts",
+          "error",
+          "updated_at"
+        ],
+        "title": "GenerationStatus"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -3040,6 +5235,53 @@
         ],
         "title": "InvitationOut"
       },
+      "JobRow": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "succeeded": {
+            "type": "integer",
+            "title": "Succeeded"
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed"
+          },
+          "success_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Success Rate"
+          },
+          "median_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Seconds"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "succeeded",
+          "failed",
+          "success_rate",
+          "median_seconds"
+        ],
+        "title": "JobRow"
+      },
       "JoinCourseRequest": {
         "properties": {
           "code": {
@@ -3062,6 +5304,46 @@
           "link"
         ],
         "title": "JoinedVia"
+      },
+      "Kpis": {
+        "properties": {
+          "active_users_7d": {
+            "type": "integer",
+            "title": "Active Users 7D"
+          },
+          "active_users_30d": {
+            "type": "integer",
+            "title": "Active Users 30D"
+          },
+          "live_hours": {
+            "type": "number",
+            "title": "Live Hours"
+          },
+          "materials_published": {
+            "type": "integer",
+            "title": "Materials Published"
+          },
+          "ai_success_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Success Rate"
+          }
+        },
+        "type": "object",
+        "required": [
+          "active_users_7d",
+          "active_users_30d",
+          "live_hours",
+          "materials_published",
+          "ai_success_rate"
+        ],
+        "title": "Kpis"
       },
       "LanguageResponse": {
         "properties": {
@@ -3096,6 +5378,29 @@
         ],
         "title": "LanguageResponse"
       },
+      "LanguageRow": {
+        "properties": {
+          "language": {
+            "type": "string",
+            "title": "Language"
+          },
+          "live_viewers": {
+            "type": "integer",
+            "title": "Live Viewers"
+          },
+          "switches_to": {
+            "type": "integer",
+            "title": "Switches To"
+          }
+        },
+        "type": "object",
+        "required": [
+          "language",
+          "live_viewers",
+          "switches_to"
+        ],
+        "title": "LanguageRow"
+      },
       "LanguagesResponse": {
         "properties": {
           "items": {
@@ -3108,6 +5413,48 @@
         },
         "type": "object",
         "title": "LanguagesResponse"
+      },
+      "LearningStats": {
+        "properties": {
+          "flashcard_reviews": {
+            "type": "integer",
+            "title": "Flashcard Reviews"
+          },
+          "reviews_per_active_student": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviews Per Active Student"
+          },
+          "decks_completed": {
+            "type": "integer",
+            "title": "Decks Completed"
+          },
+          "return_rate_7d": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Return Rate 7D"
+          }
+        },
+        "type": "object",
+        "required": [
+          "flashcard_reviews",
+          "reviews_per_active_student",
+          "decks_completed",
+          "return_rate_7d"
+        ],
+        "title": "LearningStats"
       },
       "LectureList": {
         "properties": {
@@ -3210,6 +5557,67 @@
         ],
         "title": "LectureOut"
       },
+      "LectureRow": {
+        "properties": {
+          "lecture_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Lecture Id"
+          },
+          "course_title": {
+            "type": "string",
+            "title": "Course Title"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "opens": {
+            "type": "integer",
+            "title": "Opens"
+          },
+          "live_viewers": {
+            "type": "integer",
+            "title": "Live Viewers"
+          },
+          "live_peak": {
+            "type": "integer",
+            "title": "Live Peak"
+          },
+          "attendance_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attendance Rate"
+          },
+          "notes_opened": {
+            "type": "integer",
+            "title": "Notes Opened"
+          },
+          "flashcard_reviews": {
+            "type": "integer",
+            "title": "Flashcard Reviews"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lecture_id",
+          "course_title",
+          "title",
+          "opens",
+          "live_viewers",
+          "live_peak",
+          "attendance_rate",
+          "notes_opened",
+          "flashcard_reviews"
+        ],
+        "title": "LectureRow"
+      },
       "LectureStatus": {
         "type": "string",
         "enum": [
@@ -3251,6 +5659,13 @@
             "type": "array",
             "maxItems": 500,
             "title": "Segments"
+          },
+          "translations": {
+            "items": {
+              "$ref": "#/components/schemas/TranslationOut"
+            },
+            "type": "array",
+            "title": "Translations"
           },
           "source_status": {
             "anyOf": [
@@ -3297,6 +5712,13 @@
             "type": "array",
             "maxItems": 500,
             "title": "Segments"
+          },
+          "translations": {
+            "items": {
+              "$ref": "#/components/schemas/TranslationOut"
+            },
+            "type": "array",
+            "title": "Translations"
           }
         },
         "type": "object",
@@ -3328,6 +5750,169 @@
           "password"
         ],
         "title": "LoginRequest"
+      },
+      "MaterialStats": {
+        "properties": {
+          "notes_opened": {
+            "type": "integer",
+            "title": "Notes Opened"
+          },
+          "notes_read": {
+            "type": "integer",
+            "title": "Notes Read"
+          },
+          "notes_read_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes Read Rate"
+          },
+          "summaries_viewed": {
+            "type": "integer",
+            "title": "Summaries Viewed"
+          },
+          "transcript_views": {
+            "type": "integer",
+            "title": "Transcript Views"
+          },
+          "flashcards_opened": {
+            "type": "integer",
+            "title": "Flashcards Opened"
+          }
+        },
+        "type": "object",
+        "required": [
+          "notes_opened",
+          "notes_read",
+          "notes_read_rate",
+          "summaries_viewed",
+          "transcript_views",
+          "flashcards_opened"
+        ],
+        "title": "MaterialStats"
+      },
+      "MaterialsPublication": {
+        "properties": {
+          "published_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "published_at"
+        ],
+        "title": "MaterialsPublication"
+      },
+      "MaterialsView": {
+        "properties": {
+          "language": {
+            "type": "string",
+            "title": "Language"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "can_edit": {
+            "type": "boolean",
+            "title": "Can Edit"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NotesOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SummaryOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cards": {
+            "items": {
+              "$ref": "#/components/schemas/CardOut"
+            },
+            "type": "array",
+            "title": "Cards"
+          },
+          "flagged": {
+            "type": "integer",
+            "title": "Flagged",
+            "default": 0
+          },
+          "pending_cards": {
+            "type": "integer",
+            "title": "Pending Cards",
+            "default": 0
+          },
+          "generation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GenerationStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          }
+        },
+        "type": "object",
+        "required": [
+          "language",
+          "published_at",
+          "can_edit",
+          "notes",
+          "summary",
+          "cards",
+          "flagged",
+          "pending_cards",
+          "generation",
+          "model"
+        ],
+        "title": "MaterialsView",
+        "description": "A lecture's notes, summary and flashcards.\n\nStaff see the latest drafts with the fact check's flags; students see the version\npublished by the teacher, and only approved cards."
       },
       "MeResponse": {
         "properties": {
@@ -3372,6 +5957,60 @@
         ],
         "title": "MeResponse"
       },
+      "MyActivity": {
+        "properties": {
+          "live_minutes": {
+            "type": "number",
+            "title": "Live Minutes"
+          },
+          "lectures_attended": {
+            "type": "integer",
+            "title": "Lectures Attended"
+          },
+          "notes_read": {
+            "type": "integer",
+            "title": "Notes Read"
+          },
+          "flashcard_reviews": {
+            "type": "integer",
+            "title": "Flashcard Reviews"
+          },
+          "cards_due": {
+            "type": "integer",
+            "title": "Cards Due"
+          },
+          "streak_days": {
+            "type": "integer",
+            "title": "Streak Days"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/ActivityDay"
+            },
+            "type": "array",
+            "title": "Days"
+          },
+          "courses": {
+            "items": {
+              "$ref": "#/components/schemas/ActivityCourse"
+            },
+            "type": "array",
+            "title": "Courses"
+          }
+        },
+        "type": "object",
+        "required": [
+          "live_minutes",
+          "lectures_attended",
+          "notes_read",
+          "flashcard_reviews",
+          "cards_due",
+          "streak_days",
+          "days",
+          "courses"
+        ],
+        "title": "MyActivity"
+      },
       "NextLecture": {
         "properties": {
           "id": {
@@ -3396,6 +6035,150 @@
           "scheduled_start"
         ],
         "title": "NextLecture"
+      },
+      "NotesContent": {
+        "properties": {
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/Section"
+            },
+            "type": "array",
+            "title": "Sections"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sections"
+        ],
+        "title": "NotesContent"
+      },
+      "NotesEdit": {
+        "properties": {
+          "base_version": {
+            "type": "integer",
+            "title": "Base Version"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/SectionEdit"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Sections"
+          }
+        },
+        "type": "object",
+        "required": [
+          "base_version",
+          "sections"
+        ],
+        "title": "NotesEdit"
+      },
+      "NotesOut": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "author_type": {
+            "type": "string",
+            "enum": [
+              "ai",
+              "teacher"
+            ],
+            "title": "Author Type"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "content": {
+            "$ref": "#/components/schemas/NotesContent"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "author_type",
+          "created_at",
+          "content"
+        ],
+        "title": "NotesOut"
+      },
+      "PointEdit": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,40}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Text"
+          },
+          "resolved": {
+            "type": "boolean",
+            "title": "Resolved",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "PointEdit"
+      },
+      "ProcessingStatus": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "running",
+              "succeeded",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "attempts": {
+            "type": "integer",
+            "title": "Attempts"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "attempts",
+          "error",
+          "updated_at"
+        ],
+        "title": "ProcessingStatus"
       },
       "RecorderTicket": {
         "properties": {
@@ -3425,6 +6208,49 @@
         ],
         "title": "RecorderTicket",
         "description": "Single-use pass for the recorder WebSocket: `{ingest_url}/ws/v1/record/{id}?ticket=`."
+      },
+      "RecordingAudio": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "recording_session_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Recording Session Id"
+          },
+          "duration_ms": {
+            "type": "integer",
+            "title": "Duration Ms"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "delete_after": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Delete After"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "recording_session_id",
+          "duration_ms",
+          "url",
+          "expires_at",
+          "delete_after"
+        ],
+        "title": "RecordingAudio",
+        "description": "Playable audio of one recording session. `url` is a short-lived signed path on\nthis API (an `<audio>` element cannot send the bearer token)."
       },
       "RecordingSessionOut": {
         "properties": {
@@ -3543,6 +6369,82 @@
         ],
         "title": "ResetPasswordRequest"
       },
+      "RetentionPolicy": {
+        "properties": {
+          "audio_days": {
+            "type": "integer",
+            "maximum": 3650.0,
+            "minimum": 0.0,
+            "title": "Audio Days",
+            "default": 90
+          },
+          "events_months": {
+            "type": "integer",
+            "maximum": 120.0,
+            "minimum": 1.0,
+            "title": "Events Months",
+            "default": 13
+          }
+        },
+        "type": "object",
+        "title": "RetentionPolicy",
+        "description": "How long personal data is kept. 0 audio days deletes audio as soon as the\ntranscript is published (or the recording has ended)."
+      },
+      "ReviewOut": {
+        "properties": {
+          "card_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Card Id"
+          },
+          "rating": {
+            "type": "string",
+            "enum": [
+              "again",
+              "hard",
+              "good",
+              "easy"
+            ],
+            "title": "Rating"
+          },
+          "due_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Due At"
+          },
+          "interval_days": {
+            "type": "number",
+            "title": "Interval Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "card_id",
+          "rating",
+          "due_at",
+          "interval_days"
+        ],
+        "title": "ReviewOut"
+      },
+      "ReviewRequest": {
+        "properties": {
+          "rating": {
+            "type": "string",
+            "enum": [
+              "again",
+              "hard",
+              "good",
+              "easy"
+            ],
+            "title": "Rating"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rating"
+        ],
+        "title": "ReviewRequest"
+      },
       "Role": {
         "type": "string",
         "enum": [
@@ -3567,6 +6469,68 @@
           "items"
         ],
         "title": "Roster"
+      },
+      "Section": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "blocks": {
+            "items": {
+              "$ref": "#/components/schemas/Block"
+            },
+            "type": "array",
+            "title": "Blocks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "blocks"
+        ],
+        "title": "Section"
+      },
+      "SectionEdit": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,40}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "blocks": {
+            "items": {
+              "$ref": "#/components/schemas/BlockEdit"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Blocks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "blocks"
+        ],
+        "title": "SectionEdit"
       },
       "SegmentOut": {
         "properties": {
@@ -3700,6 +6664,148 @@
         ],
         "title": "StudentOut"
       },
+      "StudyCard": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "answer": {
+            "type": "string",
+            "title": "Answer"
+          },
+          "sources": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "due_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due At"
+          },
+          "reps": {
+            "type": "integer",
+            "title": "Reps",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "question",
+          "answer",
+          "sources",
+          "due_at",
+          "reps"
+        ],
+        "title": "StudyCard"
+      },
+      "StudyDeck": {
+        "properties": {
+          "cards": {
+            "items": {
+              "$ref": "#/components/schemas/StudyCard"
+            },
+            "type": "array",
+            "title": "Cards"
+          },
+          "due": {
+            "type": "integer",
+            "title": "Due"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cards",
+          "due"
+        ],
+        "title": "StudyDeck"
+      },
+      "SummaryContent": {
+        "properties": {
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/Checked"
+            },
+            "type": "array",
+            "title": "Points"
+          }
+        },
+        "type": "object",
+        "required": [
+          "points"
+        ],
+        "title": "SummaryContent"
+      },
+      "SummaryEdit": {
+        "properties": {
+          "base_version": {
+            "type": "integer",
+            "title": "Base Version"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/PointEdit"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Points"
+          }
+        },
+        "type": "object",
+        "required": [
+          "base_version",
+          "points"
+        ],
+        "title": "SummaryEdit"
+      },
+      "SummaryOut": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "author_type": {
+            "type": "string",
+            "enum": [
+              "ai",
+              "teacher"
+            ],
+            "title": "Author Type"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "content": {
+            "$ref": "#/components/schemas/SummaryContent"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "author_type",
+          "created_at",
+          "content"
+        ],
+        "title": "SummaryOut"
+      },
       "TeacherOut": {
         "properties": {
           "id": {
@@ -3731,6 +6837,58 @@
         ],
         "title": "TeacherRole"
       },
+      "TeacherStats": {
+        "properties": {
+          "lectures_recorded": {
+            "type": "integer",
+            "title": "Lectures Recorded"
+          },
+          "recording_hours": {
+            "type": "number",
+            "title": "Recording Hours"
+          },
+          "transcripts_published": {
+            "type": "integer",
+            "title": "Transcripts Published"
+          },
+          "median_publish_lag_minutes": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Publish Lag Minutes"
+          },
+          "correction_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correction Rate"
+          },
+          "recording_gaps": {
+            "type": "integer",
+            "title": "Recording Gaps"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lectures_recorded",
+          "recording_hours",
+          "transcripts_published",
+          "median_publish_lag_minutes",
+          "correction_rate",
+          "recording_gaps"
+        ],
+        "title": "TeacherStats"
+      },
       "TokenResponse": {
         "properties": {
           "access_token": {
@@ -3759,6 +6917,246 @@
           "expires_in"
         ],
         "title": "TokenResponse"
+      },
+      "TranscriptKind": {
+        "type": "string",
+        "enum": [
+          "live",
+          "final",
+          "corrected"
+        ],
+        "title": "TranscriptKind"
+      },
+      "TranscriptPublication": {
+        "properties": {
+          "published_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "published_at"
+        ],
+        "title": "TranscriptPublication"
+      },
+      "TranscriptSegmentOut": {
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "title": "Seq"
+          },
+          "start_ms": {
+            "type": "integer",
+            "title": "Start Ms"
+          },
+          "end_ms": {
+            "type": "integer",
+            "title": "End Ms"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "recording_session_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recording Session Id"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "words": {
+            "items": {
+              "$ref": "#/components/schemas/WordOut"
+            },
+            "type": "array",
+            "title": "Words"
+          }
+        },
+        "type": "object",
+        "required": [
+          "seq",
+          "start_ms",
+          "end_ms",
+          "text",
+          "recording_session_id"
+        ],
+        "title": "TranscriptSegmentOut"
+      },
+      "TranscriptVersionOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/TranscriptKind"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "version",
+          "model",
+          "created_at"
+        ],
+        "title": "TranscriptVersionOut"
+      },
+      "TranscriptView": {
+        "properties": {
+          "transcript": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TranscriptVersionOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "can_edit": {
+            "type": "boolean",
+            "title": "Can Edit"
+          },
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/TranscriptSegmentOut"
+            },
+            "type": "array",
+            "maxItems": 1000,
+            "title": "Segments"
+          },
+          "has_more": {
+            "type": "boolean",
+            "title": "Has More"
+          },
+          "processing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProcessingStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recordings": {
+            "items": {
+              "$ref": "#/components/schemas/RecordingAudio"
+            },
+            "type": "array",
+            "title": "Recordings"
+          },
+          "audio_deleted": {
+            "type": "boolean",
+            "title": "Audio Deleted",
+            "default": false
+          },
+          "translations": {
+            "items": {
+              "$ref": "#/components/schemas/TranslationOut"
+            },
+            "type": "array",
+            "title": "Translations"
+          }
+        },
+        "type": "object",
+        "required": [
+          "transcript",
+          "published_at",
+          "can_edit",
+          "segments",
+          "has_more"
+        ],
+        "title": "TranscriptView",
+        "description": "The lecture's current transcript, a page of lines after `after_seq`.\n\nStaff also see processing status, audio and word timings; students only see a\npublished transcript."
+      },
+      "TranslationOut": {
+        "properties": {
+          "seq_from": {
+            "type": "integer",
+            "title": "Seq From"
+          },
+          "seq_to": {
+            "type": "integer",
+            "title": "Seq To"
+          },
+          "lang": {
+            "type": "string",
+            "title": "Lang"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "seq_from",
+          "seq_to",
+          "lang",
+          "text"
+        ],
+        "title": "TranslationOut",
+        "description": "One translated sentence: covers lines `seq_from..seq_to` (ADR 0025)."
       },
       "UpdateCourseRequest": {
         "properties": {
@@ -3946,6 +7344,48 @@
         ],
         "title": "UpdateUserRequest"
       },
+      "UserStats": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "registrations": {
+            "type": "integer",
+            "title": "Registrations"
+          },
+          "average_session_minutes": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Session Minutes"
+          },
+          "failed_login_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failed Login Rate"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "registrations",
+          "average_session_minutes",
+          "failed_login_rate"
+        ],
+        "title": "UserStats"
+      },
       "UserStatus": {
         "type": "string",
         "enum": [
@@ -3993,6 +7433,79 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "Week": {
+        "properties": {
+          "week_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Week Start"
+          },
+          "registrations": {
+            "type": "integer",
+            "title": "Registrations"
+          },
+          "active_users": {
+            "type": "number",
+            "title": "Active Users"
+          },
+          "live_hours": {
+            "type": "number",
+            "title": "Live Hours"
+          },
+          "flashcard_reviews": {
+            "type": "integer",
+            "title": "Flashcard Reviews"
+          },
+          "lectures_recorded": {
+            "type": "integer",
+            "title": "Lectures Recorded"
+          }
+        },
+        "type": "object",
+        "required": [
+          "week_start",
+          "registrations",
+          "active_users",
+          "live_hours",
+          "flashcard_reviews",
+          "lectures_recorded"
+        ],
+        "title": "Week"
+      },
+      "WordOut": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "start_ms": {
+            "type": "integer",
+            "title": "Start Ms"
+          },
+          "end_ms": {
+            "type": "integer",
+            "title": "End Ms"
+          },
+          "probability": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Probability"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "start_ms",
+          "end_ms"
+        ],
+        "title": "WordOut"
       }
     },
     "securitySchemes": {

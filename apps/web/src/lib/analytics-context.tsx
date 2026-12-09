@@ -27,3 +27,8 @@ export function useAnalytics(): Analytics {
   if (!value) throw new Error("useAnalytics must be used inside <AnalyticsProvider>");
   return value;
 }
+
+/** The analytics queue, or null outside a provider (unit tests render without one). */
+export function useOptionalAnalytics(): Analytics | null {
+  return useContext(AnalyticsContext);
+}

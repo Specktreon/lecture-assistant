@@ -5,6 +5,8 @@
   No query string (it may carry tickets) and no client IP.
 - Turns unhandled exceptions into a generic 500 problem response while the request
   id is still in context.
+- Adds security headers to every response. API responses are not cached unless the
+  endpoint says otherwise (audio, SSE).
 """
 
 import logging
@@ -24,6 +26,15 @@ _REQUEST_ID_PATTERN: Final = re.compile(r"^[A-Za-z0-9._-]{8,64}$")
 
 logger = logging.getLogger("lecture_assistant.request")
 
+SECURITY_HEADERS: Final = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+    "Cross-Origin-Resource-Policy": "cross-origin",
+}
+HSTS: Final = "max-age=31536000; includeSubDomains"
+
 
 def _incoming_request_id(scope: Scope) -> str | None:
     wanted = REQUEST_ID_HEADER.lower().encode()
@@ -35,8 +46,9 @@ def _incoming_request_id(scope: Scope) -> str | None:
 
 
 class RequestContextMiddleware:
-    def __init__(self, app: ASGIApp) -> None:
+    def __init__(self, app: ASGIApp, *, hsts: bool = False) -> None:
         self.app = app
+        self.hsts = hsts
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
@@ -55,7 +67,15 @@ class RequestContextMiddleware:
             if message["type"] == "http.response.start":
                 response_started = True
                 status_code = message["status"]
-                MutableHeaders(scope=message)[REQUEST_ID_HEADER] = request_id
+                headers = MutableHeaders(scope=message)
+                headers[REQUEST_ID_HEADER] = request_id
+                for name, value in SECURITY_HEADERS.items():
+                    # The development API explorer loads its script from a CDN.
+                    if name != "Content-Security-Policy" or scope["path"] != "/docs":
+                        headers.setdefault(name, value)
+                headers.setdefault("Cache-Control", "no-store")
+                if self.hsts:
+                    headers.setdefault("Strict-Transport-Security", HSTS)
             await send(message)
 
         try:
@@ -70,7 +90,7 @@ class RequestContextMiddleware:
                 "request.completed",
                 extra={
                     "method": scope.get("method"),
-                    "path": scope.get("path"),
+                    "path": _logged_path(scope),
                     "status": status_code,
                     "duration_ms": round((time.perf_counter() - started) * 1000, 1),
                 },
@@ -78,3 +98,11 @@ class RequestContextMiddleware:
             request_id_var.reset(request_id_token)
             for var, token in zip(CONTEXT_VARS.values(), tokens, strict=True):
                 var.reset(token)
+
+
+def _logged_path(scope: Scope) -> str | None:
+    """The route template when one matched (`/api/v1/audio/{token}`), so secrets in
+    paths (signed audio links, lecture link tokens) never reach the logs."""
+    route = scope.get("route")
+    template = getattr(route, "path", None)
+    return template if isinstance(template, str) else scope.get("path")

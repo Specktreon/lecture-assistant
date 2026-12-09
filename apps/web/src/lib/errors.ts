@@ -20,6 +20,17 @@ const KNOWN = new Set([
   "invalid-schedule",
   "recording-in-progress",
   "recording-ended",
+  "transcript-changed",
+  "transcript-empty",
+  "nothing-to-process",
+  "materials-changed",
+  "materials-empty",
+  "materials-flagged",
+  "nothing-to-generate",
+  "wrong-password",
+  "last-admin",
+  "audio-deleted",
+  "audio-in-use",
   "unauthorized",
   "network",
 ]);
@@ -43,6 +54,17 @@ export type ErrorKey =
   | "invalidSchedule"
   | "recordingInProgress"
   | "recordingEnded"
+  | "transcriptChanged"
+  | "transcriptEmpty"
+  | "nothingToProcess"
+  | "materialsChanged"
+  | "materialsEmpty"
+  | "materialsFlagged"
+  | "nothingToGenerate"
+  | "wrongPassword"
+  | "lastAdmin"
+  | "audioDeleted"
+  | "audioInUse"
   | "unauthorized"
   | "network"
   | "generic";

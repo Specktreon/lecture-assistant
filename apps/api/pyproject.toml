@@ -85,3 +85,11 @@ filterwarnings = ["error"]
 [tool.coverage.run]
 source = ["lecture_assistant"]
 branch = true
+
+[tool.uv]
+# NVIDIA publishes some CUDA wheels for Linux only; resolve versions that also exist for
+# Windows so the optional whisper extra installs on both (same as spikes/asr-bakeoff).
+required-environments = [
+  "sys_platform == 'win32' and platform_machine == 'AMD64'",
+  "sys_platform == 'linux' and platform_machine == 'x86_64'",
+]

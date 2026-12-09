@@ -14,6 +14,7 @@ import { renderWithProviders } from "@/test/render";
 import { LiveLecturePage } from "./live-page";
 
 afterEach(() => {
+  window.localStorage.clear();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   vi.useRealTimers();
@@ -52,6 +53,14 @@ function setup(accessToken = "first-token") {
             native_name: "Français",
             rtl: false,
             enabled_for_live: true,
+          },
+          { code: "ar", name: "Arabic", native_name: "العربية", rtl: true, enabled_for_live: true },
+          {
+            code: "de",
+            name: "German",
+            native_name: "Deutsch",
+            rtl: false,
+            enabled_for_live: false,
           },
         ],
       },
@@ -370,6 +379,44 @@ describe("live lecture view", () => {
       .flatMap((call) => (call.body as { events: Array<{ event_name: string }> }).events);
     expect(events.some((event) => event.event_name === "live.left")).toBe(true);
     expect(events.some((event) => event.event_name === "live.heartbeat")).toBe(false);
+    app.unmount();
+  });
+
+  it("reads translations interlinear in the chosen language, right to left for Arabic", async () => {
+    const user = userEvent.setup();
+    const app = setup();
+    await connected();
+    const picker = screen.getByLabelText("Read in");
+    expect(
+      within(picker)
+        .getAllByRole("option")
+        .map((option) => option.textContent),
+    ).toEqual(["Original (Français)", "العربية"]);
+    await user.selectOptions(picker, "ar");
+    await waitFor(() => expect(app.connections).toHaveLength(2));
+    expect(vi.mocked(app.transport.open).mock.calls.at(-1)?.[2]).toBe("ar");
+    expect(window.localStorage.getItem("lecture-assistant.reading-language")).toBe("ar");
+    await connected();
+    await app.emit("snapshot", {
+      session: liveSession(),
+      segments: [liveSegment(0), liveSegment(1), liveSegment(2)],
+      translations: [{ seq_from: 0, seq_to: 1, lang: "ar", text: "الجملة الأولى." }],
+    });
+    const translated = await screen.findByText("الجملة الأولى.");
+    expect(translated).toHaveAttribute("dir", "rtl");
+    expect(translated).toHaveAttribute("lang", "ar");
+    expect(screen.getByText("Sentence 0. Sentence 1.")).toHaveAttribute("lang", "fr");
+    expect(screen.getByText("Sentence 2.")).toBeInTheDocument();
+
+    await app.emit("translation.failed", { seq_from: 2, seq_to: 2, lang: "ar" }, "2-0");
+    expect(screen.getByText("Translation unavailable for this sentence.")).toBeInTheDocument();
+    await app.emit("translation", { seq_from: 2, seq_to: 2, lang: "ar", text: "الثانية." }, "3-0");
+    expect(screen.getByText("الثانية.")).toBeInTheDocument();
+    expect(screen.queryByText("Translation unavailable for this sentence.")).toBeNull();
+
+    await user.click(screen.getByLabelText("Hide the original"));
+    expect(screen.queryByText("Sentence 0. Sentence 1.")).toBeNull();
+    expect(screen.getByText("الجملة الأولى.")).toBeInTheDocument();
     app.unmount();
   });
 });

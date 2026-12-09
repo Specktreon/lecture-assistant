@@ -89,3 +89,30 @@ class TranscriptSegment(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
+
+
+class TranslationUnit(Base):
+    """One sentence (segments `seq_from..seq_to`) of a transcript version in one language.
+
+    Shared by every student reading that language (blueprint section 7.2, ADR 0025)."""
+
+    __tablename__ = "translation_units"
+    __table_args__ = (
+        UniqueConstraint("transcript_id", "seq_from", "language"),
+        CheckConstraint("seq_to >= seq_from", name="seq_range"),
+        Index("ix_translation_units_language", "transcript_id", "language", "seq_from"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    transcript_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("transcripts.id", ondelete="CASCADE"), nullable=False
+    )
+    language: Mapped[str] = mapped_column(Text, ForeignKey("languages.code"), nullable=False)
+    seq_from: Mapped[int] = mapped_column(Integer, nullable=False)
+    seq_to: Mapped[int] = mapped_column(Integer, nullable=False)
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+    model: Mapped[str] = mapped_column(Text, nullable=False)
+    prompt_version: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )

@@ -71,6 +71,14 @@ class EventBroker(Protocol):
 
     async def source_status(self, lecture_id: uuid.UUID) -> dict[str, Any] | None: ...
 
+    async def want_language(self, lecture_id: uuid.UUID, language: str, ttl_seconds: int) -> None:
+        """A viewer reads `language`: keep it wanted for `ttl_seconds` (ADR 0025)."""
+        ...
+
+    async def wanted_languages(self, lecture_id: uuid.UUID) -> set[str]:
+        """Languages some viewer refreshed recently. Live translation follows these."""
+        ...
+
 
 # One operation keeps stream retention and the source projection consistent. A
 # draining old recording must not replace its successor's live source status.
@@ -95,6 +103,13 @@ return id
 
 def _string(value: Any) -> str:
     return value.decode("utf-8") if isinstance(value, bytes) else str(value)
+
+
+_WANT = """
+redis.call('ZADD', KEYS[1], ARGV[1], ARGV[2])
+redis.call('EXPIRE', KEYS[1], ARGV[3])
+return 1
+"""
 
 
 class RedisEventBroker:
@@ -181,6 +196,31 @@ class RedisEventBroker:
         else:
             return data
 
+    async def want_language(self, lecture_id: uuid.UUID, language: str, ttl_seconds: int) -> None:
+        try:
+            await cast(
+                Awaitable[Any],
+                self._redis.eval(
+                    _WANT,
+                    1,
+                    f"{self._key(lecture_id)}:languages",
+                    str(time.time() + ttl_seconds),
+                    language,
+                    str(max(ttl_seconds * 2, 60)),
+                ),
+            )
+        except (RedisError, OSError, TimeoutError):
+            raise EventBrokerUnavailable("Live event log unavailable") from None
+
+    async def wanted_languages(self, lecture_id: uuid.UUID) -> set[str]:
+        try:
+            values = await self._redis.zrangebyscore(
+                f"{self._key(lecture_id)}:languages", time.time(), "+inf"
+            )
+        except (RedisError, OSError, TimeoutError):
+            raise EventBrokerUnavailable("Live event log unavailable") from None
+        return {_string(value) for value in values}
+
 
 @dataclass
 class _MemoryStream:
@@ -201,6 +241,7 @@ class MemoryEventBroker:
         self._ttl_seconds = ttl_seconds
         self._clock = clock
         self._streams: dict[uuid.UUID, _MemoryStream] = {}
+        self._languages: dict[uuid.UUID, dict[str, float]] = {}
         self._next_id = 0
         self._condition = asyncio.Condition()
 
@@ -262,3 +303,10 @@ class MemoryEventBroker:
     async def source_status(self, lecture_id: uuid.UUID) -> dict[str, Any] | None:
         value = self._stream(lecture_id).source
         return json.loads(json.dumps(value)) if value is not None else None
+
+    async def want_language(self, lecture_id: uuid.UUID, language: str, ttl_seconds: int) -> None:
+        self._languages.setdefault(lecture_id, {})[language] = self._clock() + ttl_seconds
+
+    async def wanted_languages(self, lecture_id: uuid.UUID) -> set[str]:
+        now = self._clock()
+        return {lang for lang, until in self._languages.get(lecture_id, {}).items() if until > now}

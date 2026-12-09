@@ -45,7 +45,7 @@ that refine it live in `docs/adr/`. If a request conflicts with the blueprint, s
 apps/web/                    Next.js app (all roles)
 apps/api/src/lecture_assistant/
   core/                      config, db, logging, errors, middleware, app factory, /healthz
-  auth/ policy/ audit/ analytics/ courses/ lectures/ live/ transcripts/ materials/ admin/ ai/
+  auth/ policy/ audit/ analytics/ courses/ lectures/ live/ transcripts/ jobs/ materials/ admin/ ai/
   entrypoints/               api.py, ingest.py, worker.py
 apps/api/migrations/         Alembic (public schema only)
 apps/api/scripts/            export_openapi.py
@@ -79,6 +79,41 @@ the shared `recording-data` volume. Set the shell build variable `INSTALL_WHISPE
 when building a Whisper-enabled image; the default image uses replay only.
 Playwright starts ingest with a replay script and a synthetic Chromium microphone;
 `E2E_INGEST_URL` defaults to `ws://localhost:8001`.
+
+Final transcripts (ADRs 0020–0023): ending a recording enqueues a row in
+`processing_jobs` in the same transaction; the worker polls it (`JOBS_POLL_SECONDS`,
+`JOBS_STALE_SECONDS`, `JOBS_MAX_ATTEMPTS`) and runs `BatchASR` (`WHISPER_BATCH_MODEL`).
+`python -m lecture_assistant.jobs` runs due jobs once (E2E uses it). Live and final
+versions are immutable; corrections go to a `corrected` copy; students read only a
+published transcript. Audio plays through signed links (`AUDIO_LINK_SECONDS`).
+
+Translation (ADRs 0024–0025): `TRANSLATOR_PROVIDER=fake` (default, tests/CI/E2E) or
+`ollama` (local, free: `OLLAMA_URL`, `OLLAMA_MODEL`, `TRANSLATE_TIMEOUT_SECONDS`).
+Finals are assembled into sentences (`SENTENCE_MAX_MS`) and stored once per language in
+`translation_units`. Live translation runs in the ingest, only for languages a viewer
+asked for with `?lang=` (Redis set refreshed every heartbeat, `LIVE_LANGUAGE_TTL_SECONDS`).
+A `translate_transcript` job fills in the final/corrected version; a correction
+re-translates only its sentence.
+
+Study materials (ADRs 0026–0027): `LLM_PROVIDER=fake` (default, tests/CI/E2E) or
+`ollama` (`LLM_MODEL`, `LLM_TIMEOUT_SECONDS`, `LLM_CONTEXT_TOKENS`; reuses `OLLAMA_URL`).
+A `generate_materials` job drafts notes, summary and flashcards citing transcript line
+numbers (`seq`), then fact-checks them. Teachers edit (new immutable versions with
+`base_version`), decide flagged items and publish; students read only published
+versions and study cards with an SM-2 schedule.
+
+Analytics (ADR 0028): the worker rebuilds `daily_metrics` (day, scope, key, metric,
+value) for today and yesterday every hour, in local days of `ANALYTICS_TIMEZONE`;
+`python -m lecture_assistant.analytics --days N` backfills. The admin dashboard reads
+only rollups; `/me/activity` reads only the caller's own rows. Ratios are stored as
+numerator and denominator; distinct users are never summed across days.
+
+Retention and privacy (ADR 0029): periods in `system_settings` key `retention`
+(audio 90 days after publication, raw events 13 months), applied nightly by the worker
+or `python -m lecture_assistant.retention`. `GET /me/export` and `DELETE /me` cover
+GDPR access and erasure; `audit_log.actor_id` has no foreign key on purpose. Teacher
+course analytics withhold groups under 5. The web CSP uses a per-request nonce from
+`src/proxy.ts`; `e2e/accessibility.spec.ts` audits the main screens.
 
 Live fan-out settings: `LIVE_STREAM_MAXLEN`, `LIVE_STREAM_TTL_SECONDS` and
 `LIVE_PUBLISH_TIMEOUT_SECONDS`. API/ingest share `REDIS_URL`. Redis publication must

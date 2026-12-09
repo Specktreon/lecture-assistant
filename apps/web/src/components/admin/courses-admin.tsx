@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Select, Textarea } from "@/components/ui/input";
 import { useAuth } from "@/lib/auth/session";
-import { formatJoinCode, useCourses } from "@/lib/courses";
+import { formatJoinCode, refreshCourses, useCourses } from "@/lib/courses";
 
 type Run = (action: () => Promise<{ error?: unknown; response: Response }>) => Promise<boolean>;
 
@@ -45,7 +45,7 @@ export function CoursesAdmin() {
       const { error: failure, response } = await action();
       return response.ok ? undefined : (failure ?? {});
     });
-    if (ok) await queryClient.invalidateQueries({ queryKey: ["courses"] });
+    if (ok) await refreshCourses(queryClient);
     return ok;
   };
 
@@ -121,7 +121,7 @@ function CreateCourse() {
     if (course) {
       setCreated(course);
       formElement.reset();
-      await queryClient.invalidateQueries({ queryKey: ["courses"] });
+      await refreshCourses(queryClient);
     }
   }
 

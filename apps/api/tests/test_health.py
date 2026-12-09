@@ -38,3 +38,11 @@ def test_docs_disabled_in_production() -> None:
 
     assert app.openapi_url is None
     assert app.docs_url is None
+
+
+async def test_production_responses_ask_for_https() -> None:
+    app = create_app(make_settings(app_env="production"))
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        response = await client.get("/healthz")
+    assert response.headers["strict-transport-security"].startswith("max-age=31536000")

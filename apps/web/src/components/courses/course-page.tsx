@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/input";
 import { useAuth } from "@/lib/auth/session";
+import { useTrackOnce } from "@/lib/track";
 import {
   formatJoinCode,
   groupByWeek,
@@ -29,6 +30,7 @@ export function CoursePage({ courseId }: { courseId: string }) {
   const t = useTranslations("courses");
   const te = useTranslations("errors");
   const course = useCourse(courseId);
+  useTrackOnce("course.opened", { course_id: courseId }, course.isSuccess);
 
   if (course.isPending) return <p role="status">{t("loading")}</p>;
   if (isNotFound(course.error)) return <NotFoundPanel />;
@@ -57,6 +59,13 @@ export function CoursePage({ courseId }: { courseId: string }) {
           </p>
         )}
         {c.description && <p className="max-w-prose whitespace-pre-line">{c.description}</p>}
+        {manage && (
+          <p className="text-sm">
+            <Link href={`/courses/${c.id}/analytics`} className="underline underline-offset-4">
+              {t("analytics")}
+            </Link>
+          </p>
+        )}
         {archived && <Alert>{t("archivedNotice")}</Alert>}
       </header>
       <LecturesSection course={c} />

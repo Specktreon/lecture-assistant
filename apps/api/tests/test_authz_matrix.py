@@ -57,6 +57,9 @@ ACCESS: dict[tuple[str, str], Access] = {
     ("POST", "/api/v1/invitations/accept"): Access.TOKEN,
     ("GET", "/api/v1/me"): Access.USER,
     ("PATCH", "/api/v1/me"): Access.USER,
+    ("GET", "/api/v1/me/activity"): Access.USER,
+    ("GET", "/api/v1/me/export"): Access.USER,
+    ("DELETE", "/api/v1/me"): Access.USER,
     ("GET", "/api/v1/languages"): Access.USER,
     ("POST", "/api/v1/events"): Access.USER,
     ("POST", "/api/v1/events/beacon"): Access.USER,  # token in the body
@@ -67,12 +70,16 @@ ACCESS: dict[tuple[str, str], Access] = {
     ("GET", "/api/v1/admin/invitations"): Access.ADMIN,
     ("POST", "/api/v1/admin/invitations"): Access.ADMIN,
     ("GET", "/api/v1/admin/audit-log"): Access.ADMIN,
+    ("GET", "/api/v1/admin/analytics/dashboard"): Access.ADMIN,
+    ("GET", "/api/v1/admin/settings/retention"): Access.ADMIN,
+    ("PUT", "/api/v1/admin/settings/retention"): Access.ADMIN,
     ("GET", "/api/v1/courses"): Access.USER,
     ("POST", "/api/v1/courses"): Access.ADMIN,
     ("POST", "/api/v1/courses/join"): Access.STUDENT,
     ("GET", "/api/v1/courses/{course_id}"): Access.COURSE_MEMBER,
     ("PATCH", "/api/v1/courses/{course_id}"): Access.COURSE_STAFF,
     ("POST", "/api/v1/courses/{course_id}/join-code/rotate"): Access.COURSE_STAFF,
+    ("GET", "/api/v1/courses/{course_id}/analytics"): Access.COURSE_STAFF,
     ("GET", "/api/v1/courses/{course_id}/students"): Access.COURSE_STAFF,
     ("DELETE", "/api/v1/courses/{course_id}/students/{user_id}"): Access.COURSE_STAFF,
     ("PUT", "/api/v1/courses/{course_id}/teachers/{user_id}"): Access.COURSE_ADMIN,
@@ -89,6 +96,26 @@ ACCESS: dict[tuple[str, str], Access] = {
     ("POST", "/api/v1/recording-sessions/{session_id}/pause"): Access.COURSE_STAFF,
     ("POST", "/api/v1/recording-sessions/{session_id}/resume"): Access.COURSE_STAFF,
     ("POST", "/api/v1/recording-sessions/{session_id}/stop"): Access.COURSE_STAFF,
+    # Students get 404 until the transcript is published (allowed, so not 401/403).
+    ("GET", "/api/v1/lectures/{lecture_id}/transcript"): Access.COURSE_MEMBER,
+    ("PATCH", "/api/v1/lectures/{lecture_id}/transcript/segments/{seq}"): Access.COURSE_STAFF,
+    ("POST", "/api/v1/lectures/{lecture_id}/transcript/publish"): Access.COURSE_STAFF,
+    ("POST", "/api/v1/lectures/{lecture_id}/transcript/unpublish"): Access.COURSE_STAFF,
+    ("POST", "/api/v1/lectures/{lecture_id}/transcript/reprocess"): Access.COURSE_STAFF,
+    ("DELETE", "/api/v1/lectures/{lecture_id}/audio"): Access.COURSE_STAFF,
+    # Students get 404 until the materials are published (allowed, so not 401/403).
+    ("GET", "/api/v1/lectures/{lecture_id}/materials"): Access.COURSE_MEMBER,
+    ("PUT", "/api/v1/lectures/{lecture_id}/materials/notes"): Access.COURSE_STAFF,
+    ("PUT", "/api/v1/lectures/{lecture_id}/materials/summary"): Access.COURSE_STAFF,
+    ("POST", "/api/v1/lectures/{lecture_id}/materials/publish"): Access.COURSE_STAFF,
+    ("POST", "/api/v1/lectures/{lecture_id}/materials/unpublish"): Access.COURSE_STAFF,
+    ("POST", "/api/v1/lectures/{lecture_id}/materials/regenerate"): Access.COURSE_STAFF,
+    ("POST", "/api/v1/lectures/{lecture_id}/flashcards"): Access.COURSE_STAFF,
+    ("PATCH", "/api/v1/lectures/{lecture_id}/flashcards/{card_id}"): Access.COURSE_STAFF,
+    ("GET", "/api/v1/lectures/{lecture_id}/flashcards/study"): Access.COURSE_MEMBER,
+    ("POST", "/api/v1/lectures/{lecture_id}/flashcards/{card_id}/reviews"): Access.COURSE_MEMBER,
+    # The signed path is the authorization (issued to course staff only).
+    ("GET", "/api/v1/audio/{token}"): Access.PUBLIC,
     # Any user may try a link; only course members get the lecture (course matrix).
     ("GET", "/api/v1/lectures/by-token/{token}"): Access.USER,
 }
@@ -186,6 +213,8 @@ def _url(path: str, **ids: object) -> str:
         "session_id": uuid.uuid4(),
         "token": "not-a-token",
         "role": "teacher",
+        "seq": 0,
+        "card_id": uuid.uuid4(),
     }
     values.update(ids)
     for name, value in values.items():

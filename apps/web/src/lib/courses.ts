@@ -1,7 +1,7 @@
 "use client";
 
 import type { CourseOut, CourseStatus, LectureOut } from "@lecture-assistant/api-client";
-import { useQuery } from "@tanstack/react-query";
+import { type QueryClient, useQuery } from "@tanstack/react-query";
 
 import { useAuth } from "@/lib/auth/session";
 
@@ -19,12 +19,19 @@ export function isNotFound(error: unknown): boolean {
   return error instanceof ApiError && error.status === 404;
 }
 
-async function unwrap<T>(
+export async function unwrap<T>(
   call: Promise<{ data?: T; error?: unknown; response: Response }>,
 ): Promise<T> {
   const { data, error, response } = await call;
   if (data === undefined) throw new ApiError(response.status, error);
   return data;
+}
+
+/** Reload course lists after a change. A first load still in flight may have started
+ * before the change, and invalidating would reuse it: cancel it, then fetch again. */
+export async function refreshCourses(queryClient: QueryClient): Promise<void> {
+  await queryClient.cancelQueries({ queryKey: ["courses"] });
+  await queryClient.invalidateQueries({ queryKey: ["courses"] });
 }
 
 /** Courses I teach or attend; every course for admins. */

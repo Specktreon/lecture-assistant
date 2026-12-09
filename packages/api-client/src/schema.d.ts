@@ -164,7 +164,13 @@ export interface paths {
     get: operations["getMe"];
     put?: never;
     post?: never;
-    delete?: never;
+    /**
+     * Delete My Account
+     * @description Delete my account and personal data for good, after checking my password.
+     *
+     *     Course content I created as a teacher stays with the course.
+     */
+    delete: operations["deleteMyAccount"];
     options?: never;
     head?: never;
     /** Update Me */
@@ -319,6 +325,63 @@ export interface paths {
      *     The body is sent as text/plain (a CORS-safelisted type, no preflight) holding JSON.
      */
     post: operations["createEventsBeacon"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/analytics/dashboard": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Dashboard
+     * @description Dashboard figures for the last `days` local days, from the rollups only.
+     */
+    get: operations["getAnalyticsDashboard"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/me/activity": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get My Activity */
+    get: operations["getMyActivity"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/courses/{course_id}/analytics": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Course Analytics
+     * @description Course figures for its teachers and admins; groups under five are withheld.
+     */
+    get: operations["getCourseAnalytics"];
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -625,7 +688,8 @@ export interface paths {
     /**
      * Live State
      * @description The current (or latest) recording and transcript lines. Without `after_seq`, the
-     *     last 200 lines; with it, up to 500 lines after that one (polling).
+     *     last 200 lines; with it, up to 500 lines after that one (polling). With `lang`,
+     *     also the stored translations of those lines (ADR 0025).
      */
     get: operations["getLiveState"];
     put?: never;
@@ -646,8 +710,390 @@ export interface paths {
     /**
      * Stream Live Lecture
      * @description Read with a bearer-authenticated fetch; reconnect with the last Redis event ID.
+     *     With `lang`, translations into that language are sent too (ADR 0025).
      */
     get: operations["streamLiveLecture"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/lectures/{lecture_id}/transcript": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Transcript
+     * @description The current transcript, `limit` lines after `after_seq`. With `lang`, also the
+     *     stored translations of those lines (ADR 0025).
+     */
+    get: operations["getTranscript"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/lectures/{lecture_id}/transcript/segments/{seq}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Correct Segment
+     * @description Correct one line. The first correction copies the current version into a new
+     *     `corrected` version; later ones edit that copy.
+     */
+    patch: operations["correctTranscriptSegment"];
+    trace?: never;
+  };
+  "/api/v1/lectures/{lecture_id}/transcript/publish": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Publish Transcript
+     * @description Make the current transcript visible to the course's students.
+     */
+    post: operations["publishTranscript"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/lectures/{lecture_id}/transcript/unpublish": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Unpublish Transcript */
+    post: operations["unpublishTranscript"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/lectures/{lecture_id}/transcript/reprocess": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Reprocess Transcript
+     * @description Transcribe the finished recordings again (e.g. after a failure). Corrections
+     *     are kept: a new final version only becomes current if nothing was corrected.
+     */
+    post: operations["reprocessTranscript"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/audio/{token}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Recording Audio
+     * @description Stream a recording for playback. The signed token is the authorization (issued
+     *     to course staff by `getTranscript`); Range requests are supported for seeking.
+     */
+    get: operations["getRecordingAudio"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/lectures/{lecture_id}/audio": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Delete Lecture Audio
+     * @description Delete the lecture's recorded audio now, before retention would (ADR 0029).
+     *     Transcripts and materials stay; the lecture can no longer be transcribed again.
+     */
+    delete: operations["deleteLectureAudio"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/lectures/{lecture_id}/materials": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Materials
+     * @description Notes, summary and flashcards of a lecture.
+     */
+    get: operations["getMaterials"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/lectures/{lecture_id}/materials/notes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Save Notes
+     * @description Save the teacher's notes as a new version, based on `base_version`.
+     */
+    put: operations["saveNotes"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/lectures/{lecture_id}/materials/summary": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Save Summary */
+    put: operations["saveSummary"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/lectures/{lecture_id}/flashcards": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Create Flashcard
+     * @description A card written by the teacher; approved at once.
+     */
+    post: operations["createFlashcard"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/lectures/{lecture_id}/flashcards/{card_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Update Flashcard
+     * @description Edit a card's text, or approve or reject it.
+     */
+    patch: operations["updateFlashcard"];
+    trace?: never;
+  };
+  "/api/v1/lectures/{lecture_id}/materials/publish": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Publish Materials
+     * @description Publish the latest notes, summary and cards to the course's students. Refused
+     *     while any item flagged by the fact check is unresolved; publishing again replaces
+     *     what students see.
+     */
+    post: operations["publishMaterials"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/lectures/{lecture_id}/materials/unpublish": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Unpublish Materials */
+    post: operations["unpublishMaterials"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/lectures/{lecture_id}/materials/regenerate": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Regenerate Materials
+     * @description Generate new drafts from the current transcript. Earlier versions are kept;
+     *     unpublished cards are replaced. What students see changes only on publish.
+     */
+    post: operations["regenerateMaterials"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/lectures/{lecture_id}/flashcards/study": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Study Deck
+     * @description The published cards with this user's schedule: due and new cards first.
+     */
+    get: operations["getStudyDeck"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/lectures/{lecture_id}/flashcards/{card_id}/reviews": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Review Flashcard
+     * @description Rate a published card; returns when it is due again (ADR 0027).
+     */
+    post: operations["reviewFlashcard"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/settings/retention": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Retention */
+    get: operations["getRetentionSettings"];
+    /**
+     * Update Retention
+     * @description Change how long audio and raw analytics are kept. Applies to existing data at
+     *     the next daily run.
+     */
+    put: operations["updateRetentionSettings"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/me/export": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Export My Data
+     * @description Download everything the platform stores about me, as JSON.
+     */
+    get: operations["exportMyData"];
     put?: never;
     post?: never;
     delete?: never;
@@ -678,6 +1124,38 @@ export interface components {
        */
       status: "accepted";
     };
+    /** ActivityCourse */
+    ActivityCourse: {
+      /**
+       * Course Id
+       * Format: uuid
+       */
+      course_id: string;
+      /** Title */
+      title: string;
+      /** Lectures Attended */
+      lectures_attended: number;
+      /** Live Minutes */
+      live_minutes: number;
+      /** Notes Read */
+      notes_read: number;
+      /** Flashcard Reviews */
+      flashcard_reviews: number;
+    };
+    /** ActivityDay */
+    ActivityDay: {
+      /**
+       * Day
+       * Format: date
+       */
+      day: string;
+      /** Live Minutes */
+      live_minutes: number;
+      /** Notes Read */
+      notes_read: number;
+      /** Flashcard Reviews */
+      flashcard_reviews: number;
+    };
     /** AdminUser */
     AdminUser: {
       /**
@@ -706,6 +1184,44 @@ export interface components {
       items: components["schemas"]["AdminUser"][];
       /** Total */
       total: number;
+    };
+    /** AiStats */
+    AiStats: {
+      /** Jobs */
+      jobs: components["schemas"]["JobRow"][];
+      /** Input Tokens */
+      input_tokens: number;
+      /** Output Tokens */
+      output_tokens: number;
+    };
+    /** AnalyticsDashboard */
+    AnalyticsDashboard: {
+      /**
+       * From Day
+       * Format: date
+       */
+      from_day: string;
+      /**
+       * To Day
+       * Format: date
+       */
+      to_day: string;
+      /** Computed At */
+      computed_at: string | null;
+      kpis: components["schemas"]["Kpis"];
+      /** Weeks */
+      weeks: components["schemas"]["Week"][];
+      users: components["schemas"]["UserStats"];
+      materials: components["schemas"]["MaterialStats"];
+      learning: components["schemas"]["LearningStats"];
+      teachers: components["schemas"]["TeacherStats"];
+      /** Languages */
+      languages: components["schemas"]["LanguageRow"][];
+      ai: components["schemas"]["AiStats"];
+      /** Top Courses */
+      top_courses: components["schemas"]["CourseRow"][];
+      /** Top Lectures */
+      top_lectures: components["schemas"]["LectureRow"][];
     };
     /** AssignTeacherRequest */
     AssignTeacherRequest: {
@@ -743,6 +1259,123 @@ export interface components {
       /** Next Before Id */
       next_before_id: number | null;
     };
+    /** Block */
+    Block: {
+      /** Id */
+      id: string;
+      /** Text */
+      text: string;
+      /** Sources */
+      sources: number[];
+      /** Verdict */
+      verdict: ("supported" | "partial" | "unsupported") | null;
+      /** Reason */
+      reason: string | null;
+      /**
+       * Uncertain
+       * @default false
+       */
+      uncertain: boolean;
+      /**
+       * Resolved
+       * @default false
+       */
+      resolved: boolean;
+      /**
+       * Kind
+       * @default key_point
+       * @enum {string}
+       */
+      kind: "definition" | "explanation" | "example" | "formula" | "key_point" | "relationship";
+    };
+    /** BlockEdit */
+    BlockEdit: {
+      /** Id */
+      id?: string | null;
+      /**
+       * Kind
+       * @default key_point
+       * @enum {string}
+       */
+      kind: "definition" | "explanation" | "example" | "formula" | "key_point" | "relationship";
+      /** Text */
+      text: string;
+      /**
+       * Resolved
+       * @default false
+       */
+      resolved: boolean;
+    };
+    /** CardCreate */
+    CardCreate: {
+      /** Question */
+      question: string;
+      /** Answer */
+      answer: string;
+    };
+    /** CardEdit */
+    CardEdit: {
+      /** Question */
+      question?: string | null;
+      /** Answer */
+      answer?: string | null;
+      /** Status */
+      status?: ("pending" | "approved" | "rejected") | null;
+    };
+    /** CardOut */
+    CardOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Question */
+      question: string;
+      /** Answer */
+      answer: string;
+      /** Sources */
+      sources: number[];
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "pending" | "approved" | "rejected";
+      /** Verdict */
+      verdict: ("supported" | "partial" | "unsupported") | null;
+      /** Reason */
+      reason: string | null;
+      /**
+       * Ai Generated
+       * @default true
+       */
+      ai_generated: boolean;
+    };
+    /**
+     * Checked
+     * @description Fields shared by note blocks and summary points.
+     */
+    Checked: {
+      /** Id */
+      id: string;
+      /** Text */
+      text: string;
+      /** Sources */
+      sources: number[];
+      /** Verdict */
+      verdict: ("supported" | "partial" | "unsupported") | null;
+      /** Reason */
+      reason: string | null;
+      /**
+       * Uncertain
+       * @default false
+       */
+      uncertain: boolean;
+      /**
+       * Resolved
+       * @default false
+       */
+      resolved: boolean;
+    };
     /** ClientInfo */
     ClientInfo: {
       /**
@@ -755,6 +1388,100 @@ export interface components {
       app_version?: string | null;
       /** Ua Family */
       ua_family?: string | null;
+    };
+    /** CorrectSegmentRequest */
+    CorrectSegmentRequest: {
+      /**
+       * Transcript Id
+       * Format: uuid
+       */
+      transcript_id: string;
+      /** Text */
+      text: string;
+    };
+    /** CorrectedSegment */
+    CorrectedSegment: {
+      transcript: components["schemas"]["TranscriptVersionOut"];
+      segment: components["schemas"]["TranscriptSegmentOut"];
+    };
+    /**
+     * CourseAnalytics
+     * @description Course figures for its teachers, from the rollups (ADR 0029). Nothing about
+     *     students is shown for a course with fewer than `min_group` enrolled students.
+     */
+    CourseAnalytics: {
+      /**
+       * Course Id
+       * Format: uuid
+       */
+      course_id: string;
+      /**
+       * From Day
+       * Format: date
+       */
+      from_day: string;
+      /**
+       * To Day
+       * Format: date
+       */
+      to_day: string;
+      /** Computed At */
+      computed_at: string | null;
+      /** Min Group */
+      min_group: number;
+      /** Enrolled Students */
+      enrolled_students: number;
+      /** Enough Students */
+      enough_students: boolean;
+      /** Live Hours */
+      live_hours: number | null;
+      /** Notes Read */
+      notes_read: number | null;
+      /** Flashcard Reviews */
+      flashcard_reviews: number | null;
+      /** Decks Completed */
+      decks_completed: number | null;
+      /** Weeks */
+      weeks: components["schemas"]["CourseWeek"][];
+      /** Lectures */
+      lectures: components["schemas"]["CourseLectureRow"][];
+    };
+    /**
+     * CourseLectureRow
+     * @description One lecture of the course. Student figures are null when fewer than
+     *     `CourseAnalytics.min_group` students were counted (`enough_data` is false).
+     */
+    CourseLectureRow: {
+      /**
+       * Lecture Id
+       * Format: uuid
+       */
+      lecture_id: string;
+      /** Title */
+      title: string;
+      /**
+       * Scheduled Start
+       * Format: date-time
+       */
+      scheduled_start: string;
+      /** Enough Data */
+      enough_data: boolean;
+      /** Opens */
+      opens: number | null;
+      /** Live Viewers */
+      live_viewers: number | null;
+      /** Live Peak */
+      live_peak: number | null;
+      /** Attendance Rate */
+      attendance_rate: number | null;
+      /** Notes Opened */
+      notes_opened: number | null;
+      /** Notes Read */
+      notes_read: number | null;
+      /** Flashcard Reviews */
+      flashcard_reviews: number | null;
+      /** Publish Lag Minutes */
+      publish_lag_minutes: number | null;
     };
     /** CourseList */
     CourseList: {
@@ -791,6 +1518,24 @@ export interface components {
        */
       created_at: string;
     };
+    /** CourseRow */
+    CourseRow: {
+      /**
+       * Course Id
+       * Format: uuid
+       */
+      course_id: string;
+      /** Title */
+      title: string;
+      /** Active Users */
+      active_users: number;
+      /** Live Hours */
+      live_hours: number;
+      /** Notes Read */
+      notes_read: number;
+      /** Flashcard Reviews */
+      flashcard_reviews: number;
+    };
     /**
      * CourseStatus
      * @enum {string}
@@ -809,6 +1554,22 @@ export interface components {
       can_manage: boolean;
       /** Is Admin */
       is_admin: boolean;
+    };
+    /** CourseWeek */
+    CourseWeek: {
+      /**
+       * Week Start
+       * Format: date
+       */
+      week_start: string;
+      /** Active Users */
+      active_users: number;
+      /** Live Hours */
+      live_hours: number;
+      /** Notes Read */
+      notes_read: number;
+      /** Flashcard Reviews */
+      flashcard_reviews: number;
     };
     /** CreateCourseRequest */
     CreateCourseRequest: {
@@ -856,6 +1617,11 @@ export interface components {
        * @default fr
        */
       source_language: string;
+    };
+    /** DeleteAccountRequest */
+    DeleteAccountRequest: {
+      /** Password */
+      password: string;
     };
     /** DeviceInfo */
     DeviceInfo: {
@@ -917,6 +1683,23 @@ export interface components {
        */
       kind: "network" | "capture";
     };
+    /** GenerationStatus */
+    GenerationStatus: {
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "pending" | "running" | "succeeded" | "failed";
+      /** Attempts */
+      attempts: number;
+      /** Error */
+      error: string | null;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+    };
     /** HTTPValidationError */
     HTTPValidationError: {
       /** Detail */
@@ -969,6 +1752,19 @@ export interface components {
       /** Accepted At */
       accepted_at: string | null;
     };
+    /** JobRow */
+    JobRow: {
+      /** Kind */
+      kind: string;
+      /** Succeeded */
+      succeeded: number;
+      /** Failed */
+      failed: number;
+      /** Success Rate */
+      success_rate: number | null;
+      /** Median Seconds */
+      median_seconds: number | null;
+    };
     /** JoinCourseRequest */
     JoinCourseRequest: {
       /** Code */
@@ -979,6 +1775,19 @@ export interface components {
      * @enum {string}
      */
     JoinedVia: "code" | "link";
+    /** Kpis */
+    Kpis: {
+      /** Active Users 7D */
+      active_users_7d: number;
+      /** Active Users 30D */
+      active_users_30d: number;
+      /** Live Hours */
+      live_hours: number;
+      /** Materials Published */
+      materials_published: number;
+      /** Ai Success Rate */
+      ai_success_rate: number | null;
+    };
     /** LanguageResponse */
     LanguageResponse: {
       /** Code */
@@ -992,10 +1801,30 @@ export interface components {
       /** Enabled For Live */
       enabled_for_live: boolean;
     };
+    /** LanguageRow */
+    LanguageRow: {
+      /** Language */
+      language: string;
+      /** Live Viewers */
+      live_viewers: number;
+      /** Switches To */
+      switches_to: number;
+    };
     /** LanguagesResponse */
     LanguagesResponse: {
       /** Items */
       items?: components["schemas"]["LanguageResponse"][];
+    };
+    /** LearningStats */
+    LearningStats: {
+      /** Flashcard Reviews */
+      flashcard_reviews: number;
+      /** Reviews Per Active Student */
+      reviews_per_active_student: number | null;
+      /** Decks Completed */
+      decks_completed: number;
+      /** Return Rate 7D */
+      return_rate_7d: number | null;
     };
     /** LectureList */
     LectureList: {
@@ -1039,6 +1868,30 @@ export interface components {
        */
       created_at: string;
     };
+    /** LectureRow */
+    LectureRow: {
+      /**
+       * Lecture Id
+       * Format: uuid
+       */
+      lecture_id: string;
+      /** Course Title */
+      course_title: string;
+      /** Title */
+      title: string;
+      /** Opens */
+      opens: number;
+      /** Live Viewers */
+      live_viewers: number;
+      /** Live Peak */
+      live_peak: number;
+      /** Attendance Rate */
+      attendance_rate: number | null;
+      /** Notes Opened */
+      notes_opened: number;
+      /** Flashcard Reviews */
+      flashcard_reviews: number;
+    };
     /**
      * LectureStatus
      * @description Stored states. Upcoming/past are derived from `scheduled_start`; live and
@@ -1059,6 +1912,8 @@ export interface components {
       session: components["schemas"]["RecordingSessionOut"] | null;
       /** Segments */
       segments: components["schemas"]["SegmentOut"][];
+      /** Translations */
+      translations?: components["schemas"]["TranslationOut"][];
       /** Source Status */
       source_status?: ("live" | "paused" | "reconnecting_source" | "ended") | null;
     };
@@ -1070,6 +1925,8 @@ export interface components {
       session: components["schemas"]["RecordingSessionOut"] | null;
       /** Segments */
       segments: components["schemas"]["SegmentOut"][];
+      /** Translations */
+      translations?: components["schemas"]["TranslationOut"][];
     };
     /** LoginRequest */
     LoginRequest: {
@@ -1077,6 +1934,58 @@ export interface components {
       email: string;
       /** Password */
       password: string;
+    };
+    /** MaterialStats */
+    MaterialStats: {
+      /** Notes Opened */
+      notes_opened: number;
+      /** Notes Read */
+      notes_read: number;
+      /** Notes Read Rate */
+      notes_read_rate: number | null;
+      /** Summaries Viewed */
+      summaries_viewed: number;
+      /** Transcript Views */
+      transcript_views: number;
+      /** Flashcards Opened */
+      flashcards_opened: number;
+    };
+    /** MaterialsPublication */
+    MaterialsPublication: {
+      /** Published At */
+      published_at: string | null;
+    };
+    /**
+     * MaterialsView
+     * @description A lecture's notes, summary and flashcards.
+     *
+     *     Staff see the latest drafts with the fact check's flags; students see the version
+     *     published by the teacher, and only approved cards.
+     */
+    MaterialsView: {
+      /** Language */
+      language: string;
+      /** Published At */
+      published_at: string | null;
+      /** Can Edit */
+      can_edit: boolean;
+      notes: components["schemas"]["NotesOut"] | null;
+      summary: components["schemas"]["SummaryOut"] | null;
+      /** Cards */
+      cards: components["schemas"]["CardOut"][];
+      /**
+       * Flagged
+       * @default 0
+       */
+      flagged: number;
+      /**
+       * Pending Cards
+       * @default 0
+       */
+      pending_cards: number;
+      generation: components["schemas"]["GenerationStatus"] | null;
+      /** Model */
+      model: string | null;
     };
     /** MeResponse */
     MeResponse: {
@@ -1099,6 +2008,25 @@ export interface components {
        */
       created_at: string;
     };
+    /** MyActivity */
+    MyActivity: {
+      /** Live Minutes */
+      live_minutes: number;
+      /** Lectures Attended */
+      lectures_attended: number;
+      /** Notes Read */
+      notes_read: number;
+      /** Flashcard Reviews */
+      flashcard_reviews: number;
+      /** Cards Due */
+      cards_due: number;
+      /** Streak Days */
+      streak_days: number;
+      /** Days */
+      days: components["schemas"]["ActivityDay"][];
+      /** Courses */
+      courses: components["schemas"]["ActivityCourse"][];
+    };
     /** NextLecture */
     NextLecture: {
       /**
@@ -1113,6 +2041,63 @@ export interface components {
        * Format: date-time
        */
       scheduled_start: string;
+    };
+    /** NotesContent */
+    NotesContent: {
+      /** Sections */
+      sections: components["schemas"]["Section"][];
+    };
+    /** NotesEdit */
+    NotesEdit: {
+      /** Base Version */
+      base_version: number;
+      /** Sections */
+      sections: components["schemas"]["SectionEdit"][];
+    };
+    /** NotesOut */
+    NotesOut: {
+      /** Version */
+      version: number;
+      /**
+       * Author Type
+       * @enum {string}
+       */
+      author_type: "ai" | "teacher";
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      content: components["schemas"]["NotesContent"];
+    };
+    /** PointEdit */
+    PointEdit: {
+      /** Id */
+      id?: string | null;
+      /** Text */
+      text: string;
+      /**
+       * Resolved
+       * @default false
+       */
+      resolved: boolean;
+    };
+    /** ProcessingStatus */
+    ProcessingStatus: {
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "pending" | "running" | "succeeded" | "failed";
+      /** Attempts */
+      attempts: number;
+      /** Error */
+      error: string | null;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
     };
     /**
      * RecorderTicket
@@ -1129,6 +2114,37 @@ export interface components {
        * Format: date-time
        */
       expires_at: string;
+    };
+    /**
+     * RecordingAudio
+     * @description Playable audio of one recording session. `url` is a short-lived signed path on
+     *     this API (an `<audio>` element cannot send the bearer token).
+     */
+    RecordingAudio: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Recording Session Id
+       * Format: uuid
+       */
+      recording_session_id: string;
+      /** Duration Ms */
+      duration_ms: number;
+      /** Url */
+      url: string;
+      /**
+       * Expires At
+       * Format: date-time
+       */
+      expires_at: string;
+      /**
+       * Delete After
+       * Format: date-time
+       */
+      delete_after: string;
     };
     /** RecordingSessionOut */
     RecordingSessionOut: {
@@ -1177,6 +2193,51 @@ export interface components {
       password: string;
     };
     /**
+     * RetentionPolicy
+     * @description How long personal data is kept. 0 audio days deletes audio as soon as the
+     *     transcript is published (or the recording has ended).
+     */
+    RetentionPolicy: {
+      /**
+       * Audio Days
+       * @default 90
+       */
+      audio_days: number;
+      /**
+       * Events Months
+       * @default 13
+       */
+      events_months: number;
+    };
+    /** ReviewOut */
+    ReviewOut: {
+      /**
+       * Card Id
+       * Format: uuid
+       */
+      card_id: string;
+      /**
+       * Rating
+       * @enum {string}
+       */
+      rating: "again" | "hard" | "good" | "easy";
+      /**
+       * Due At
+       * Format: date-time
+       */
+      due_at: string;
+      /** Interval Days */
+      interval_days: number;
+    };
+    /** ReviewRequest */
+    ReviewRequest: {
+      /**
+       * Rating
+       * @enum {string}
+       */
+      rating: "again" | "hard" | "good" | "easy";
+    };
+    /**
      * Role
      * @enum {string}
      */
@@ -1185,6 +2246,24 @@ export interface components {
     Roster: {
       /** Items */
       items: components["schemas"]["StudentOut"][];
+    };
+    /** Section */
+    Section: {
+      /** Id */
+      id: string;
+      /** Title */
+      title: string;
+      /** Blocks */
+      blocks: components["schemas"]["Block"][];
+    };
+    /** SectionEdit */
+    SectionEdit: {
+      /** Id */
+      id?: string | null;
+      /** Title */
+      title: string;
+      /** Blocks */
+      blocks: components["schemas"]["BlockEdit"][];
     };
     /** SegmentOut */
     SegmentOut: {
@@ -1236,6 +2315,62 @@ export interface components {
        */
       enrolled_at: string;
     };
+    /** StudyCard */
+    StudyCard: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Question */
+      question: string;
+      /** Answer */
+      answer: string;
+      /** Sources */
+      sources: number[];
+      /** Due At */
+      due_at: string | null;
+      /**
+       * Reps
+       * @default 0
+       */
+      reps: number;
+    };
+    /** StudyDeck */
+    StudyDeck: {
+      /** Cards */
+      cards: components["schemas"]["StudyCard"][];
+      /** Due */
+      due: number;
+    };
+    /** SummaryContent */
+    SummaryContent: {
+      /** Points */
+      points: components["schemas"]["Checked"][];
+    };
+    /** SummaryEdit */
+    SummaryEdit: {
+      /** Base Version */
+      base_version: number;
+      /** Points */
+      points: components["schemas"]["PointEdit"][];
+    };
+    /** SummaryOut */
+    SummaryOut: {
+      /** Version */
+      version: number;
+      /**
+       * Author Type
+       * @enum {string}
+       */
+      author_type: "ai" | "teacher";
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      content: components["schemas"]["SummaryContent"];
+    };
     /** TeacherOut */
     TeacherOut: {
       /**
@@ -1252,6 +2387,21 @@ export interface components {
      * @enum {string}
      */
     TeacherRole: "owner" | "assistant";
+    /** TeacherStats */
+    TeacherStats: {
+      /** Lectures Recorded */
+      lectures_recorded: number;
+      /** Recording Hours */
+      recording_hours: number;
+      /** Transcripts Published */
+      transcripts_published: number;
+      /** Median Publish Lag Minutes */
+      median_publish_lag_minutes: number | null;
+      /** Correction Rate */
+      correction_rate: number | null;
+      /** Recording Gaps */
+      recording_gaps: number;
+    };
     /** TokenResponse */
     TokenResponse: {
       /** Access Token */
@@ -1266,6 +2416,93 @@ export interface components {
        * @constant
        */
       token_type: "bearer";
+    };
+    /**
+     * TranscriptKind
+     * @enum {string}
+     */
+    TranscriptKind: "live" | "final" | "corrected";
+    /** TranscriptPublication */
+    TranscriptPublication: {
+      /** Published At */
+      published_at: string | null;
+    };
+    /** TranscriptSegmentOut */
+    TranscriptSegmentOut: {
+      /** Seq */
+      seq: number;
+      /** Start Ms */
+      start_ms: number;
+      /** End Ms */
+      end_ms: number;
+      /** Text */
+      text: string;
+      /** Recording Session Id */
+      recording_session_id: string | null;
+      /** Confidence */
+      confidence?: number | null;
+      /** Words */
+      words?: components["schemas"]["WordOut"][];
+    };
+    /** TranscriptVersionOut */
+    TranscriptVersionOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      kind: components["schemas"]["TranscriptKind"];
+      /** Version */
+      version: number;
+      /** Model */
+      model: string | null;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+    };
+    /**
+     * TranscriptView
+     * @description The lecture's current transcript, a page of lines after `after_seq`.
+     *
+     *     Staff also see processing status, audio and word timings; students only see a
+     *     published transcript.
+     */
+    TranscriptView: {
+      transcript: components["schemas"]["TranscriptVersionOut"] | null;
+      /** Published At */
+      published_at: string | null;
+      /** Can Edit */
+      can_edit: boolean;
+      /** Segments */
+      segments: components["schemas"]["TranscriptSegmentOut"][];
+      /** Has More */
+      has_more: boolean;
+      processing?: components["schemas"]["ProcessingStatus"] | null;
+      /** Recordings */
+      recordings?: components["schemas"]["RecordingAudio"][];
+      /**
+       * Audio Deleted
+       * @default false
+       */
+      audio_deleted: boolean;
+      /** Translations */
+      translations?: components["schemas"]["TranslationOut"][];
+    };
+    /**
+     * TranslationOut
+     * @description One translated sentence: covers lines `seq_from..seq_to` (ADR 0025).
+     */
+    TranslationOut: {
+      /** Seq From */
+      seq_from: number;
+      /** Seq To */
+      seq_to: number;
+      /** Lang */
+      lang: string;
+      /** Text */
+      text: string;
     };
     /** UpdateCourseRequest */
     UpdateCourseRequest: {
@@ -1307,6 +2544,17 @@ export interface components {
     UpdateUserRequest: {
       status: components["schemas"]["UserStatus"];
     };
+    /** UserStats */
+    UserStats: {
+      /** Total */
+      total: number;
+      /** Registrations */
+      registrations: number;
+      /** Average Session Minutes */
+      average_session_minutes: number | null;
+      /** Failed Login Rate */
+      failed_login_rate: number | null;
+    };
     /**
      * UserStatus
      * @enum {string}
@@ -1324,6 +2572,35 @@ export interface components {
       input?: unknown;
       /** Context */
       ctx?: Record<string, never>;
+    };
+    /** Week */
+    Week: {
+      /**
+       * Week Start
+       * Format: date
+       */
+      week_start: string;
+      /** Registrations */
+      registrations: number;
+      /** Active Users */
+      active_users: number;
+      /** Live Hours */
+      live_hours: number;
+      /** Flashcard Reviews */
+      flashcard_reviews: number;
+      /** Lectures Recorded */
+      lectures_recorded: number;
+    };
+    /** WordOut */
+    WordOut: {
+      /** Text */
+      text: string;
+      /** Start Ms */
+      start_ms: number;
+      /** End Ms */
+      end_ms: number;
+      /** Probability */
+      probability?: number | null;
     };
   };
   responses: never;
@@ -1584,6 +2861,37 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["MeResponse"];
+        };
+      };
+    };
+  };
+  deleteMyAccount: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DeleteAccountRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };
@@ -1933,6 +3241,90 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["EventBatchResult"];
+        };
+      };
+    };
+  };
+  getAnalyticsDashboard: {
+    parameters: {
+      query?: {
+        days?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AnalyticsDashboard"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  getMyActivity: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MyActivity"];
+        };
+      };
+    };
+  };
+  getCourseAnalytics: {
+    parameters: {
+      query?: {
+        days?: number;
+      };
+      header?: never;
+      path: {
+        course_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CourseAnalytics"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };
@@ -2619,6 +4011,7 @@ export interface operations {
     parameters: {
       query?: {
         after_seq?: number | null;
+        lang?: string | null;
       };
       header?: never;
       path: {
@@ -2650,7 +4043,9 @@ export interface operations {
   };
   streamLiveLecture: {
     parameters: {
-      query?: never;
+      query?: {
+        lang?: string | null;
+      };
       header?: {
         "Last-Event-ID"?: string | null;
       };
@@ -2677,6 +4072,644 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  getTranscript: {
+    parameters: {
+      query?: {
+        after_seq?: number;
+        limit?: number;
+        lang?: string | null;
+      };
+      header?: never;
+      path: {
+        lecture_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TranscriptView"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  correctTranscriptSegment: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        seq: number;
+        lecture_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CorrectSegmentRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CorrectedSegment"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  publishTranscript: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        lecture_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TranscriptPublication"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  unpublishTranscript: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        lecture_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TranscriptPublication"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  reprocessTranscript: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        lecture_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ProcessingStatus"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  getRecordingAudio: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        token: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "audio/wav": unknown;
+        };
+      };
+      /** @description Partial Content */
+      206: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "audio/wav": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  deleteLectureAudio: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        lecture_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  getMaterials: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        lecture_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MaterialsView"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  saveNotes: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        lecture_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NotesEdit"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["NotesOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  saveSummary: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        lecture_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SummaryEdit"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SummaryOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  createFlashcard: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        lecture_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CardCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CardOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  updateFlashcard: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        card_id: string;
+        lecture_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CardEdit"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CardOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  publishMaterials: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        lecture_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MaterialsPublication"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  unpublishMaterials: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        lecture_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MaterialsPublication"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  regenerateMaterials: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        lecture_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GenerationStatus"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  getStudyDeck: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        lecture_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StudyDeck"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  reviewFlashcard: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        card_id: string;
+        lecture_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ReviewRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ReviewOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  getRetentionSettings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RetentionPolicy"];
+        };
+      };
+    };
+  };
+  updateRetentionSettings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RetentionPolicy"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RetentionPolicy"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  exportMyData: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": Record<string, never>;
         };
       };
     };

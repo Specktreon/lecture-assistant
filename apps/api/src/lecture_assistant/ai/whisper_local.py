@@ -16,6 +16,7 @@ import math
 import os
 import sys
 import threading
+import wave
 from array import array
 from collections import deque
 from dataclasses import dataclass, field
@@ -24,6 +25,7 @@ from pathlib import Path
 from typing import Any
 
 from lecture_assistant.ai.asr import FRAME_BYTES, FRAME_MS, SAMPLE_RATE, AsrEvent
+from lecture_assistant.ai.batch import BatchSegment, BatchWord
 
 os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
 os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
@@ -225,3 +227,76 @@ class WhisperStreamingASR:
     def warm_up(self) -> None:
         """Load the model before the first lecture (blocking)."""
         self.holder.transcribe(b"\x00\x00" * SAMPLE_RATE, "en", final=False)
+
+
+def _batch_segments(parts: list[Any]) -> list[BatchSegment]:
+    """faster-whisper segments to ours, dropping likely hallucinations in silence."""
+    out: list[BatchSegment] = []
+    for part in parts:
+        text = part.text.strip()
+        confidence = math.exp(part.avg_logprob)
+        if not text or (confidence < MIN_CONFIDENCE and part.no_speech_prob > 0.6):
+            continue
+        words = [
+            BatchWord(
+                w.word.strip(), round(w.start * 1000), round(w.end * 1000), round(w.probability, 3)
+            )
+            for w in (part.words or [])
+            if w.word.strip()
+        ]
+        out.append(
+            BatchSegment(
+                round(part.start * 1000), round(part.end * 1000), text, round(confidence, 3), words
+            )
+        )
+    return out
+
+
+def _load_audio(audio: Path) -> Any:
+    """The recording as float samples, read without PyAV.
+
+    Master files are 16 kHz mono PCM16 WAV (ADR 0017), which the standard library reads.
+    Passing a path would make faster-whisper decode it with PyAV, whose newer releases
+    no longer match faster-whisper's call. Anything else still goes through the path.
+    """
+    import numpy as np  # noqa: PLC0415 - installed with faster-whisper
+
+    with wave.open(str(audio), "rb") as wav:
+        if (wav.getnchannels(), wav.getsampwidth(), wav.getframerate()) != (1, 2, SAMPLE_RATE):
+            return str(audio)
+        pcm = wav.readframes(wav.getnframes())
+    return np.frombuffer(pcm, dtype="<i2").astype(np.float32) / 32768.0
+
+
+class WhisperBatchASR:
+    """The whole recording in one careful pass: wide beam, voice detection, word times."""
+
+    name = "whisper"
+
+    def __init__(self, model_name: str = DEFAULT_MODEL, device: str = "auto") -> None:
+        self.holder = WhisperModelHolder(model_name, device)
+
+    @property
+    def model(self) -> str:
+        return f"faster-whisper/{self.holder.model_name}"
+
+    def _run(self, audio: Path, language: str) -> list[BatchSegment]:
+        with self.holder._lock:
+            model = self.holder._load()
+            segments, _info = model.transcribe(
+                _load_audio(audio),
+                language=language,
+                beam_size=5,
+                vad_filter=True,
+                word_timestamps=True,
+                condition_on_previous_text=False,
+            )
+            parts = list(segments)
+        return _batch_segments(parts)
+
+    async def transcribe(
+        self, audio: Path, *, language: str, duration_ms: int
+    ) -> list[BatchSegment]:
+        del duration_ms
+        code = language.split("-", maxsplit=1)[0].lower()
+        return await asyncio.to_thread(self._run, audio, code)

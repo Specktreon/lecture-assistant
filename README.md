@@ -144,5 +144,72 @@ The local 10-second smoke run delivered two finalized lines to each of 300 viewe
 with no failures/duplicates and about 39 ms p95 delivery latency. Longer device/model
 tests are still required for lecture-day capacity and end-to-end speech latency.
 
-Final transcript correction/publication, translation and AI study materials follow in
-later milestones. Milestones E and F cover recording and original-language live delivery.
+### Final transcript and review (Milestone G)
+
+When a recording stops, the ingest enqueues a `final_transcript` job in the same
+transaction (ADR 0020). The `worker` polls `processing_jobs` every `JOBS_POLL_SECONDS`,
+joins the archived audio into one WAV per recording session and transcribes it again
+with word timings (`WHISPER_BATCH_MODEL` with `ASR_PROVIDER=whisper`, otherwise the
+replay script). To run due jobs immediately without the worker:
+
+```
+uv --directory apps/api run python -m lecture_assistant.jobs
+```
+
+Teachers open **Transcript** on a lecture to play any line, correct it, see uncertain
+words underlined, and publish it. Students see the transcript only once published.
+Playback uses signed links that expire after `AUDIO_LINK_SECONDS` (ADR 0023).
+
+### Translation (Milestone H)
+
+Students pick a reading language on the live page and the transcript page. The
+translation shows large, with the original smaller underneath (or hidden), right to left
+for Arabic. Live sentences are translated in the ingest only for languages a connected
+student chose; after the lecture a job translates the final transcript into every
+enabled language, and a teacher correction re-translates only that sentence
+(ADR 0025).
+
+The default translator is a deterministic fake. For real translations, free and local,
+install [Ollama](https://ollama.com), then:
+
+```
+ollama pull qwen2.5:7b
+```
+
+and set `TRANSLATOR_PROVIDER=ollama` (ADR 0024).
+
+### Study materials (Milestone I)
+
+After the final transcript, a job drafts notes, a summary and flashcards. Every note
+cites the transcript lines it comes from, and a fact check flags what the transcript
+does not support. Teachers open **Notes and flashcards** on a lecture to edit the
+notes, decide on flagged items and cards, and publish. Students read the published
+notes, jump from a citation to the transcript line, and study the flashcards with
+spaced repetition (ADRs 0026–0027).
+
+The default model is a deterministic fake. For real notes, free and local, use the same
+Ollama model and set `LLM_PROVIDER=ollama`.
+
+### Analytics (Milestone J)
+
+Admins open **Analytics** for platform figures by week: active users, live hours,
+flashcard ratings, notes read, time to publish, transcript correction rate, languages
+and AI jobs. The worker rebuilds the figures every hour from first-party events and
+the app's own tables (ADR 0028); to rebuild them now:
+
+```
+uv --directory apps/api run python -m lecture_assistant.analytics --days 30
+```
+
+Students open **My activity** to see their own study figures. Teachers open **Course
+analytics** from the course page (figures from fewer than 5 students are hidden).
+
+### Privacy, retention and operations (Milestone K)
+
+- Settings → **Your data**: download everything stored about you, or delete your
+  account. Admins set how long audio and raw activity are kept (**Data retention**);
+  the worker deletes older data every night, or now with
+  `uv --directory apps/api run python -m lecture_assistant.retention`.
+- `docs/runbook.md` (lecture days, backups, data requests, incidents),
+  `docs/security-review.md`, `docs/accessibility-audit.md`, and the pilot guide and
+  privacy notice in `docs/pilot/`.

@@ -9,6 +9,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from lecture_assistant.analytics.service import now_utc, record_server_event
+from lecture_assistant.audit.models import AuditLog
 from lecture_assistant.audit.service import record_audit
 from lecture_assistant.auth.models import Invitation, Role, User, UserRole, UserStatus
 from lecture_assistant.auth.tokens import TokenClaims
@@ -76,8 +77,20 @@ async def provision_user(db: AsyncSession, claims: TokenClaims) -> bool:
     """Create the `users` row on the first verified request. Returns True if created.
 
     Self-registered users become students. Invited users get their role when they accept
-    the invitation, so they get no role here.
+    the invitation, so they get no role here. An erased account is never recreated from
+    a token issued before its deletion (ADR 0029).
     """
+    erased = await db.scalar(
+        select(AuditLog.id)
+        .where(
+            AuditLog.target_type == "user",
+            AuditLog.target_id == str(claims.user_id),
+            AuditLog.action == "user.deleted",
+        )
+        .limit(1)
+    )
+    if erased is not None:
+        return False
     created = await db.scalar(
         insert(User)
         .values(id=claims.user_id, email=claims.email, full_name=claims.full_name)

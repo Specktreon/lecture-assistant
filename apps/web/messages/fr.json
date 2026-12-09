@@ -16,7 +16,9 @@
     "analytics": "Statistiques",
     "systemStatus": "État du système",
     "settings": "Paramètres",
-    "auditLog": "Journal d'audit"
+    "auditLog": "Journal d'audit",
+    "openMenu": "Ouvrir le menu",
+    "closeMenu": "Fermer le menu"
   },
   "theme": {
     "toggle": "Changer de thème",
@@ -37,7 +39,8 @@
       "submit": "Se connecter",
       "submitting": "Connexion…",
       "forgot": "Mot de passe oublié ?",
-      "signUp": "Créer un compte étudiant"
+      "signUp": "Créer un compte étudiant",
+      "deleted": "Votre compte et vos données personnelles ont été supprimés."
     },
     "signup": {
       "title": "Créer un compte étudiant",
@@ -116,7 +119,18 @@
     "notATeacher": "Cet utilisateur n’a pas le rôle enseignant.",
     "invalidSchedule": "La séance doit se terminer après son début.",
     "recordingInProgress": "Cette séance comporte déjà un enregistrement en cours. Rechargez la page pour le continuer.",
-    "recordingEnded": "Cet enregistrement est terminé. Rechargez la page pour afficher son état actuel."
+    "recordingEnded": "Cet enregistrement est terminé. Rechargez la page pour afficher son état actuel.",
+    "transcriptChanged": "La transcription a changé depuis son ouverture. Elle a été rechargée : réessayez.",
+    "transcriptEmpty": "Il n'y a pas encore de transcription à publier.",
+    "nothingToProcess": "Il n'y a aucun enregistrement terminé à transcrire.",
+    "materialsChanged": "Les supports ont changé depuis leur ouverture. Ils ont été rechargés : réessayez.",
+    "materialsEmpty": "Il n’y a pas encore de notes à publier.",
+    "materialsFlagged": "Certains éléments signalés par la vérification attendent encore une décision.",
+    "nothingToGenerate": "Aucune transcription finale à partir de laquelle générer les supports.",
+    "wrongPassword": "Le mot de passe est incorrect.",
+    "lastAdmin": "Vous êtes le dernier administrateur. Nommez un autre administrateur avant de supprimer votre compte.",
+    "audioDeleted": "L’audio de cette séance a été supprimé : elle ne peut plus être transcrite à nouveau.",
+    "audioInUse": "L’audio est encore en cours d’enregistrement ou de transcription. Réessayez une fois le traitement terminé."
   },
   "roles": {
     "student": "Étudiant·e",
@@ -295,7 +309,8 @@
       "description": "Description",
       "save": "Enregistrer",
       "saved": "Enregistré."
-    }
+    },
+    "analytics": "Statistiques du cours"
   },
   "lectures": {
     "title": "Séances",
@@ -337,7 +352,9 @@
       "endBeforeStart": "La fin doit être après le début."
     },
     "record": "Enregistrer",
-    "watchLive": "Suivre en direct"
+    "watchLive": "Suivre en direct",
+    "transcript": "Transcription",
+    "materials": "Notes et fiches"
   },
   "recorder": {
     "demo": "Transcription de démonstration : des phrases d’exemple apparaissent pendant l’enregistrement audio.",
@@ -425,6 +442,291 @@
       "connected": "Connecté à la séance en direct.",
       "reconnecting": "Votre connexion a été interrompue. Reconnexion…",
       "failed": "L’accès à cette séance en direct n’est plus disponible."
-    }
+    },
+    "reading": "Lire en",
+    "original": "Original ({language})",
+    "hideOriginal": "Masquer l’original",
+    "translationUnavailable": "Traduction indisponible pour cette phrase."
+  },
+  "transcript": {
+    "title": "Transcription",
+    "loading": "Chargement de la transcription…",
+    "review": "Relecture",
+    "notPublished": "Votre enseignant n'a pas encore publié la transcription de ce cours.",
+    "empty": "Pas encore de transcription. Elle apparaît une fois le cours enregistré.",
+    "version": "{kind, select, live {Transcription en direct} final {Transcription finale} corrected {Transcription corrigée} other {Transcription}}, version {version}",
+    "processing": "La transcription finale est en cours de préparation à partir de l'enregistrement. Cette page se met à jour toute seule.",
+    "failed": "La transcription finale n'a pas pu être créée. Relancez la transcription.",
+    "published": "Publiée le {date}. Les étudiants peuvent la lire.",
+    "draft": "Non publiée : les étudiants ne voient pas encore cette transcription.",
+    "publish": "Publier",
+    "unpublish": "Dépublier",
+    "reprocess": "Relancer la transcription",
+    "player": "Enregistrement du cours",
+    "play": "Écouter l'enregistrement à partir de {time}",
+    "edit": "Modifier la ligne à {time}",
+    "editShort": "Modifier",
+    "lineLabel": "Texte de la ligne à {time}",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "saved": "Correction enregistrée.",
+    "uncertainHelp": "Les mots soulignés peuvent être erronés. Écoutez la ligne pour les vérifier.",
+    "uncertainWord": "incertain",
+    "audioKept": "L’enregistrement est conservé jusqu’au {date}, puis supprimé automatiquement. La transcription reste.",
+    "audioDelete": "Supprimer l’enregistrement maintenant",
+    "audioDeleteConfirm": "Supprimer définitivement l’audio ? La séance ne pourra plus être transcrite à nouveau.",
+    "audioDeleteYes": "Supprimer l’enregistrement",
+    "audioDeleteNo": "Le garder",
+    "audioDeleted": "L’enregistrement de cette séance a été supprimé. La transcription reste."
+  },
+  "materials": {
+    "title": "Supports d’étude",
+    "loading": "Chargement des supports d’étude…",
+    "notPublished": "Votre enseignant n’a pas encore publié les supports d’étude de ce cours.",
+    "empty": "Pas encore de supports d’étude. Ils sont rédigés à partir de la transcription finale.",
+    "generating": "L’IA rédige des notes, un résumé et des fiches à partir de la transcription. Cette page se met à jour toute seule.",
+    "failed": "Les supports d’étude n’ont pas pu être générés. Relancez la génération.",
+    "review": "Relecture",
+    "aiDraft": "Brouillons de l’IA, vérifiés par rapport à la transcription. Relisez-les avant de publier.",
+    "draft": "Non publié : les étudiants ne voient pas encore ces supports.",
+    "published": "Publié le {date}. Les étudiants voient la version publiée à ce moment-là.",
+    "flaggedCount": "{count, plural, one {# élément attend} other {# éléments attendent}} votre décision avant publication : réécrivez ou conservez chaque élément surligné.",
+    "publish": "Publier",
+    "republish": "Publier les modifications",
+    "unpublish": "Dépublier",
+    "regenerate": "Générer à nouveau",
+    "tabs": {
+      "notes": "Notes",
+      "summary": "Résumé",
+      "cards": "Fiches"
+    },
+    "noNotes": "Pas encore de notes.",
+    "noSummary": "Pas encore de résumé.",
+    "noCards": "Pas encore de fiches.",
+    "source": "Transcription à {label}",
+    "kind": {
+      "key_point": "Point clé",
+      "definition": "Définition",
+      "explanation": "Explication",
+      "example": "Exemple",
+      "formula": "Formule",
+      "relationship": "Relation"
+    },
+    "verdict": {
+      "partial": "Vérification : seulement en partie dans la transcription.",
+      "unsupported": "Vérification : absent de la transcription.",
+      "uncertain": "L’IA n’était pas sûre de ce passage."
+    },
+    "editNotes": "Modifier les notes",
+    "editSummary": "Modifier le résumé",
+    "sectionTitle": "Titre de la section",
+    "newSection": "Nouvelle section",
+    "addSection": "Ajouter une section",
+    "addBlock": "Ajouter un bloc",
+    "removeBlock": "Supprimer",
+    "blockKind": "Type",
+    "blockText": "Texte",
+    "keep": "Conserver tel quel : je l’ai vérifié",
+    "addPoint": "Ajouter un point",
+    "point": "Point {number}",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "study": "Réviser les fiches",
+    "cardsHelp": "Approuvez ou rejetez chaque fiche. Les fiches mises en doute par la vérification demandent une décision ; les autres sont publiées telles quelles.",
+    "cardStatus": {
+      "pending": "Pas encore relue",
+      "approved": "Approuvée",
+      "rejected": "Rejetée : les étudiants ne la verront pas"
+    },
+    "approve": "Approuver",
+    "reject": "Rejeter",
+    "editCard": "Modifier",
+    "question": "Question",
+    "answer": "Réponse",
+    "newCard": "Ajouter une fiche",
+    "addCard": "Ajouter"
+  },
+  "study": {
+    "title": "Fiches",
+    "loading": "Chargement des fiches…",
+    "back": "Retour aux supports",
+    "notPublished": "Votre enseignant n’a pas encore publié les fiches de ce cours.",
+    "empty": "Ce cours n’a pas de fiches.",
+    "progress": "Fiche {current} sur {total}",
+    "show": "Afficher la réponse",
+    "rate": "Le saviez-vous ?",
+    "rating": {
+      "again": "À revoir",
+      "hard": "Difficile",
+      "good": "Bien",
+      "easy": "Facile"
+    },
+    "finished": "Bravo : {count, plural, one {# fiche révisée} other {# fiches révisées}}.",
+    "nothingDue": "Aucune fiche à réviser pour l’instant.",
+    "nextDue": "Prochaine fiche le {date}.",
+    "practiseAll": "S’entraîner sur toutes les fiches",
+    "reload": "Vérifier à nouveau"
+  },
+  "analytics": {
+    "title": "Statistiques",
+    "loading": "Chargement des statistiques…",
+    "period": "Période",
+    "lastDays": "{count} derniers jours",
+    "range": "Du {from} au {to}.",
+    "updated": "Chiffres mis à jour le {time}.",
+    "notComputed": "Aucun chiffre calculé pour aujourd’hui : le worker les met à jour toutes les heures.",
+    "byWeek": "Par semaine",
+    "showTable": "Afficher sous forme de tableau",
+    "week": "Semaine du",
+    "day": "Jour",
+    "none": "Aucune donnée sur cette période.",
+    "kpi": {
+      "active7": "Utilisateurs actifs, 7 jours",
+      "active30": "Utilisateurs actifs, 30 jours",
+      "liveHours": "Heures suivies en direct",
+      "materials": "Supports publiés",
+      "aiSuccess": "Taux de réussite des tâches IA"
+    },
+    "chart": {
+      "activeUsers": "Utilisateurs actifs par jour (moyenne hebdomadaire)",
+      "liveHours": "Heures suivies en direct",
+      "reviews": "Fiches évaluées",
+      "registrations": "Nouvelles inscriptions"
+    },
+    "users": {
+      "title": "Utilisateurs",
+      "total": "Utilisateurs inscrits",
+      "registrations": "Nouvelles inscriptions",
+      "session": "Session moyenne",
+      "failedLogins": "Taux de connexions échouées"
+    },
+    "learning": {
+      "title": "Apprentissage",
+      "reviews": "Fiches évaluées",
+      "perStudent": "Évaluations par étudiant actif et par jour",
+      "decks": "Paquets terminés",
+      "return": "Spectateurs revenus sous 7 jours"
+    },
+    "materials": {
+      "title": "Supports",
+      "notesOpened": "Notes ouvertes",
+      "readRate": "Notes lues (30 s ou plus)",
+      "summaries": "Résumés consultés",
+      "transcripts": "Transcriptions consultées",
+      "flashcards": "Pages de fiches ouvertes"
+    },
+    "teachers": {
+      "title": "Enseignement",
+      "lectures": "Cours enregistrés",
+      "hours": "Heures enregistrées",
+      "published": "Transcriptions publiées",
+      "lag": "Délai médian entre la fin du cours et la publication",
+      "corrections": "Mots de transcription corrigés",
+      "gaps": "Trous d’enregistrement"
+    },
+    "courses": {
+      "title": "Cours les plus actifs",
+      "course": "Cours",
+      "active": "Utilisateurs actifs (somme quotidienne)",
+      "liveHours": "Heures en direct",
+      "notesRead": "Notes lues",
+      "reviews": "Évaluations"
+    },
+    "lectures": {
+      "title": "Séances les plus consultées",
+      "lecture": "Séance",
+      "opens": "Ouvertures",
+      "viewers": "Spectateurs en direct",
+      "peak": "Pic",
+      "attendance": "Inscrits ayant suivi en direct",
+      "notes": "Notes ouvertes",
+      "reviews": "Évaluations"
+    },
+    "languages": {
+      "title": "Langues",
+      "language": "Langue",
+      "viewers": "Spectateurs en direct",
+      "switches": "Passages à cette langue"
+    },
+    "ai": {
+      "title": "Tâches IA",
+      "kind": "Tâche",
+      "succeeded": "Réussies",
+      "failed": "Échouées",
+      "rate": "Taux de réussite",
+      "median": "Durée médiane",
+      "kinds": {
+        "final_transcript": "Transcription finale",
+        "translate_transcript": "Traduction",
+        "generate_materials": "Supports d’étude"
+      }
+    },
+    "tokens": "Les modèles d’IA locaux ont lu {input} jetons et en ont écrit {output} ; ils ne coûtent rien par cours.",
+    "privacy": "Les chiffres sont des totaux sur tous les utilisateurs : personne n’est montré individuellement."
+  },
+  "activity": {
+    "title": "Mon activité",
+    "intro": "Ce que vous avez fait sur la plateforme. Vous seul voyez cette page.",
+    "loading": "Chargement de votre activité…",
+    "liveMinutes": "Minutes suivies en direct",
+    "lectures": "Séances suivies en direct",
+    "notesRead": "Notes lues",
+    "reviews": "Fiches évaluées",
+    "due": "Fiches à revoir",
+    "streak": "Série d’étude",
+    "days": "{count, plural, one {# jour} other {# jours}}",
+    "chartReviews": "Fiches évaluées, 30 derniers jours",
+    "chartLive": "Minutes suivies en direct, 30 derniers jours",
+    "courses": "Par cours",
+    "empty": "Pas encore d’activité. Suivez une séance en direct ou révisez ses fiches.",
+    "courseLine": "{lectures, plural, one {# séance} other {# séances}} en direct · {minutes} min · {notes, plural, one {# note lue} other {# notes lues}} · {reviews, plural, one {# évaluation} other {# évaluations}}"
+  },
+  "yourData": {
+    "downloadTitle": "Vos données",
+    "downloadHelp": "Téléchargez tout ce que la plateforme conserve à votre sujet (profil, cours, sessions, activité et évaluations de fiches) au format JSON.",
+    "download": "Télécharger mes données",
+    "deleteTitle": "Supprimer mon compte",
+    "deleteHelp": "Votre profil, vos inscriptions, votre historique d’étude et votre activité sont supprimés définitivement. Les séances et supports créés en tant qu’enseignant restent dans leur cours.",
+    "deleteStart": "Supprimer mon compte…",
+    "deleteWarning": "Cette action est irréversible. Saisissez votre mot de passe pour confirmer.",
+    "password": "Mot de passe",
+    "deleteConfirm": "Supprimer définitivement mon compte",
+    "cancel": "Annuler"
+  },
+  "retention": {
+    "title": "Conservation des données",
+    "intro": "Durée de conservation des données personnelles. La suppression a lieu chaque nuit ; une durée plus courte s’applique aux données existantes au passage suivant.",
+    "loading": "Chargement des réglages de conservation…",
+    "audioDays": "Conserver l’audio des séances (jours)",
+    "audioDaysHint": "À compter de la publication de la transcription, ou de la fin de l’enregistrement si elle n’a jamais été publiée. 0 supprime l’audio au passage suivant dès qu’il n’est plus utile.",
+    "eventsMonths": "Conserver les événements d’activité bruts (mois)",
+    "eventsMonthsHint": "Les totaux quotidiens du tableau de bord ne contiennent aucune donnée personnelle et sont conservés.",
+    "save": "Enregistrer",
+    "saved": "Réglages de conservation enregistrés."
+  },
+  "courseAnalytics": {
+    "back": "Retour au cours",
+    "title": "Statistiques : {course}",
+    "intro": "Comment les étudiants utilisent ce cours. Les chiffres viennent de totaux quotidiens et ne montrent jamais un étudiant seul.",
+    "byWeek": "Par semaine",
+    "enrolled": "Étudiants inscrits",
+    "liveHours": "Heures suivies en direct",
+    "notesRead": "Notes lues",
+    "reviews": "Fiches évaluées",
+    "decks": "Paquets terminés",
+    "chartActive": "Étudiants actifs par jour (moyenne hebdomadaire)",
+    "chartReviews": "Fiches évaluées",
+    "lectures": "Séances",
+    "lecture": "Séance",
+    "opens": "Ouvertures",
+    "viewers": "Spectateurs en direct",
+    "attendance": "Inscrits ayant suivi en direct",
+    "notes": "Notes ouvertes",
+    "ratings": "Évaluations",
+    "lag": "Délai de publication",
+    "noLectures": "Pas encore de séance.",
+    "fewer": "Moins de {count} étudiants",
+    "tooFew": "Les chiffres des étudiants apparaissent à partir de {count} inscrits ({enrolled} actuellement), pour que personne ne puisse être identifié.",
+    "privacy": "Les chiffres issus de moins de {count} étudiants sont masqués. Les spectateurs en direct sont des comptes quotidiens additionnés."
   }
 }

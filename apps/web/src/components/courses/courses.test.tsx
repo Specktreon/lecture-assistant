@@ -13,7 +13,7 @@ import { NewLecture } from "./lecture-form";
 import { MyCourses } from "./my-courses";
 
 const router = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => "/" }));
 
 beforeEach(() => {
   router.replace.mockReset();

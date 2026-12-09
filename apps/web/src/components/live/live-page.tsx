@@ -14,6 +14,8 @@ import { useAuth } from "@/lib/auth/session";
 import { isNotFound, useLecture } from "@/lib/courses";
 import { initialTranscript, transcriptReducer } from "@/lib/live/events";
 import { liveAccountKey } from "@/lib/live/identity";
+import { interlinear, sameLanguage } from "@/lib/live/interlinear";
+import { useHideOriginal, useReadingLanguage } from "@/lib/live/reading";
 import {
   LiveReader,
   liveTransport,
@@ -147,15 +149,24 @@ function LiveView({
   const pendingAnnouncement = useRef<string[]>([]);
   const fontId = useId();
   const spacingId = useId();
+  const readingId = useId();
   const languages = useLanguages();
   const sourceLanguage = transcript.snapshot.session?.language ?? language;
   const languageName =
     languages.data?.find((item) => item.code === sourceLanguage)?.native_name ?? sourceLanguage;
+  const [chosen, setReading] = useReadingLanguage();
+  const [hideOriginal, setHideOriginal] = useHideOriginal();
+  const readable = (languages.data ?? []).filter(
+    (item) => item.enabled_for_live && !sameLanguage(item.code, sourceLanguage),
+  );
+  const target = readable.find((item) => item.code === chosen) ?? null;
+  const reading = target?.code;
   useLiveActivity(analytics, lectureId, courseId, sourceLanguage, connection !== "failed");
 
   useEffect(() => {
     const reader = new LiveReader({
       transport: transport ?? liveTransport(client, lectureId),
+      language: reading,
       onEvent: dispatch,
       onConnection(value) {
         setConnection(value);
@@ -169,8 +180,11 @@ function LiveView({
       },
     });
     reader.start();
-    return () => reader.stop();
-  }, [client, lectureId, transport]);
+    return () => {
+      reader.stop();
+      dispatch({ type: "access_lost" });
+    };
+  }, [client, lectureId, transport, reading]);
 
   useEffect(() => {
     if (follow.current && region.current) region.current.scrollTop = region.current.scrollHeight;
@@ -237,6 +251,43 @@ function LiveView({
       </div>
       {transcript.hasGap && <Alert>{t("gap")}</Alert>}
       <div className="flex flex-wrap gap-4">
+        <label htmlFor={readingId} className="flex items-center gap-2 text-sm">
+          {t("reading")}
+          <Select
+            id={readingId}
+            value={reading ?? ""}
+            onChange={(event) => {
+              analytics.track(
+                "transcript.language_changed",
+                {
+                  from: reading ?? sourceLanguage,
+                  to: event.target.value || sourceLanguage,
+                  context: "live",
+                },
+                { lecture_id: lectureId, course_id: courseId },
+              );
+              setReading(event.target.value);
+            }}
+          >
+            <option value="">{t("original", { language: languageName })}</option>
+            {readable.map((item) => (
+              <option key={item.code} value={item.code}>
+                {item.native_name}
+              </option>
+            ))}
+          </Select>
+        </label>
+        {target && (
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={hideOriginal}
+              onChange={(event) => setHideOriginal(event.target.checked)}
+              className="size-4 accent-primary"
+            />
+            {t("hideOriginal")}
+          </label>
+        )}
         <label htmlFor={fontId} className="flex items-center gap-2 text-sm">
           {t("fontSize")}
           <Select id={fontId} value={font} onChange={(event) => setFont(event.target.value)}>
@@ -279,17 +330,48 @@ function LiveView({
             <p className="text-muted-foreground">{t("empty")}</p>
           )}
           <ol className="flex flex-col gap-4">
-            {transcript.snapshot.segments.map((line) => (
-              <li key={line.seq} data-seq={line.seq}>
-                <time
-                  aria-label={t("recordingTime", { time: recordingTime(line.start_ms) })}
-                  className="mb-1 block font-mono text-xs text-muted-foreground"
-                >
-                  {recordingTime(line.start_ms)}
-                </time>
-                <p>{line.text}</p>
-              </li>
-            ))}
+            {interlinear(
+              transcript.snapshot.segments,
+              target ? transcript.translations : [],
+              target ? transcript.failed : [],
+            ).map((group) => {
+              const first = group.lines[0]!;
+              const original = group.lines.map((line) => line.text).join(" ");
+              return (
+                <li key={first.seq} data-seq={first.seq}>
+                  <time
+                    aria-label={t("recordingTime", { time: recordingTime(first.start_ms) })}
+                    className="mb-1 block font-mono text-xs text-muted-foreground"
+                  >
+                    {recordingTime(first.start_ms)}
+                  </time>
+                  {group.translation && target ? (
+                    <>
+                      <p lang={target.code} dir={target.rtl ? "rtl" : "ltr"}>
+                        {group.translation.text}
+                      </p>
+                      {!hideOriginal && (
+                        <p
+                          lang={sourceLanguage}
+                          className="mt-1 text-[0.8em] text-muted-foreground"
+                        >
+                          {original}
+                        </p>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      <p lang={sourceLanguage}>{original}</p>
+                      {group.failed && (
+                        <p className="mt-1 text-sm text-muted-foreground">
+                          {t("translationUnavailable")}
+                        </p>
+                      )}
+                    </>
+                  )}
+                </li>
+              );
+            })}
           </ol>
           {transcript.partial && (
             <p className="mt-4 text-muted-foreground" aria-label={t("partial")}>

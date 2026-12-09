@@ -87,6 +87,7 @@ _DEFS = [
     # courses and lectures: server only
     EventDef("course.joined", Category.USAGE, CourseJoinedProps, from_client=False),
     EventDef("lecture.created", Category.TEACHER, NoProps, from_client=False),
+    EventDef("transcript.segment_corrected", Category.TEACHER, NoProps, from_client=False),
     # usage: client, batched
     EventDef("course.opened", Category.USAGE, NoProps, from_client=True),
     EventDef("lecture.opened", Category.USAGE, NoProps, from_client=True),

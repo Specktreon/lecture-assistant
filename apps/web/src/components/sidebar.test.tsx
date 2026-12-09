@@ -17,7 +17,7 @@ describe("Sidebar", () => {
     renderWithProviders(<Sidebar roles={["teacher"]} />);
 
     const links = screen.getAllByRole("link").map((link) => link.textContent);
-    expect(links).toEqual(["Home", "My courses", "Review queue", "Recorder", "Settings"]);
+    expect(links).toEqual(["Home", "My courses", "Recorder", "Settings"]);
     expect(screen.getByRole("link", { name: "Recorder" })).toHaveAttribute("href", "/recorder");
   });
 });
