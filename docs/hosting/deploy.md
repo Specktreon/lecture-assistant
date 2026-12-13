@@ -36,8 +36,10 @@ Order matters: Supabase first (the backend needs its keys), then the VM, then Ve
    secret (service_role) key.
 2. Project Settings -> Database -> Connect: copy the **Session pooler** URI
    (`...pooler.supabase.com:5432`). Replace `postgresql://` with
-   `postgresql+asyncpg://`. Do not use the direct host (IPv6-only on the free plan)
-   or the transaction pooler on port 6543 (breaks asyncpg).
+   `postgresql+asyncpg://` and add `?ssl=require` at the end. Do not use the direct
+   host (IPv6-only on the free plan) or the transaction pooler on port 6543 (breaks
+   asyncpg). Choose a database password of letters and digits only, so that it needs no
+   escaping in the URL or in Docker Compose.
 3. Authentication -> Sign In / Providers -> Email: keep email sign-up on (students sign
    themselves up) and **Confirm email** on. Teachers and admins cannot self-register
    anyway: the API decides roles (CLAUDE.md rule 2).
@@ -48,13 +50,18 @@ Order matters: Supabase first (the backend needs its keys), then the VM, then Ve
    `https://<vercel-url>/**` to the redirect URLs. Come back after step 4.
 6. Compare the remaining Auth settings with `infra/supabase/config.toml` (password
    length, JWT expiry) and copy anything that differs.
+7. Project Settings -> JWT signing keys: the current key must be asymmetric (ES256).
+   The API rejects tokens signed with the legacy shared secret (HS256), so nobody could
+   sign in. If the legacy secret is current, choose "Migrate JWT secret", then "Rotate
+   keys". Check: `https://<project-ref>.supabase.co/auth/v1/.well-known/jwks.json` must
+   list at least one key.
 
 ## 3. The VM
 
 1. Oracle console -> Compute -> Instances -> Create:
    - Image: Canonical Ubuntu 24.04 (aarch64).
-   - Shape: Ampere `VM.Standard.A1.Flex`, 4 OCPUs, 24 GB memory (the whole free
-     allowance). Check that the page says "Always Free-eligible".
+   - Shape: Ampere `VM.Standard.A1.Flex`, **2 OCPUs, 12 GB memory** (the whole
+     free allowance since Oracle halved it in 2026; older guides say 4 and 24). Check that the page says "Always Free-eligible".
    - Boot volume: 100–200 GB (200 GB in total is free).
    - Add your SSH public key.
    - "Out of capacity" is common: retry later or another availability domain.
@@ -157,12 +164,17 @@ Vercel redeploys the web app on every push to `main` by itself.
 
 ## Limits to know
 
-- Speed: Whisper and the language model run on 4 ARM cores. Live captions may lag; if
+- Speed: Whisper and the language model run on 2 ARM cores. Live captions may lag; if
   they cannot keep up, use a smaller `WHISPER_MODEL` (`tiny`) or rely on uploads and
   the final transcript. `JOBS_YIELD_TO_LIVE=true` pauses background jobs during live
   lectures.
 - Supabase free: 500 MB database, 50,000 monthly active users, pauses after 7 days
   without activity (the keep-alive prevents it), no backups (the script does them).
+- Supabase's free session pooler accepts 15 database clients in total. Keep
+  3 x (`DB_POOL_SIZE` + `DB_MAX_OVERFLOW`) below 15.
+- Oracle may reclaim a free VM that stays idle for 7 days (CPU, network and memory all
+  under 20%). The keep-alive does not prevent it. Copy backups off the server,
+  especially before holidays.
 - Audio is about 115 MB per recorded hour; the retention job deletes it 90 days after
   publication. Watch the disk: `df -h`.
 - Vercel Hobby is for non-commercial use.

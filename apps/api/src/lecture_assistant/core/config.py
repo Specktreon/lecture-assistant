@@ -40,6 +40,10 @@ class Settings(BaseSettings):
     database_url: str = Field(
         description="SQLAlchemy async URL, e.g. postgresql+asyncpg://user:pass@host:5432/db",
     )
+    # Connections each process (api, ingest, worker) may hold: pool size plus overflow.
+    # Supabase's free session pooler accepts 15 clients in total (ADR 0031).
+    db_pool_size: int = Field(default=5, ge=1, le=100)
+    db_max_overflow: int = Field(default=10, ge=0, le=100)
     redis_url: str = Field(description="Redis URL, e.g. redis://localhost:6379/0")
 
     cors_origins: Annotated[list[str], NoDecode] = Field(

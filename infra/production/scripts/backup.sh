@@ -16,12 +16,17 @@ BACKUP_DIR="${BACKUP_DIR:-$HOME/backups}"
 KEEP_DAYS="${KEEP_DAYS:-7}"
 
 url="$(grep '^DATABASE_URL=' "$HERE/.env" | cut -d= -f2-)"
-# pg_dump wants a plain libpq URL, not SQLAlchemy's driver suffix.
-url="$(printf '%s' "$url" | sed 's#^postgresql+asyncpg://#postgresql://#')"
+# pg_dump wants a plain libpq URL: no SQLAlchemy driver suffix, and libpq's name for
+# asyncpg's `ssl` parameter.
+DATABASE_URL="$(printf '%s' "$url" |
+  sed -e 's#^postgresql+asyncpg://#postgresql://#' -e 's#\([?&]\)ssl=#\1sslmode=#')"
+export DATABASE_URL
 
+# Dumps hold personal data and password hashes: readable by this user only.
+umask 077
 mkdir -p "$BACKUP_DIR"
 file="$BACKUP_DIR/lecture-assistant-$(date -u +%Y%m%d-%H%M%S).dump"
-docker run --rm --network host -e DATABASE_URL="$url" postgres:17-alpine \
+docker run --rm --network host -e DATABASE_URL postgres:17-alpine \
   sh -c 'pg_dump --format=custom --no-owner --schema=public --schema=auth --dbname="$DATABASE_URL"' \
   > "$file.partial"
 mv "$file.partial" "$file"
