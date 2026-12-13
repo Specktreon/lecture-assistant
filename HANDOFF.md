@@ -355,6 +355,12 @@ built above, and putting the app online (next section).
 
 ### Free hosting: in progress (current task)
 
+**Working from a fork?** Use your fork's URL wherever the docs say
+`Specktreon/lecture-assistant`. GitHub disables Actions on new forks: open the
+Actions tab and enable them (CI and the daily keep-alive need it). Repository
+variables are not copied: set `KEEPALIVE_URL` in the fork. Vercel and the server
+should pull from the fork.
+
 The owner wants the app online at **zero cost** (speed does not matter). The choice is
 recorded in ADR 0031; the original brief is `docs/hosting/free-hosting-brief.md`; the
 step-by-step procedure is `docs/hosting/deploy.md`.

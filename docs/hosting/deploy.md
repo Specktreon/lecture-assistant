@@ -77,7 +77,7 @@ Order matters: Supabase first (the backend needs its keys), then the VM, then Ve
 5. Get the code and the settings:
 
    ```sh
-   git clone https://github.com/Specktreon/lecture-assistant.git
+   git clone https://github.com/<your-account>/lecture-assistant.git   # your fork
    cd lecture-assistant/infra/production
    cp production.env.example .env
    nano .env        # fill in every "replace-..." value (Supabase, DuckDNS, Vercel URL)
