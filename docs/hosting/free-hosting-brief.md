@@ -5,6 +5,10 @@ online. Read `CLAUDE.md`, `HANDOFF.md` and `docs/blueprint.md` first. Follow the
 method in `CLAUDE.md`: show a plan, then build; ask before adding dependencies; record
 decisions as an ADR (next number: 0031); never commit secrets.
 
+> **Status (2026-12-13):** the deployment files are written and tested locally. Read
+> [ADR 0031](../adr/0031-free-hosting.md), follow [deploy.md](deploy.md), and see
+> HANDOFF.md section 6 ("Free hosting") for what is done and what is left.
+
 ## The one hard requirement
 
 **Hosting must cost nothing, every month, with no surprise bills.** Speed and quality do

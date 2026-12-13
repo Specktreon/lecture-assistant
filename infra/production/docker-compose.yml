@@ -1,0 +1,160 @@
+# Free production stack for one small server, e.g. an Oracle Cloud "Always Free" ARM VM
+# (ADR 0031). Postgres and Auth come from a free Supabase cloud project; the web app
+# runs on Vercel. Only Caddy is reachable from outside (ports 80 and 443).
+#
+#   cp infra/production/production.env.example infra/production/.env   # then fill it in
+#   docker compose -f infra/production/docker-compose.yml up -d --build
+#
+# See docs/hosting/deploy.md for the whole procedure.
+name: lecture-assistant-prod
+
+x-backend: &backend
+  build:
+    context: ../../apps/api
+    args:
+      # Real recognition on the CPU; the image builds on x86_64 and aarch64.
+      INSTALL_WHISPER: "true"
+  image: lecture-assistant-backend:prod
+  env_file:
+    - path: .env
+      required: true
+  environment:
+    APP_ENV: production
+    REDIS_URL: redis://valkey:6379/0
+    OLLAMA_URL: http://ollama:11434
+    AUDIO_STORE_DIR: /app/.data/audio
+    INGEST_SPOOL_DIR: /app/.data/spool
+  volumes:
+    - recording-data:/app/.data
+    - model-cache:/home/app/.cache
+  depends_on:
+    valkey:
+      condition: service_healthy
+  restart: unless-stopped
+  logging: &logging
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "5"
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:?Set SITE_DOMAIN in infra/production/.env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - api
+      - ingest
+    restart: unless-stopped
+    logging: *logging
+
+  valkey:
+    image: valkey/valkey:8-alpine
+    command: ["valkey-server", "--save", "60", "1", "--appendonly", "no"]
+    volumes:
+      - valkey-data:/data
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+    logging: *logging
+
+  ollama:
+    image: ollama/ollama:latest
+    volumes:
+      - ollama-models:/root/.ollama
+    environment:
+      # One model at a time keeps memory low on a 24 GB machine.
+      OLLAMA_MAX_LOADED_MODELS: "1"
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_KEEP_ALIVE: "10m"
+    restart: unless-stopped
+    logging: *logging
+
+  api:
+    <<: *backend
+    command:
+      - uvicorn
+      - lecture_assistant.entrypoints.api:create_app
+      - --factory
+      - --host=0.0.0.0
+      - --port=8000
+      - --no-access-log
+      - --proxy-headers
+      - --forwarded-allow-ips=*
+    healthcheck: &http-health
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=2)",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+
+  ingest:
+    <<: *backend
+    command:
+      - uvicorn
+      - lecture_assistant.entrypoints.ingest:create_app
+      - --factory
+      - --host=0.0.0.0
+      - --port=8000
+      - --no-access-log
+      - --proxy-headers
+      - --forwarded-allow-ips=*
+    healthcheck: *http-health
+
+  worker:
+    <<: *backend
+    command: ["arq", "lecture_assistant.entrypoints.worker.WorkerSettings"]
+    depends_on:
+      valkey:
+        condition: service_healthy
+      ollama:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "arq", "--check", "lecture_assistant.entrypoints.worker.WorkerSettings"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+
+  # One-off tools: `docker compose ... run --rm migrate` and `... run --rm pull-model`.
+  migrate:
+    <<: *backend
+    profiles: ["tools"]
+    restart: "no"
+    command: ["alembic", "upgrade", "head"]
+
+  pull-model:
+    image: ollama/ollama:latest
+    profiles: ["tools"]
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["sh", "-c", 'ollama pull "$${OLLAMA_MODEL}" && ollama pull "$${LLM_MODEL}"']
+    env_file:
+      - path: .env
+        required: true
+    depends_on:
+      - ollama
+    restart: "no"
+
+volumes:
+  recording-data:
+  model-cache:
+  ollama-models:
+  valkey-data:
+  caddy-data:
+  caddy-config:

@@ -21,6 +21,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/readyz": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Readiness check (database reachable) */
+    get: operations["getReadiness"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/auth/signup": {
     parameters: {
       query?: never;
@@ -2225,6 +2242,16 @@ export interface components {
        */
       updated_at: string;
     };
+    /** ReadyResponse */
+    ReadyResponse: {
+      /**
+       * Status
+       * @constant
+       */
+      status: "ready";
+      /** Service */
+      service: string;
+    };
     /**
      * RecorderTicket
      * @description Single-use pass for the recorder WebSocket: `{ingest_url}/ws/v1/record/{id}?ticket=`.
@@ -2801,6 +2828,33 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["HealthResponse"];
         };
+      };
+    };
+  };
+  getReadiness: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ReadyResponse"];
+        };
+      };
+      /** @description The database is unreachable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };

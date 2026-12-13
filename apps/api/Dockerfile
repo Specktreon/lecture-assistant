@@ -26,6 +26,8 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 
 COPY alembic.ini ./
 COPY migrations ./migrations
+# Admin tools such as seed_admin.py run in the container in production (ADR 0031).
+COPY scripts ./scripts
 COPY src ./src
 RUN --mount=type=cache,target=/root/.cache/uv \
     if [ "$INSTALL_WHISPER" = "true" ]; then \
@@ -34,9 +36,10 @@ RUN --mount=type=cache,target=/root/.cache/uv \
       uv sync --locked --no-dev; \
     fi
 
+# .cache holds downloaded Whisper models; production mounts a volume there (ADR 0031).
 RUN useradd --create-home --uid 10001 app \
-    && mkdir -p /app/.data \
-    && chown app:app /app/.data
+    && mkdir -p /app/.data /home/app/.cache \
+    && chown app:app /app/.data /home/app/.cache
 USER app
 
 EXPOSE 8000

@@ -1,0 +1,27 @@
+# One hostname for the backend (ADR 0031). Caddy gets and renews the HTTPS certificate.
+# The recorder WebSocket goes to the ingest; everything else goes to the API.
+{$SITE_DOMAIN} {
+	encode zstd gzip
+
+	@ingest path /ws/*
+	handle @ingest {
+		reverse_proxy ingest:8000
+	}
+
+	handle {
+		# SSE (live captions) must not be buffered.
+		reverse_proxy api:8000 {
+			flush_interval -1
+		}
+	}
+
+	# Recordings and slides are uploaded in pieces of a few MB at most.
+	request_body {
+		max_size 60MB
+	}
+
+	log {
+		output stdout
+		format json
+	}
+}

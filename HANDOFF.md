@@ -8,6 +8,8 @@ Written on 2026-12-05, at commit "WIP Milestone E" on `main`.
 Updated on 2026-12-08 with the Milestone E recorder, Milestone F student live delivery,
 Milestone G final transcript review, Milestone H translation, Milestone I study
 materials, Milestone J analytics and Milestone K hardening.
+Updated on 2026-12-13 with Milestone L (uploads and slides) and the free hosting work
+in progress (section 6, "Free hosting").
 
 ## 1. What the project is
 
@@ -17,7 +19,7 @@ student. After the lecture it becomes a corrected transcript, notes, a summary a
 flashcards that the teacher reviews and publishes. Roles: student, teacher, admin.
 
 - `docs/blueprint.md`: the source of truth for architecture and scope (phases P0–P6).
-- `docs/adr/`: decisions that refine the blueprint (0001–0025 so far).
+- `docs/adr/`: decisions that refine the blueprint (0001–0031 so far).
 - `CLAUDE.md`: stack, layout, commands, non-negotiable rules. Claude loads it automatically.
 - `Project-Overview.pdf`: a 4-page visual summary of the milestones and the architecture.
 - `KICKOFF_PROMPT.md`: the original brief and the working method (milestones A–C written out).
@@ -347,12 +349,48 @@ future milestones.
 
 ### After Milestone K
 
-The milestone plan (A–K, blueprint P0–P8) is complete. What remains is the pilot
-itself, the decisions in blueprint section 17, and the screens listed as not built
-above.
+The milestone plan (A–K, blueprint P0–P8) is complete, plus Milestone L. What remains
+is the pilot itself, the decisions in blueprint section 17, the screens listed as not
+built above, and putting the app online (next section).
+
+### Free hosting: in progress (current task)
+
+The owner wants the app online at **zero cost** (speed does not matter). The choice is
+recorded in ADR 0031; the original brief is `docs/hosting/free-hosting-brief.md`; the
+step-by-step procedure is `docs/hosting/deploy.md`.
+
+Done (in the repo, tested locally):
+
+- `infra/production/`: `docker-compose.yml` (Caddy, api, ingest, worker, Valkey,
+  Ollama, plus `migrate` and `pull-model` tools), `Caddyfile` (one hostname, `/ws/*` to
+  the ingest, SSE unbuffered), `production.env.example` (CPU Whisper, `qwen2.5:3b`,
+  long timeouts), `scripts/backup.sh` (nightly `pg_dump`, shellcheck clean).
+  `docker compose config` and `caddy validate` pass.
+- The backend image builds for `linux/arm64` with Whisper (uv resolves for aarch64;
+  NVIDIA libraries skipped there); faster-whisper and ctranslate2 load with int8 on
+  CPU. `scripts/` is now in the image so `seed_admin.py` runs in production.
+- `GET /readyz` (runs `SELECT 1`, 503 when the database is down) and the daily
+  `.github/workflows/keepalive.yml` (does nothing until `KEEPALIVE_URL` is set).
+
+Not done yet (needs the owner's accounts, or comes next):
+
+1. Create the accounts (Supabase, Oracle, DuckDNS, Vercel, Brevo): the owner does this.
+   Account sign-ups, passwords and keys are the owner's to enter; Claude must not.
+2. Follow `docs/hosting/deploy.md` on the real VM and fix what breaks. Most likely
+   spots: Supabase session-pooler URL with asyncpg (SSL), Auth email settings, Vercel
+   building the pnpm workspace (`ENABLE_EXPERIMENTAL_COREPACK=1`), CORS and CSP with
+   the real hostnames.
+3. Measure CPU speed on the VM (live captions with `WHISPER_MODEL=base`, final
+   transcript with `small`, notes with `qwen2.5:3b`) and tune the models and timeouts
+   in `production.env.example`; record the numbers in ADR 0031.
+4. Optional: a local dress rehearsal of `infra/production` against the local Supabase
+   stack, with `SITE_DOMAIN=localhost`.
+5. Update `docs/runbook.md` and `docs/pilot/privacy-notice.md` with where data lives
+   once deployed (Supabase region, the VM's region).
 
 ## 7. A good first message to Claude
 
-> Read HANDOFF.md, CLAUDE.md and docs/blueprint.md. Check the latest Milestone K
-> validation/CI, then follow the working method in section 5 for whatever the owner
-> asks next (pilot fixes or the screens not built yet).
+> Read HANDOFF.md, CLAUDE.md and docs/blueprint.md, then ADR 0031 and
+> docs/hosting/deploy.md. Check that CI on `main` is green. We are putting the app
+> online for free: continue with section 6, "Free hosting: not done yet", following
+> the working method in section 5. Ask me whenever a step needs one of my accounts.

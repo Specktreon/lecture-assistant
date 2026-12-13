@@ -21,8 +21,9 @@ dependencies = [
 # Local Whisper for live transcription (ADR 0018). Heavy, so CI does not install it.
 whisper = [
   "faster-whisper>=1.2,<2",
-  "nvidia-cublas-cu12>=12.9,<13; sys_platform != 'darwin'",
-  "nvidia-cudnn-cu12>=9.10,<10; sys_platform != 'darwin'",
+  # GPU libraries only where we run on NVIDIA GPUs; ARM servers use the CPU (ADR 0031).
+  "nvidia-cublas-cu12>=12.9,<13; sys_platform != 'darwin' and platform_machine != 'aarch64'",
+  "nvidia-cudnn-cu12>=9.10,<10; sys_platform != 'darwin' and platform_machine != 'aarch64'",
 ]
 
 [dependency-groups]
@@ -93,4 +94,6 @@ branch = true
 required-environments = [
   "sys_platform == 'win32' and platform_machine == 'AMD64'",
   "sys_platform == 'linux' and platform_machine == 'x86_64'",
+  # Free ARM servers (Oracle Ampere, ADR 0031).
+  "sys_platform == 'linux' and platform_machine == 'aarch64'",
 ]

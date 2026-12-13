@@ -8,6 +8,7 @@ resolution-markers = [
 required-markers = [
     "platform_machine == 'AMD64' and sys_platform == 'win32'",
     "platform_machine == 'x86_64' and sys_platform == 'linux'",
+    "platform_machine == 'aarch64' and sys_platform == 'linux'",
 ]
 
 [[package]]
@@ -566,9 +567,9 @@ dependencies = [
 [package.optional-dependencies]
 whisper = [
     { name = "faster-whisper" },
-    { name = "nvidia-cublas-cu12", version = "12.9.2.10", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform == 'win32'" },
-    { name = "nvidia-cublas-cu12", version = "12.9.3.13", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform != 'darwin' and sys_platform != 'win32'" },
-    { name = "nvidia-cudnn-cu12", marker = "sys_platform != 'darwin'" },
+    { name = "nvidia-cublas-cu12", version = "12.9.2.10", source = { registry = "https://pypi.org/simple" }, marker = "platform_machine != 'aarch64' and sys_platform == 'win32'" },
+    { name = "nvidia-cublas-cu12", version = "12.9.3.13", source = { registry = "https://pypi.org/simple" }, marker = "platform_machine != 'aarch64' and sys_platform != 'darwin' and sys_platform != 'win32'" },
+    { name = "nvidia-cudnn-cu12", marker = "platform_machine != 'aarch64' and sys_platform != 'darwin'" },
 ]
 
 [package.dev-dependencies]
@@ -588,8 +589,8 @@ requires-dist = [
     { name = "fastapi", specifier = ">=0.165,<0.166" },
     { name = "faster-whisper", marker = "extra == 'whisper'", specifier = ">=1.2,<2" },
     { name = "httpx", specifier = ">=0.29,<0.30" },
-    { name = "nvidia-cublas-cu12", marker = "sys_platform != 'darwin' and extra == 'whisper'", specifier = ">=12.9,<13" },
-    { name = "nvidia-cudnn-cu12", marker = "sys_platform != 'darwin' and extra == 'whisper'", specifier = ">=9.10,<10" },
+    { name = "nvidia-cublas-cu12", marker = "platform_machine != 'aarch64' and sys_platform != 'darwin' and extra == 'whisper'", specifier = ">=12.9,<13" },
+    { name = "nvidia-cudnn-cu12", marker = "platform_machine != 'aarch64' and sys_platform != 'darwin' and extra == 'whisper'", specifier = ">=9.10,<10" },
     { name = "pydantic", specifier = ">=2.14,<3" },
     { name = "pydantic-settings", specifier = ">=2.16,<3" },
     { name = "pyjwt", extras = ["crypto"], specifier = ">=2.10,<3" },

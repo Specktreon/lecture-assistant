@@ -123,6 +123,12 @@ Whisper gets a vocabulary prompt from it and the materials prompts get the close
 pages, but every item still cites transcript lines. Students download slides only
 once materials are published.
 
+Free hosting (ADR 0031, in progress): `infra/production/` holds the production compose
+file (Caddy, api, ingest, worker, Valkey, Ollama on one free Oracle ARM VM), the
+Caddyfile and `production.env.example`; Supabase cloud and Vercel host the rest.
+`/readyz` checks the database and is pinged daily by `.github/workflows/keepalive.yml`.
+Procedure: `docs/hosting/deploy.md`; status: HANDOFF section 6.
+
 Live fan-out settings: `LIVE_STREAM_MAXLEN`, `LIVE_STREAM_TTL_SECONDS` and
 `LIVE_PUBLISH_TIMEOUT_SECONDS`. API/ingest share `REDIS_URL`. Redis publication must
 never block recording indefinitely. Postgres snapshots and paged catch-up repair missed

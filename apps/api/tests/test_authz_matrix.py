@@ -48,6 +48,7 @@ COURSE_SCOPED = (Access.COURSE_MEMBER, Access.COURSE_STAFF, Access.COURSE_ADMIN)
 
 ACCESS: dict[tuple[str, str], Access] = {
     ("GET", "/healthz"): Access.PUBLIC,
+    ("GET", "/readyz"): Access.PUBLIC,
     ("POST", "/api/v1/auth/signup"): Access.PUBLIC,
     ("POST", "/api/v1/auth/login"): Access.PUBLIC,
     ("POST", "/api/v1/auth/refresh"): Access.PUBLIC,
