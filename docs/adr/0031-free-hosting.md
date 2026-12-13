@@ -16,8 +16,8 @@ have rate limits and send lecture audio to a third party.
 
 ## Decision
 
-- **Backend on one Oracle Cloud "Always Free" Ampere A1 VM** (4 ARM cores, 24 GB RAM,
-  up to 200 GB disk), with `infra/production/docker-compose.yml`: Caddy, api, ingest,
+- **Backend on one Oracle Cloud "Always Free" Ampere A1 VM** (2 ARM cores, 12 GB RAM,
+  up to 200 GB disk; see the update below), with `infra/production/docker-compose.yml`: Caddy, api, ingest,
   worker, Valkey and Ollama. Only Caddy is exposed (80/443).
 - **AI stays local and on the CPU**: faster-whisper (`base` for live, `small` for the
   final transcript, int8) and Ollama `qwen2.5:3b`. No AI API, no key, and lecture audio
@@ -43,10 +43,26 @@ have rate limits and send lecture audio to a third party.
 - Cost: zero, as long as only Always Free shapes are used. Oracle requires a card at
   sign-up; the risk is someone upgrading the account. Free ARM capacity is often
   unavailable at first; retrying is the only free answer.
-- Speed on 4 ARM cores is not yet measured (emulation is far too slow to judge). Live
+- Speed on 2 ARM cores is not yet measured (emulation is far too slow to judge). Live
   captions may lag; the fallback is `WHISPER_MODEL=tiny` or uploads only.
 - One VM is a single point of failure; backups cover the database, not the audio.
 - A free AI API (Groq) could later be added behind `ai/` interfaces for speed, at the
   cost of sending audio to a third party; not part of this decision.
 - Moving files to object storage (Cloudflare R2, free 10 GB) is possible later behind
   the `AudioStore` protocol.
+
+## Update, 2026-12-13: checked against the providers' current limits
+
+- **Oracle halved the free Ampere A1 allowance in 2026**, from 4 OCPUs and 24 GB to
+  2 OCPUs and 12 GB (Oracle's "Always Free Resources" page). This ADR first assumed the
+  old figures. The stack stays the same, at about half the planned speed; the models in
+  `production.env.example` were not changed and still have to be measured on the VM.
+- **Oracle may reclaim idle free VMs**: CPU, network and memory all under 20% (CPU at
+  the 95th percentile) over 7 days. The daily keep-alive call does not prevent this. A
+  quiet period such as the holidays is a real risk, so dumps must be copied off the VM.
+- **Supabase's free session pooler accepts 15 clients in total.** SQLAlchemy's defaults
+  allowed 15 per process, 45 for our three. New settings `DB_POOL_SIZE` and
+  `DB_MAX_OVERFLOW` (defaults unchanged) are 3 and 1 in production: 12 at most.
+- **The database link now requires TLS** (`?ssl=require`). asyncpg otherwise falls back
+  to plain text. This encrypts without checking the server's certificate; checking it
+  needs Supabase's CA file on the VM and is left for later.

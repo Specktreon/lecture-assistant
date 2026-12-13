@@ -378,12 +378,16 @@ Done (in the repo, tested locally):
 - `GET /readyz` (runs `SELECT 1`, 503 when the database is down) and the daily
   `.github/workflows/keepalive.yml` (does nothing until `KEEPALIVE_URL` is set).
 
+- Checked against the providers' current limits (see the update in ADR 0031): the free
+  Oracle VM is now 2 OCPUs and 12 GB, database connections fit Supabase's 15-client
+  pooler (`DB_POOL_SIZE`, `DB_MAX_OVERFLOW`), and the database link requires TLS.
+
 Not done yet (needs the owner's accounts, or comes next):
 
 1. Create the accounts (Supabase, Oracle, DuckDNS, Vercel, Brevo): the owner does this.
    Account sign-ups, passwords and keys are the owner's to enter; Claude must not.
 2. Follow `docs/hosting/deploy.md` on the real VM and fix what breaks. Most likely
-   spots: Supabase session-pooler URL with asyncpg (SSL), Auth email settings, Vercel
+   spots: Supabase JWT signing keys (must be ES256), Auth email settings, Vercel
    building the pnpm workspace (`ENABLE_EXPERIMENTAL_COREPACK=1`), CORS and CSP with
    the real hostnames.
 3. Measure CPU speed on the VM (live captions with `WHISPER_MODEL=base`, final
